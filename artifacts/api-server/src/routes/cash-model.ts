@@ -126,10 +126,14 @@ export function pickAssumptions(x: any): Record<string, any> {
   return out;
 }
 
-export async function buildCashModel(projectId: number, opts: { scenario?: string; months?: number; drawAvailableLoans?: boolean; tryPay?: Partial<CashModelConfig["pay"]>; tryConfig?: unknown } = {}) {
+export async function buildCashModel(projectId: number, opts: { scenario?: string; months?: number; drawAvailableLoans?: boolean; tryPay?: Partial<CashModelConfig["pay"]>; tryConfig?: unknown; tryStored?: unknown; tryFunding?: { id: number; depositDate: string | null }[] } = {}) {
   const [model] = await db.select().from(financialsTable).where(eq(financialsTable.projectId, projectId));
   let stored: unknown = {};
   try { stored = JSON.parse((model as any)?.cashModelJson || "{}"); } catch { stored = {}; }
+  // tryStored and tryFunding: a before and after for a money fact (rates as billed, a CBS payment
+  // in stages, a loan left undrawn) without saving it (owner, 15 Nov 2026: show the month-ends
+  // before any finance change). Used by trial-cli only; no route passes them.
+  if (opts.tryStored) stored = mergeDeep<any>(stored as any, opts.tryStored);
   // tryConfig: a what-if on the amendable assumptions, read only. Nothing is saved.
   const config = mergeDeep<CashModelConfig>(mergeDeep<CashModelConfig>(CASH_MODEL_DEFAULTS, stored), opts.tryConfig ? pickAssumptions(opts.tryConfig) : {});
   // A trial of the pay rules (Abi's pay cap, the monthly amount kept, the reserve at which keeping
@@ -230,7 +234,26 @@ export async function buildCashModel(projectId: number, opts: { scenario?: strin
   // snagging): the last invoice pays everything left but that share of the contract, which stays
   // in the month the plan already holds retention (the latest month on the CBS lines).
   const retPct = Number((cbsCfg as any).retentionAfterPcPct);
-  if (cbsPayMonth && retPct > 0) {
+  // CBS in stages (CBS's email of 3 Dec 2026: the next invoice now, the air conditioning and the
+  // last omissions once snagging and the AC are done, the retention after that). Each later stage
+  // is an amount with VAT and its month; the pay date takes whatever is left. Takes the place of
+  // the retention share below.
+  const staged = (Array.isArray((cbsCfg as any).staged) ? (cbsCfg as any).staged : []).filter((s: any) => /^\d{4}-\d{2}$/.test(String(s?.month ?? "")) && Number(s?.amountInc) > 0) as { label?: string; month: string; amountInc: number }[];
+  if (cbsPayMonth && staged.length) {
+    const cbsLines = lines.filter(l => /^Ref \d+ - /.test(l.title) && l.remainingExVat >= 0.5 && !l.planProblem);
+    const incOf = (l: ProjectLine) => l.remainingExVat * (l.vatBasis === "no VAT" ? 1 : 1 + config.vatRate);
+    const totalInc = cbsLines.reduce((t, l) => t + incOf(l), 0);
+    const raw = staged.map(s => ({ month: s.month < cbsPayMonth ? cbsPayMonth : s.month, f: totalInc > 0 ? Number(s.amountInc) / totalInc : 0 }));
+    const sumRaw = raw.reduce((t, s) => t + s.f, 0), scale = sumRaw > 1 ? 1 / sumRaw : 1;
+    const later = raw.map(s => ({ month: s.month, f: s.f * scale })), sumF = later.reduce((t, s) => t + s.f, 0);
+    const ids = new Set(cbsLines.map(l => l.taskId));
+    for (let i = payments.length - 1; i >= 0; i--) if (payments[i].taskId != null && ids.has(payments[i].taskId!)) payments.splice(i, 1);
+    for (const l of cbsLines) {
+      l.plan = [{ month: cbsPayMonth, share: 1 - sumF, method: "bank" as const }, ...later.map(s => ({ month: s.month, share: s.f, method: "bank" as const }))].filter(p => p.share > 1e-9);
+      const vatRate = l.vatBasis === "no VAT" ? 0 : config.vatRate;
+      for (const pl of l.plan) payments.push({ month: pl.month, amountExVat: l.remainingExVat * pl.share, vat: l.remainingExVat * pl.share * vatRate, method: "bank", label: l.title, taskId: l.taskId });
+    }
+  } else if (cbsPayMonth && retPct > 0) {
     const cbsLines = lines.filter(l => /^Ref \d+ - /.test(l.title) && l.remainingExVat >= 0.5 && !l.planProblem);
     const totalRem = cbsLines.reduce((t, l) => t + l.remainingExVat, 0);
     const contractEx = lines.filter(l => /^Ref \d+ - /.test(l.title)).reduce((t, l) => t + l.exVat, 0);
@@ -246,7 +269,9 @@ export async function buildCashModel(projectId: number, opts: { scenario?: strin
   }
 
   // ── Funding and loans ──
-  const inv = (await db.select().from(investmentsTable).where(eq(investmentsTable.projectId, projectId))).filter(i => !(i as any).archived);
+  const tryDates = new Map((opts.tryFunding ?? []).map(f => [f.id, f.depositDate]));
+  const inv = (await db.select().from(investmentsTable).where(eq(investmentsTable.projectId, projectId))).filter(i => !(i as any).archived)
+    .map(i => (tryDates.has(i.id) ? { ...i, depositDate: tryDates.get(i.id) ?? null } : i));
   const ym = (d: string | null) => (d ? d.slice(0, 7) : config.startMonth);
   // Funding ticked as already in the bank balance is not counted again.
   const funding: CashInputs["funding"] = inv.filter(i => (i.type === "equity" || i.type === "gift") && !bank?.inBalance.includes(i.id))

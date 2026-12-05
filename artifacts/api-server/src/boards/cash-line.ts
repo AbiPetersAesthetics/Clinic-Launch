@@ -49,7 +49,11 @@ export function renderCashLine({ J, asOf, cbsLastPaid, octVatLoan, history }) {
   // 3% held until practical completion; a different share after it when the owner has given one.
   const retShare = Number(J.config && J.config.cbs && J.config.cbs.retentionAfterPcPct) > 0 && J.config.cbs.finalPayDate ? Number(J.config.cbs.retentionAfterPcPct) / 100 : 0.03;
   const retentionInc = cbs.reduce((s, l) => s + retShare * l.recorded, 0);
-  const cbsPayable = Math.max(0, cbsLeftInc - retentionInc), half = r2(cbsPayable / 2), halfVat = r2(half / 6);
+  // In stages (CBS, 3 Dec 2026): the later stages are amounts with VAT, each in its own month, and
+  // the pay date takes the rest. The same rule as the monthly model (routes/cash-model.ts).
+  const stagedCfg = ((J.config && J.config.cbs && J.config.cbs.staged) || []).filter(s => s && /^\d{4}-\d{2}$/.test(String(s.month)) && Number(s.amountInc) > 0);
+  const stagedInc = J.config && J.config.cbs && J.config.cbs.finalPayDate ? Math.min(cbsLeftInc, stagedCfg.reduce((s, x) => s + Number(x.amountInc), 0)) : 0;
+  const cbsPayable = Math.max(0, cbsLeftInc - (stagedInc > 0 ? stagedInc : retentionInc)), half = r2(cbsPayable / 2), halfVat = r2(half / 6);
   const cbsVatByMonth = {}, abiHadBackByMonth = {};
   // Valuations already paid from Tide, VAT and all: Abi lends that VAT in if she has not yet,
   // and it comes back with that month's refund (owner, 15 Nov 2026).
@@ -65,11 +69,18 @@ export function renderCashLine({ J, asOf, cbsLastPaid, octVatLoan, history }) {
   let cbsRule = "";
   if (cbsCfg.finalPayDate) {
     // The last invoice: the whole balance less retention on its pay date, Abi lending the VAT the same day.
-    const d = cbsCfg.finalPayDate, all = r2(cbsPayable), allVat = r2(all / 6);
-    cbsRule = `CBS: one last invoice, the balance less the ${+(retShare * 100).toFixed(1)}% retention held through snagging, paid on ${long(d)} (invoiced about a week before). Abi lends the VAT into Tide the same day, as she does for a valuation already paid, and is repaid when its refund lands.`;
+    // A pay date that has passed with the invoice still unpaid falls on the bank's date, so a
+    // payment still owed never drops off the line (5 Dec 2026: 4 Dec had gone, nothing was paid).
+    const due = cbsCfg.finalPayDate, d = due < start ? start : due, all = r2(cbsPayable), allVat = r2(all / 6);
+    const when = due < start ? `planned for ${long(due)} and still to pay` : `paid on ${long(d)} (invoiced about a week before)`;
+    const later = stagedCfg.map(s => `${gbp(Number(s.amountInc))} in ${MONTH_LONG[Number(String(s.month).slice(5)) - 1]} ${String(s.month).slice(0, 4)}${s.label ? ` (${s.label})` : ""}`).join(", ");
+    cbsRule = stagedInc > 0
+      ? `CBS: the next invoice, VAT included, ${when}. Still to come after it: ${later}. Abi lends the VAT into Tide the same day, as she does for a valuation already paid, and is repaid when its refund lands.`
+      : `CBS: one last invoice, the balance less the ${+(retShare * 100).toFixed(1)}% retention held through snagging, ${when}. Abi lends the VAT into Tide the same day, as she does for a valuation already paid, and is repaid when its refund lands.`;
+    const whatInv = stagedInc > 0 ? "the next invoice, VAT included" : "the last invoice: the balance less retention, VAT included";
     if (all > 0.5) {
-      add(d, `Abi lends the VAT on CBS valuation ${nextN}, the last invoice (director's loan)`, "Abi Flitney", "abi-in", allVat);
-      add(d, `CBS valuation ${nextN}, the last invoice: the balance less retention, VAT included`, "Commercial Building Solutions", "bank", -all, `${gbp(all - allVat)} work + ${gbp(allVat)} VAT`, allVat);
+      add(d, `Abi lends the VAT on CBS valuation ${nextN}${stagedInc > 0 ? "" : ", the last invoice"} (director's loan)`, "Abi Flitney", "abi-in", allVat);
+      add(d, `CBS valuation ${nextN}, ${whatInv}`, "Commercial Building Solutions", "bank", -all, `${gbp(all - allVat)} work + ${gbp(allVat)} VAT`, allVat);
       cbsVatByMonth[ym(d)] = (cbsVatByMonth[ym(d)] || 0) + allVat;
     }
   } else {
