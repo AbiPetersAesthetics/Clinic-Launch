@@ -126,6 +126,326 @@
      "busyHigh": 13,
      "state": "open"
     }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": 92,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": 50,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": 62,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": 75,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": 25,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": 33,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": 100,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": 83,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": 33,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": 75,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": 8,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": 8,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": 25,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": 75,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": 38,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": null,
+     "state": "closed"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": 17,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": 33,
+     "state": "open"
+    }
    ]
   },
   {
@@ -220,6 +540,326 @@
      "busyPct": 5,
      "unknownHours": 0.0,
      "busyHigh": 5,
+     "state": "open"
+    }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": 27,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": 73,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": 7,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": 63,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": 70,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": 60,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": 23,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": 27,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": 27,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": 63,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": 67,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": 10,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": 23,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": 13,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": 43,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": 33,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": 7,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": 7,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": 17,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": 23,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": 13,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": 10,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": 23,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": 7,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": 13,
      "state": "open"
     }
    ]
@@ -318,7 +958,8 @@
      "busyHigh": 37,
      "state": "open"
     }
-   ]
+   ],
+   "days": []
   },
   {
    "id": "bae",
@@ -412,6 +1053,326 @@
      "busyPct": 0,
      "unknownHours": 0.0,
      "busyHigh": 0,
+     "state": "open"
+    }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": 98,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": 94,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": 84,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": 45,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": 12,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": 75,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": 40,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": 45,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": 38,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": 14,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": 18,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": 69,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": 18,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": 7,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": 27,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": 7,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": 0,
      "state": "open"
     }
    ]
@@ -510,6 +1471,326 @@
      "busyHigh": 15,
      "state": "open"
     }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": 59,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": 71,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": 92,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": 92,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": 69,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": 46,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": 41,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": 59,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": 23,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": 38,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": 38,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": 53,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": 31,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": 31,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": 46,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": 15,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": 23,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": 24,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": 31,
+     "state": "open"
+    }
    ]
   },
   {
@@ -606,6 +1887,326 @@
      "busyHigh": 0,
      "state": "open"
     }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": 62,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": 23,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": 29,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": 12,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": 12,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": 54,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": 31,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": 67,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": 5,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": 12,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": 8,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": 25,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": null,
+     "state": "not working"
+    }
    ]
   },
   {
@@ -700,6 +2301,326 @@
      "busyPct": 1,
      "unknownHours": 0.0,
      "busyHigh": 1,
+     "state": "open"
+    }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": 29,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": 17,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": 22,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": 89,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": 66,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": 20,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": 4,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": 28,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": 75,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": 27,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": 21,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": 71,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": 2,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": 2,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": 2,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": 78,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": 21,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": 9,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": 14,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": 16,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": 9,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": 6,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": 17,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": 48,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": 6,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": 16,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": 3,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": 2,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": 0,
      "state": "open"
     }
    ]
@@ -798,6 +2719,326 @@
      "busyHigh": null,
      "state": "not yet bookable"
     }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": 50,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": 84,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": 81,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": 62,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": 50,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": 41,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": null,
+     "state": "not working"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": 97,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": null,
+     "state": "no slots: full or closed"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": 77,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": null,
+     "state": "not yet bookable"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": null,
+     "state": "not yet bookable"
+    }
    ]
   },
   {
@@ -892,6 +3133,326 @@
      "busyPct": 0,
      "unknownHours": 0.0,
      "busyHigh": 0,
+     "state": "open"
+    }
+   ],
+   "days": [
+    {
+     "date": "2026-12-14",
+     "week": 1,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-15",
+     "week": 1,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-16",
+     "week": 1,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-17",
+     "week": 1,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-18",
+     "week": 1,
+     "busyPct": 56,
+     "state": "open"
+    },
+    {
+     "date": "2026-12-19",
+     "week": 1,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-21",
+     "week": 2,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-22",
+     "week": 2,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-23",
+     "week": 2,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-24",
+     "week": 2,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-25",
+     "week": 2,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-26",
+     "week": 2,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-28",
+     "week": 3,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-29",
+     "week": 3,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-30",
+     "week": 3,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2026-12-31",
+     "week": 3,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-01",
+     "week": 3,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-02",
+     "week": 3,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-04",
+     "week": 4,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-05",
+     "week": 4,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-06",
+     "week": 4,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-07",
+     "week": 4,
+     "busyPct": 44,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-08",
+     "week": 4,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-09",
+     "week": 4,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-11",
+     "week": 5,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-12",
+     "week": 5,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-13",
+     "week": 5,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-14",
+     "week": 5,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-15",
+     "week": 5,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-16",
+     "week": 5,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-18",
+     "week": 6,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-19",
+     "week": 6,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-20",
+     "week": 6,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-21",
+     "week": 6,
+     "busyPct": 6,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-22",
+     "week": 6,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-23",
+     "week": 6,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-25",
+     "week": 7,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-26",
+     "week": 7,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-27",
+     "week": 7,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-28",
+     "week": 7,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-01-29",
+     "week": 7,
+     "busyPct": 0,
+     "state": "open"
+    },
+    {
+     "date": "2027-01-30",
+     "week": 7,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-01",
+     "week": 8,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-02",
+     "week": 8,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-03",
+     "week": 8,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-04",
+     "week": 8,
+     "busyPct": 6,
+     "state": "open"
+    },
+    {
+     "date": "2027-02-05",
+     "week": 8,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-06",
+     "week": 8,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-08",
+     "week": 9,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-09",
+     "week": 9,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-10",
+     "week": 9,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-11",
+     "week": 9,
+     "busyPct": null,
+     "state": "no injectables day online"
+    },
+    {
+     "date": "2027-02-12",
+     "week": 9,
+     "busyPct": 0,
      "state": "open"
     }
    ]
