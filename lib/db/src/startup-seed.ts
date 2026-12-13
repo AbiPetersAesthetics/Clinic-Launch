@@ -784,6 +784,50 @@ async function runV6Migration(projectId: number): Promise<void> {
   console.log("✅ V6 migration complete");
 }
 
+// Compliance renewals (13 December 2026): only dated items that can lapse, now Winchester trades.
+// Every renewal date starts unknown on purpose: ALFRED never guesses one. The API asks for them on
+// answer cards (artifacts/api-server/src/lib/renewals.ts). Keys are fixed so a re-run adds nothing.
+const RENEWALS: { key: string; kind: string; title: string; who: string; clinic: string; cycle: number; note?: string }[] = [
+  { key: "ins-combined", kind: "insurance", title: "Hamilton Fraser combined policy (treatment, public liability, contents)", who: "The company", clinic: "Both clinics", cycle: 12, note: "Check the certificate names 9A Jewry Street and every treatment on the Winchester menu." },
+  { key: "ins-employers", kind: "insurance", title: "Employers' liability insurance", who: "The company", clinic: "Both clinics", cycle: 12, note: "Needed only once someone is employed; mark it as not applying until then." },
+  { key: "reg-nmc-fee", kind: "registration", title: "NMC registration, annual fee", who: "Abi", clinic: "Both clinics", cycle: 12 },
+  { key: "reg-nmc-reval", kind: "registration", title: "NMC revalidation", who: "Abi", clinic: "Both clinics", cycle: 36 },
+  { key: "reg-ico", kind: "registration", title: "ICO data protection fee (ZC191072)", who: "The company", clinic: "Both clinics", cycle: 12 },
+  { key: "reg-waste", kind: "registration", title: "Clinical waste and sharps collection contract", who: "The company", clinic: "Winchester", cycle: 12 },
+  { key: "reg-accreditation", kind: "registration", title: "Aesthetics accreditation (Save Face or JCCP), if held", who: "Abi", clinic: "Both clinics", cycle: 12 },
+  { key: "trn-bls", kind: "training", title: "Basic life support", who: "Abi", clinic: "Both clinics", cycle: 12 },
+  { key: "trn-anaphylaxis", kind: "training", title: "Anaphylaxis", who: "Abi", clinic: "Both clinics", cycle: 12 },
+  { key: "trn-safeguarding", kind: "training", title: "Safeguarding adults", who: "Abi", clinic: "Both clinics", cycle: 36 },
+  { key: "trn-ipc", kind: "training", title: "Infection prevention and control", who: "Abi", clinic: "Both clinics", cycle: 12 },
+  { key: "trn-data", kind: "training", title: "Data protection", who: "Abi", clinic: "Both clinics", cycle: 12 },
+  { key: "pol-fire", kind: "policy", title: "Fire risk assessment, Winchester", who: "The company", clinic: "Winchester", cycle: 12 },
+  { key: "pol-complaints", kind: "policy", title: "Complaints policy review", who: "The clinic", clinic: "Both clinics", cycle: 12 },
+  { key: "pol-safeguarding", kind: "policy", title: "Safeguarding policy review", who: "The clinic", clinic: "Both clinics", cycle: 12 },
+  { key: "pol-consent", kind: "policy", title: "Consent policy review", who: "The clinic", clinic: "Both clinics", cycle: 12 },
+  { key: "pol-medicines", kind: "policy", title: "Medicines management policy review", who: "The clinic", clinic: "Both clinics", cycle: 12 },
+  { key: "pol-incidents", kind: "policy", title: "Adverse incidents policy review", who: "The clinic", clinic: "Both clinics", cycle: 12 },
+  { key: "pol-ipc", kind: "policy", title: "Infection control policy review", who: "The clinic", clinic: "Both clinics", cycle: 12 },
+  { key: "con-filming", kind: "consent", title: "Filming and photo consent form, reviewed", who: "The clinic", clinic: "Both clinics", cycle: 12, note: "The form itself. Each signed consent stays in ANS." },
+];
+
+async function seedRenewals(projectId: number): Promise<number> {
+  await db.execute(sql.raw(`CREATE TABLE IF NOT EXISTS renewals (
+    id SERIAL PRIMARY KEY, project_id INTEGER NOT NULL DEFAULT 1, key TEXT NOT NULL, kind TEXT NOT NULL,
+    title TEXT NOT NULL, who TEXT, clinic TEXT, cycle_months INTEGER, renews_on DATE, not_applicable BOOLEAN NOT NULL DEFAULT FALSE,
+    note TEXT, sort_order INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (project_id, key))`));
+  let added = 0;
+  for (let i = 0; i < RENEWALS.length; i++) {
+    const r = RENEWALS[i];
+    const res: any = await db.execute(sql`INSERT INTO renewals (project_id, key, kind, title, who, clinic, cycle_months, note, sort_order)
+      VALUES (${projectId}, ${r.key}, ${r.kind}, ${r.title}, ${r.who}, ${r.clinic}, ${r.cycle}, ${r.note ?? null}, ${(i + 1) * 10})
+      ON CONFLICT (project_id, key) DO NOTHING`);
+    added += Number(res?.rowCount ?? 0);
+  }
+  return added;
+}
+
 export async function runStartupSeed(): Promise<void> {
   console.log("🌱 Running startup seed check...");
 
@@ -2139,6 +2183,10 @@ export async function runStartupSeed(): Promise<void> {
         await db.execute(sql`UPDATE fixed_cost_items SET amount_gbp = 6 WHERE project_id = ${projectId} AND name ILIKE 'ACE Regist%' AND amount_gbp = 20`);
         await db.execute(sql`UPDATE fixed_cost_items SET active = FALSE WHERE project_id = ${projectId} AND active = TRUE AND (name ILIKE 'Insurance - Hamilton Fraser%' OR name ILIKE 'Insurance - Employers Liability%' OR name ILIKE 'JCCP/BCAM%')`);
 
+        // Compliance renewals, 13 December 2026: an existing install gets the register here.
+        const renewalsAdded = await seedRenewals(projectId);
+        if (renewalsAdded) console.log(`  ✅ Compliance renewals seeded (${renewalsAdded} items, dates to be answered)`);
+
         return;
       }
 
@@ -2271,6 +2319,7 @@ export async function runStartupSeed(): Promise<void> {
     await seedKitLines(projectId);
     await seedFinishes(projectId);
     await migrateKitV38(projectId);
+    await seedRenewals(projectId);
 
     console.log(`🎉 Startup seed complete: 7 phases, ${totalTasks} tasks (Winchester V5)`);
   } catch (err) {

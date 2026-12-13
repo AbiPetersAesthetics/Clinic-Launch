@@ -31,7 +31,7 @@ export const AREAS: NavArea[] = [
   { key: "clinic", href: "/clinic", label: "Clinic", icon: Stethoscope, pages: [
     { href: "/clinic/diary", label: "Diary", note: "Day by day, taken against booked", keywords: "ans diary appointments" },
     { href: "/clinic/team", label: "Team and capacity", note: "The second clinician trigger, then the Patient Coordinator", keywords: "staff people capacity hire" },
-    { href: "/clinic/compliance", label: "Compliance", note: "Dated items that can lapse", keywords: "cqc insurance policies training" },
+    { href: "/clinic/compliance", label: "Compliance", note: "Dated items that can lapse, with their renewal dates", keywords: "insurance registration nmc ico training policies consent filming renewals" },
     { href: "/clinic/stock", label: "Stock", note: "Obagi and consumables against their reorder points", keywords: "obagi stock reorder" },
     { href: "/clinic/opening", label: "Opening checklist", note: "Every task and date until 8 December", keywords: "project tasks timeline plan" },
   ] },
@@ -54,6 +54,7 @@ export const ARCHIVE: NavPage[] = [
   { href: "/archive/launch-marketing", label: "Launch Marketing" },
   { href: "/archive/cards", label: "Credit Cards register" },
   { href: "/archive/owed", label: "Owed to directors" },
+  { href: "/archive/compliance", label: "Compliance and CQC (planning era)" },
   { href: "/risk-register", label: "Risks" },
   { href: "/backlinks", label: "Backlinks" },
   { href: "/financials", label: "Forecast Model" },

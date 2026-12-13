@@ -25,7 +25,7 @@ const AREAS: { title: string; tiles: Tile[] }[] = [
   ] },
   { title: "Clinic", tiles: [
     { href: "/people", label: "People & Capacity", note: "Team and diary capacity", icon: Users },
-    { href: "/compliance", label: "Compliance & CQC", note: "What must be in place", icon: ShieldCheck },
+    { href: "/archive/compliance", label: "Compliance and CQC (planning era)", note: "What had to be in place", icon: ShieldCheck },
   ] },
   { title: "Build, until opening", tiles: [
     { href: "/project", label: "Plan & Timeline", note: "Every task and date", icon: ListTodo },

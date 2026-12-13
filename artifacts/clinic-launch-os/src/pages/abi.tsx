@@ -3,7 +3,7 @@
 // to film this week with the script, reviews to ask for, and stock to tick. No money, no ads.
 import { usePage, useProposals, type Chip } from "@/lib/alfred";
 import { ProposalCard } from "@/components/proposal-card";
-import { Page, PageHead, Section, Rows, NotYet, Fold, longDay } from "@/components/page";
+import { Page, PageHead, Section, Rows, NotYet, Fold, PhoneMore, longDay } from "@/components/page";
 import { Sources } from "@/components/fresh";
 import { StockList } from "@/pages/clinic/pages";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -70,7 +70,7 @@ export default function AbiPage() {
               </li>
             ))}</Rows></Fold>}</> : <p className="text-[0.9rem] text-ink-muted">Nothing to film this week.</p>}
           </Section>
-          {joint.length > 0 && <Section title="To decide with David"><div className="grid gap-3">{joint.map((p) => <ProposalCard key={p.id} p={p} compact />)}</div></Section>}
+          {joint.length > 0 && <Section title="To decide with David"><PhoneMore items={joint} phone={1} more={(n) => `Show ${n} more`} render={(shown) => <div className="grid gap-3">{shown.map((p) => <ProposalCard key={p.id} p={p} compact />)}</div>} /></Section>}
           <Section title="Reviews to ask for"><NotYet what={data.reviewsNote} /></Section>
           <Section title="Stock that is low"><StockList compact /></Section>
         </>

@@ -119,3 +119,57 @@ Length is in screen heights.
   rather than a verdict; they are detail pages under a command page that carries the verdict.
 - **Cash Line and Money Plan** repeat the whole Money summary above their board.
 - About 40 retired archive files still contain dashes; they are not in the navigation.
+
+## 13 December 2026
+
+### The phone-length fix, and Compliance rebuilt
+
+What changed:
+
+1. **On a phone, one warning card and the first three dates.** Today's "Worth a look", the "Worth a
+   look" on every area command page (Money, Growth, Ads, Patients, Clinic) and Abi's "To decide with
+   David" show one card below 640px wide; Today's "This week" shows three dates (five from 640px).
+   The rest is one tap away ("Show 2 more warnings", "Show 3 more dates"). `PhoneMore` in
+   `components/page.tsx`.
+2. **The bank card on Today ran off the right edge** at 375px (32 elements past the screen: the
+   account fieldsets took their content's width). Fixed in `components/bank-input.tsx`.
+3. **Compliance is the renewals register** (ALFRED-PLAN.md, Clinic): 20 dated items that can lapse
+   (insurance, registrations and contracts, training, policy and fire risk reviews, the filming
+   consent form). No date was guessed: every one starts unknown and is asked for on one answer card
+   per kind in the Inbox; an answer applies at once, with Undo and before and after in Activity.
+   Dates inside the week join Today's dates; anything lapsed or within 30 days is a warning card on
+   Clinic and Today (shown even when the ANS figures are stale) and fills Clinic's "Expiring in 30
+   days". The planning-era CQC tracker is unchanged at `/archive/compliance` and no longer feeds Today.
+
+### How this was measured, and its limits
+
+Measured at 375 by 812 on a **local copy with seeded data, not production**: the session ran in the
+cloud without the laptop, the production `.env` or the app password. The same fixture was used before
+and after (two open cards, one of them a decision with Abi; six dated compliance items in the week).
+Without board snapshots locally, Growth, Ads and Patients have no live summary, so their warning
+cards do not appear and their lengths barely move here. The production re-measure is still to do.
+
+Since 18 November a page with three or more sections opens with them closed, so two lengths are given:
+as it loads, and with every section opened (chart folds left closed). The 17 November figures predate
+the folding.
+
+| Page | 17 Nov (production) | 13 Dec before, loaded / opened | 13 Dec after, loaded / opened | Overflow after |
+|---|---|---|---|---|
+| Today `/` | 3.5 | 1.0 / 4.0 (bank card overflowing) | 1.0 / 2.4 | none |
+| Money `/money` | 3.3 | 2.4 / 3.1 | 2.4 / 3.1 | none |
+| Growth `/growth` | 3.2 | 1.0 / 1.0 | 1.0 / 1.0 | none |
+| Ads `/growth/ads` | 2.8 | 1.2 / 1.2 | 1.2 / 1.2 | none |
+| Abi `/abi` | 2.9 | 1.0 / 1.6 | 1.0 / 1.6 | none |
+| Patients `/patients` | 2.4 | 1.4 / 1.4 | 1.4 / 1.4 | none |
+| Clinic `/clinic` | 2.2 | 1.1 / 1.1 | 1.6 / 1.9 | none |
+| Compliance `/clinic/compliance` | 4.1 | 4.4 (planning tracker) | 4.3 (renewals list, detail page) | none |
+
+Today after the fix: three dates, one warning card, then the questions; the page carries five more
+Inbox questions (the renewal dates) than before. Clinic is longer because it now carries a
+compliance warning (one item lapsed and six renewing in the fixture), which is the point of it.
+
+### Still to do
+
+- Re-measure all seven against production with the app password or on the laptop.
+- Money stays over three screens opened: the four-month outlook and the bank sit above the warnings,
+  so the phone rule does not touch them.

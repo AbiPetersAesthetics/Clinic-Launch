@@ -98,14 +98,15 @@ export function TeamPage() {
   );
 }
 
-// Compliance and the opening checklist are planning-era pages kept as they were. Each now opens the
-// ALFRED way: a plain sentence saying what the page is and how far to trust it, then the old page.
-export function ComplianceArea() {
+// The opening checklist and the planning-era CQC tracker are kept as they were. Each opens the ALFRED
+// way: a plain sentence saying what the page is and how far to trust it, then the old page. The
+// tracker moved to Archive on 13 December 2026, when Compliance became the renewals register.
+export function ComplianceArchive() {
   return (
     <div className="space-y-6">
-      <PageHead eyebrow="Clinic" title="Compliance" back={back}>
-        <p className="font-sans font-semibold text-[1.2rem] sm:text-[1.4rem] leading-snug text-ink max-w-[52ch]">This is the CQC tracker from the planning stage. Its readiness figures are only what has been ticked here, not how things stand.</p>
-        <p className="text-[0.95rem] text-ink-2 max-w-[62ch]">The dated items that can lapse (insurance, registrations, training, policies, filming consent) are not tracked here yet; until they are, nothing on this page feeds Today.</p>
+      <PageHead eyebrow="Archive" title="Compliance and CQC (planning era)" back={{ href: "/more", label: "More" }}>
+        <p className="font-sans font-semibold text-[1.2rem] sm:text-[1.4rem] leading-snug text-ink max-w-[52ch]">This is the CQC tracker from the planning stage, kept as it was. Its readiness figures are only what was ticked here, not how things stand.</p>
+        <p className="text-[0.95rem] text-ink-2 max-w-[62ch]">It feeds nothing. The dated items that can lapse (insurance, registrations, training, policies, filming consent) are on <Link href="/clinic/compliance" className="underline">Compliance</Link>, and their dates feed Today.</p>
       </PageHead>
       <CompliancePage />
     </div>

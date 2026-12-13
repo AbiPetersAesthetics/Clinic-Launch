@@ -2,7 +2,8 @@
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { buildCashModel } from "../routes/cash-model";
-import { adsSummary, clinicSummary, moneySummary, growthSummary, patientsSummary, type CardLite, type Summary } from "../boards/summaries";
+import { adsSummary, clinicSummary, moneySummary, growthSummary, patientsSummary, type CardLite, type Summary, type Alert } from "../boards/summaries";
+import { renewalsList, type RenewalItem } from "./renewals";
 
 const first = (r: unknown) => (((r as any).rows ?? r) as any[])[0] ?? null;
 
@@ -50,14 +51,23 @@ export async function summaryFor(projectId: number, key: SummaryKey): Promise<Su
     return patientsSummary(p, await latestBoard(projectId, "clinic"), open);
   }
   if (key === "clinic") {
+    // Compliance renewals: what has lapsed or renews within 30 days. These warnings stand whatever
+    // the age of the ANS figures, because a lapsed policy does not wait for the diary refresh.
     let expiring: number | null = null;
+    const extraAlerts: Alert[] = [];
     try {
-      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
-      const end = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-      const r = first(await db.execute(sql`SELECT count(*) FILTER (WHERE required_by_date >= ${today} AND required_by_date <= ${end}) AS n, count(*) FILTER (WHERE required_by_date IS NOT NULL) AS dated FROM compliance_items WHERE project_id = ${projectId} AND coalesce(status, '') NOT IN ('complete', 'done', 'not_applicable')`));
-      expiring = Number(r?.dated ?? 0) > 0 ? Number(r?.n ?? 0) : null;
+      const items = (await renewalsList(projectId)).filter((r) => !r.notApplicable);
+      const dated = items.filter((r) => r.renewsOn);
+      const lapsed = items.filter((r) => r.status === "lapsed"), due = items.filter((r) => r.status === "due");
+      expiring = dated.length ? lapsed.length + due.length : null;
+      const day = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      const names = (xs: RenewalItem[]) => xs.map((r) => `${r.title}, ${day(r.renewsOn!)}`).join("; ");
+      if (lapsed.length) extraAlerts.push({ id: "renewal-lapsed", area: "clinic", level: "act", title: lapsed.length === 1 ? `${lapsed[0].title} has lapsed` : `${lapsed.length} compliance items have lapsed`, detail: `Ran out: ${names(lapsed)}. Renew, then type the new date on the Compliance page.`, sources: [], href: "/clinic/compliance" });
+      if (due.length) extraAlerts.push({ id: "renewal-due", area: "clinic", level: "watch", title: due.length === 1 ? `${due[0].title} renews in ${due[0].days} ${due[0].days === 1 ? "day" : "days"}` : `${due.length} compliance items renew in the next 30 days`, detail: `${names(due)}.`, sources: [], href: "/clinic/compliance" });
     } catch { expiring = null; }
-    return clinicSummary(await latestBoard(projectId, "clinic"), new Date(), { expiring });
+    const s = clinicSummary(await latestBoard(projectId, "clinic"), new Date(), { expiring });
+    s.alerts = [...extraAlerts, ...s.alerts];
+    return s;
   }
   let J: any = null, J2: any = null;
   try { J = await buildCashModel(projectId, { months: 13 }); } catch (err) { console.error("[summary money]", err); }

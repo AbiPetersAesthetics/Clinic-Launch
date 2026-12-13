@@ -9,7 +9,7 @@ import { Verdict } from "@/components/verdict";
 import { ProposalCard } from "@/components/proposal-card";
 import { BankInput } from "@/components/bank-input";
 import { Sources } from "@/components/fresh";
-import { Page, Section, Rows, RowItem, AlertCard } from "@/components/page";
+import { Page, Section, Rows, RowItem, AlertCard, PhoneMore } from "@/components/page";
 import { Insight, Bullet, Funnel, BalanceLine } from "@/components/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BuildLine } from "@/pages/build";
@@ -117,15 +117,18 @@ export default function HomePage() {
       {data && <Section title="Where things stand" id="stand"><AreaInsights areas={data.areas} /></Section>}
 
       {data && data.dates.length > 0 && (
-        <Section title="This week" id="dates" note={data.dates.length > 5 ? `and ${data.dates.length - 5} more` : undefined}>
-          <Rows>
-            {data.dates.slice(0, 5).map((d, i) => (
-              <RowItem key={i} href={d.href}>
-                <span className="w-[6.5rem] shrink-0 text-[0.92rem] text-ink-2">{d.label}</span>
-                <span className="min-w-0 text-[1rem] text-ink">{d.what}</span>
-              </RowItem>
-            ))}
-          </Rows>
+        <Section title="This week" id="dates" note={`${data.dates.length} ${data.dates.length === 1 ? "date" : "dates"}`}>
+          <PhoneMore items={data.dates} phone={3} wide={5} more={(n) => `Show ${n} more ${n === 1 ? "date" : "dates"}`} className="grid gap-3 min-w-0"
+            render={(shown) => (
+              <Rows>
+                {shown.map((d, i) => (
+                  <RowItem key={i} href={d.href}>
+                    <span className="w-[6.5rem] shrink-0 text-[0.92rem] text-ink-2">{d.label}</span>
+                    <span className="min-w-0 text-[1rem] text-ink">{d.what}</span>
+                  </RowItem>
+                ))}
+              </Rows>
+            )} />
         </Section>
       )}
 
@@ -137,7 +140,12 @@ export default function HomePage() {
         const askCount = props?.open.length ?? asks.length;
         return (
           <>
-            {warnings.length > 0 && <Section title="Worth a look" id="needs"><div className="grid gap-3 md:grid-cols-2 items-start">{warnings.slice(0, 3).map((it) => <div key={it.id} className="min-w-0"><BriefItemCard item={it} /></div>)}</div></Section>}
+            {warnings.length > 0 && (
+              <Section title="Worth a look" id="needs" note={warnings.length > 1 ? `${warnings.length} warnings` : undefined}>
+                <PhoneMore items={warnings} phone={1} wide={3} more={(n) => `Show ${n} more ${n === 1 ? "warning" : "warnings"}`}
+                  render={(shown) => <div className="grid gap-3 md:grid-cols-2 items-start">{shown.map((it) => <div key={it.id} className="min-w-0"><BriefItemCard item={it} /></div>)}</div>} />
+              </Section>
+            )}
             {asks.length > 0 && (
               <Section title={`Waiting for a word from you (${askCount})`} id="asks" note={<Link href="/inbox" className="underline">open all</Link>}>
                 <Rows>

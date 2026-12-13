@@ -99,6 +99,36 @@ export function Fold({ label = "Show the chart", children }: { label?: string; c
   );
 }
 
+// True below 640px, the width at which Fold opens by itself; follows the window as it changes.
+export function useNarrow() {
+  const q = "(max-width: 639px)";
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
+// The phone-length rule (docs/UX-AUDIT-2026-11.md, 13 Dec 2026): on a phone a command screen shows
+// one warning card and the first three dates; the rest is one tap away. Wider screens show `wide`.
+export function PhoneMore<T>({ items, phone, wide, render, more, className }: { items: T[]; phone: number; wide?: number; render: (shown: T[]) => ReactNode; more: (n: number) => string; className?: string }) {
+  const narrow = useNarrow();
+  const [all, setAll] = useState(false);
+  const limit = all ? items.length : narrow ? phone : wide ?? items.length;
+  const hidden = items.length - Math.min(limit, items.length);
+  return (
+    <div className={className ?? "grid gap-3 min-w-0"}>
+      {render(items.slice(0, limit))}
+      {(hidden > 0 || (all && items.length > (narrow ? phone : wide ?? items.length))) && (
+        <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="justify-self-start inline-flex items-center min-h-[44px] px-5 rounded-full border border-ink text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-ink hover:bg-wash">{all ? "Show fewer" : more(hidden)}</button>
+      )}
+    </div>
+  );
+}
+
 // "Not measured yet" said plainly: what will appear, which run fills it, and when.
 export function NotYet({ what, when, by }: { what: string; when?: string; by?: string }) {
   return (

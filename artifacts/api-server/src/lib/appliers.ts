@@ -6,6 +6,7 @@
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { rowsOf } from "./agent-tables";
+import { applyRenewalDates, revertRenewalDates } from "./renewals";
 
 export type ApplySpec =
   | { type: "bank"; balanceGbp: number; asAt: string; inBalance: number[]; accounts?: { name: string; balanceGbp: number | null; source: string; asAt: string; arriving?: boolean }[] }
@@ -14,6 +15,7 @@ export type ApplySpec =
   | { type: "opening-date"; date: string }
   | { type: "model-input"; path: string; value: unknown; label: string }
   | { type: "plan-payments"; reference: string; paymentDate: string; payments: { taskId: number; addGbp: number; label: string }[] }
+  | { type: "renewal-dates"; kind: string; values?: Record<string, unknown> }
   | { type: "note"; text: string };
 
 export interface Applied { summary: string; before: unknown; after: unknown }
@@ -90,6 +92,9 @@ export async function applySpec(projectId: number, spec: ApplySpec): Promise<App
       const total = spec.payments.reduce((s, p) => s + p.addGbp, 0);
       return { summary: `${spec.reference}: ${gbp(total)} entered against ${spec.payments.length} plan lines (${spec.payments.map((p) => `${p.label} ${gbp(p.addGbp)}`).join(", ")}).`, before, after: spec.payments };
     }
+    case "renewal-dates":
+      // The answer card's values ride along on the spec (proposals.ts applyNow adds them).
+      return applyRenewalDates(projectId, spec.values ?? {});
     case "note":
       return { summary: spec.text, before: null, after: null };
   }
@@ -125,6 +130,8 @@ export async function revertSpec(projectId: number, spec: ApplySpec, applied: Ap
         if (t.oid && t.o_paid != null) await db.execute(sql`UPDATE property_task_overrides SET paid_status = ${t.o_paid}, payment_date = ${t.o_date} WHERE id = ${t.oid}`);
       }
       return "The payment was taken off the plan lines again.";
+    case "renewal-dates":
+      return revertRenewalDates(projectId, (applied.before ?? []) as { key: string; renewsOn: string | null }[]);
     case "note":
       return "Nothing to put back.";
   }

@@ -8,7 +8,7 @@ import { ChevronRight, ExternalLink, Maximize2, X } from "lucide-react";
 import { useProposals, useSummary, type Summary } from "@/lib/alfred";
 import { Verdict } from "@/components/verdict";
 import { KpiGrid } from "@/components/kpi";
-import { Page, PageHead, Section, Next, alertCard } from "@/components/page";
+import { Page, PageHead, Section, Next, PhoneMore, alertCard } from "@/components/page";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSections } from "@/lib/sections";
 
@@ -97,7 +97,8 @@ export function AsksLine({ count, first }: { count: number; first: string }) {
 export function NeedsYou({ board, summary, max = 3 }: { board: string; summary?: Summary; max?: number }) {
   const { data: props } = useProposals();
   const mine = (props?.open ?? []).filter((p) => (AREA_OF[board] ?? [board]).includes(p.area));
-  const alerts = summary && summary.state !== "stale" ? summary.alerts : [];
+  // Compliance renewal warnings stand even when the ANS figures behind the Clinic summary are stale.
+  const alerts = !summary ? [] : summary.state !== "stale" ? summary.alerts : summary.alerts.filter((a) => a.id.startsWith("renewal-"));
   // Owner, 16 Nov 2026: no wall of question cards. Warnings show as cards; questions and approvals
   // are one line into the Inbox, where they are opened one at a time.
   if (!alerts.length && !mine.length) return null;
@@ -105,7 +106,8 @@ export function NeedsYou({ board, summary, max = 3 }: { board: string; summary?:
     <>
       {alerts.length > 0 && (
         <Section title="Worth a look" id={`needs-${board}`}>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 items-start">{alerts.slice(0, max).map((a) => <div key={a.id} className="min-w-0">{alertCard(a)}</div>)}</div>
+          <PhoneMore items={alerts} phone={1} wide={max} more={(n) => `Show ${n} more`}
+            render={(shown) => <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 items-start">{shown.map((a) => <div key={a.id} className="min-w-0">{alertCard(a)}</div>)}</div>} />
         </Section>
       )}
       {mine.length > 0 && <AsksLine count={mine.length} first={mine[0].title} />}

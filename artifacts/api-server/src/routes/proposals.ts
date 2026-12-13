@@ -17,7 +17,9 @@ async function applyNow(projectId: number, p: ProposalRow, newStatusIfPending: s
     await db.execute(sql`UPDATE proposals SET result = ${"The next scheduled run does this: it needs a document or ANS read first."} WHERE id = ${p.id}`);
     return null;
   }
-  const applied = await applySpec(projectId, p.apply as ApplySpec);
+  // An answer card's typed values travel with its spec, so the applier can use them.
+  const spec = (p.apply?.type === "renewal-dates" ? { ...p.apply, values: p.reply ?? {} } : p.apply) as ApplySpec;
+  const applied = await applySpec(projectId, spec);
   await db.execute(sql`UPDATE proposals SET status = 'done', result = ${applied.summary}, applied = ${JSON.stringify(applied)}::jsonb, updated_at = NOW() WHERE id = ${p.id}`);
   await db.execute(sql`INSERT INTO activity (project_id, agent, status, summary, wrote, started_at, finished_at) VALUES (${projectId}, 'ALFRED', 'ok', ${`Done on your yes: ${p.title}. ${applied.summary}`}, ${JSON.stringify([`card ${p.id}`])}::jsonb, NOW(), NOW())`);
   void newStatusIfPending;

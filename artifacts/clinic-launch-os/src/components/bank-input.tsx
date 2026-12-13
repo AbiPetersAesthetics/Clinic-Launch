@@ -64,13 +64,13 @@ export function BankInput({ bank, fundingOptions, autoFocus = false, onSaved }: 
     finally { setBusy(false); }
   };
 
-  const input = "min-h-[44px] rounded-xl border border-input bg-background px-3 text-[1rem] text-ink";
+  const input = "min-h-[44px] rounded-xl border border-input bg-background px-3 text-[1rem] text-ink min-w-0 w-full";
   return (
     <form onSubmit={save} className="grid gap-4" aria-label="Update the bank balance">
       {accounts.map((a, i) => (
-        <fieldset key={a.name} className="grid gap-2 border-t border-border pt-3">
+        <fieldset key={a.name} className="grid gap-2 border-t border-border pt-3 min-w-0">
           <legend className="text-[0.95rem] font-semibold text-ink">{a.name}{a.arriving ? <span className="font-normal text-ink-2"> (shown, not counted)</span> : null}</legend>
-          <div className="grid grid-cols-[1fr_auto] gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,10rem)] gap-2">
             <input aria-label={`${a.name} balance in pounds`} autoFocus={autoFocus && i === 0} inputMode="decimal" value={a.balanceGbp ?? ""} placeholder="not known" onChange={(e) => set(i, { balanceGbp: e.target.value === "" ? null : Number(e.target.value.replace(/[£,\s]/g, "")) })} className={`${input} tabular`} />
             <input aria-label={`${a.name} as at`} type="date" value={a.asAt} max={todayIso()} onChange={(e) => set(i, { asAt: e.target.value })} className={input} />
           </div>
@@ -81,11 +81,11 @@ export function BankInput({ bank, fundingOptions, autoFocus = false, onSaved }: 
       ))}
       <p className="flex justify-between text-[1.05rem] font-semibold text-ink border-t border-line-strong pt-2"><span>In the bank, at {dayMonth(asAt)}</span><span className="tabular">{gbp(total)}</span></p>
       {due.length > 0 && (
-        <fieldset className="grid gap-2">
+        <fieldset className="grid gap-2 min-w-0">
           <legend className="text-[0.95rem] text-ink mb-1">Funding dated on or before {dayMonth(asAt)}: is each one inside this balance?</legend>
           {due.map((f) => (
             <div key={f.id} className="flex flex-wrap items-center gap-2 text-[0.95rem]">
-              <span className="flex-1 min-w-[160px]">{f.label} <span className="text-ink-2 tabular">£{Math.round(f.amount).toLocaleString("en-GB")}</span></span>
+              <span className="flex-1 min-w-0 basis-full sm:basis-auto">{f.label} <span className="text-ink-2 tabular">£{Math.round(f.amount).toLocaleString("en-GB")}</span></span>
               <button type="button" onClick={() => { setInBalance((l) => [...new Set([...l, f.id])]); setSeen((l) => [...l, f.id]); }} className={`min-h-[40px] px-4 rounded-full border text-[0.85rem] ${inBalance.includes(f.id) ? "bg-ink text-white border-ink" : "border-ink text-ink"}`}>In it</button>
               <button type="button" onClick={() => { setInBalance((l) => l.filter((x) => x !== f.id)); setSeen((l) => [...new Set([...l, f.id])]); }} className={`min-h-[40px] px-4 rounded-full border text-[0.85rem] ${seen.includes(f.id) && !inBalance.includes(f.id) ? "bg-ink text-white border-ink" : "border-ink text-ink"}`}>Not yet</button>
             </div>

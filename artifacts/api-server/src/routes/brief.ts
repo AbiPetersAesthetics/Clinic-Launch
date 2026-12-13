@@ -10,6 +10,7 @@ import { openProposals, recentActivity } from "./proposals";
 import { missedRuns } from "../lib/heartbeat";
 import { datesAhead } from "./pages";
 import { moneyConsistency } from "../lib/consistency";
+import { raiseRenewalCards } from "../lib/renewals";
 import type { Summary, Alert, Kpi } from "../boards/summaries";
 import type { ProposalRow, ActivityRow } from "../lib/agent-tables";
 
@@ -50,6 +51,8 @@ async function waitingCounts(projectId: number) {
 
 export async function composeBrief(projectId: number) {
   const now = new Date();
+  // Any renewal date not known yet is asked for on an answer card (one per kind) before the Inbox is read.
+  try { await raiseRenewalCards(projectId); } catch (err) { console.error("[renewal cards]", err); }
   const [ads, clinic, money, patients, open, runs, missed, dates] = await Promise.all([
     summaryFor(projectId, "growth"), summaryFor(projectId, "clinic"), summaryFor(projectId, "money"), summaryFor(projectId, "patients"),
     openProposals(projectId), recentActivity(projectId, new Date(now.getTime() - 24 * 3600000).toISOString()),
@@ -60,7 +63,8 @@ export async function composeBrief(projectId: number) {
   const broken = consistency.filter((c) => !c.ok);
   const summaries = [money, clinic, patients, ads];
   const fresh = (s: Summary) => s.state !== "stale";
-  const alerts = summaries.flatMap((s) => (fresh(s) ? s.alerts : []));
+  // Compliance renewal warnings stand even when the ANS figures behind the Clinic summary are stale.
+  const alerts = summaries.flatMap((s) => (fresh(s) ? s.alerts : s.alerts.filter((a) => a.id.startsWith("renewal-"))));
 
   const items: BriefItem[] = [];
   for (const a of alerts.filter((a) => a.level === "act")) items.push({ kind: "alert", id: a.id, alert: a });

@@ -39,7 +39,8 @@ import { BuildCashPage, StandsAlonePage, TakingsPage, ObligationsPage } from "@/
 import WorkingsPage from "@/pages/money/workings";
 import { StudioPage, SearchPage } from "@/pages/growth/studio";
 import { PathwayPage, DueBackPage, ReviewsPage } from "@/pages/patients/pages";
-import { DiaryPage, StockPage, TeamPage, ComplianceArea, OpeningArea } from "@/pages/clinic/pages";
+import { DiaryPage, StockPage, TeamPage, ComplianceArchive, OpeningArea } from "@/pages/clinic/pages";
+import { ComplianceArea } from "@/pages/clinic/compliance";
 import SourcesPage from "@/pages/sources";
 import AbiPage from "@/pages/abi";
 import ReadyPage from "@/pages/ready";
@@ -226,6 +227,7 @@ function Router() {
         <Route path="/archive/launch-marketing" component={MarketingPage} />
         <Route path="/archive/cards" component={CardsPage} />
         <Route path="/archive/owed" component={OwedPage} />
+        <Route path="/archive/compliance" component={ComplianceArchive} />
         <Route path="/opening-board">{() => <GrowthSection id="opening" />}</Route>
         <Route path="/today" component={TodayPage} />
         <Route path="/dashboard" component={DashboardPage} />

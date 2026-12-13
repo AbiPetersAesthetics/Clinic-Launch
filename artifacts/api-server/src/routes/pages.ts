@@ -14,6 +14,7 @@ import { STANDS_ALONE_TAKINGS, WINC_KEEP_PCT, WINC_SCENARIOS, WINC_PROFILES, WIN
 import { newPatients } from "../lib/growth-model";
 const gbp0 = (n: number) => `${n < 0 ? "minus " : ""}£${Math.abs(Math.round(n)).toLocaleString("en-GB")}`;
 import { rowsOf } from "../lib/agent-tables";
+import { renewalsList, raiseRenewalCards, editRenewal, addRenewal, KINDS } from "../lib/renewals";
 
 const router = Router();
 const londonToday = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -293,6 +294,20 @@ router.patch("/projects/:projectId/stock/:id", handle(async (projectId, req) => 
   return { items: await stockList(projectId) };
 }));
 
+// ── Compliance: dated items that can lapse ──
+router.get("/projects/:projectId/renewals", handle(async (projectId) => {
+  try { await raiseRenewalCards(projectId); } catch (err) { console.error("[renewal cards]", err); }
+  return { asOf: new Date().toISOString(), kinds: KINDS.map(({ key, label }) => ({ key, label })), items: await renewalsList(projectId) };
+}));
+router.patch("/projects/:projectId/renewals/:id", handle(async (projectId, req) => {
+  await editRenewal(projectId, parseInt(req.params.id), req.body ?? {});
+  return { asOf: new Date().toISOString(), kinds: KINDS.map(({ key, label }) => ({ key, label })), items: await renewalsList(projectId) };
+}));
+router.post("/projects/:projectId/renewals", handle(async (projectId, req) => {
+  await addRenewal(projectId, req.body ?? {});
+  return { asOf: new Date().toISOString(), kinds: KINDS.map(({ key, label }) => ({ key, label })), items: await renewalsList(projectId) };
+}));
+
 // ── Dates this week, merged from every area (Today) ──
 export async function datesAhead(projectId: number, days = 7) {
   const today = londonToday();
@@ -307,10 +322,10 @@ export async function datesAhead(projectId: number, days = 7) {
   for (const v of videos?.videos ?? []) if (inWin(v.filmBy) && !["live", "filmed", "done", "dropped"].includes(String(v.status))) out.push({ date: v.filmBy, area: "Growth", what: `Film ${v.id} "${v.title}"`, href: "/growth/studio" });
   for (const c of cards) for (const o of c.offers) if (inWin(o.end)) out.push({ date: o.end, area: "Money", what: `${c.name} ${o.kind} offer ends`, href: "/money/obligations" });
   for (const v of vatReturns(J, today)) if (inWin(v.due)) out.push({ date: v.due, area: "Money", what: `VAT return for ${v.period} due`, href: "/money/obligations" });
+  // Compliance renewals: the dated items that can lapse (the planning-era tracker no longer feeds Today).
   try {
-    const comp = rowsOf<any>(await db.execute(sql`SELECT title, required_by_date FROM compliance_items WHERE project_id = ${projectId} AND required_by_date IS NOT NULL AND required_by_date >= ${today} AND required_by_date <= ${end} AND coalesce(status, '') NOT IN ('complete', 'done', 'not_applicable')`));
-    for (const c of comp) out.push({ date: String(c.required_by_date).slice(0, 10), area: "Clinic", what: `${c.title} due`, href: "/clinic/compliance" });
-  } catch { /* no compliance list */ }
+    for (const r of await renewalsList(projectId)) if (!r.notApplicable && inWin(r.renewsOn)) out.push({ date: r.renewsOn!, area: "Clinic", what: `${r.title} ${r.kind === "training" ? "certificate runs out" : r.kind === "policy" || r.kind === "consent" ? "due" : "renews"}`, href: "/clinic/compliance" });
+  } catch { /* no renewals register yet */ }
   for (const m of [{ date: "2026-12-02", what: "Winchester model days begin (2 and 3 December)" }, { date: "2026-12-08", what: "Winchester opens at 9A Jewry Street" }]) if (inWin(m.date)) out.push({ date: m.date, area: "Clinic", what: m.what, href: "/clinic/opening" });
   return out.sort((a, b) => a.date.localeCompare(b.date)).map((d) => ({ ...d, label: d.date === today ? "Today" : d.date === addDays(today, 1) ? "Tomorrow" : new Date(d.date + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }) }));
 }
