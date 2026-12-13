@@ -1,0 +1,921 @@
+{
+ "_note": "Competitor diaries: public booking pages read on Sunday, counts only, no patient names. Busy = share of the hours each clinic offers online that is already booked.",
+ "updated": "13 December 2026, 12:45",
+ "updatedIso": "2026-12-13T12:45:00Z",
+ "readDate": "2026-12-13",
+ "weekOf": "2026-12-14",
+ "horizon": {
+  "from": "2026-12-14",
+  "to": "2027-02-12"
+ },
+ "horizons": {
+  "2w": [
+   1,
+   2
+  ],
+  "1m": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "2m": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ]
+ },
+ "clinics": [
+  {
+   "id": "ours",
+   "name": "Abi Peters",
+   "ours": true,
+   "town": "Winchester",
+   "lead": "Nurse prescriber",
+   "system": "ANS public booking page",
+   "service": "30 min treatment consultation",
+   "bookable": "Abi",
+   "publishedHours": "Tue, Wed, Fri 09:45-17:15; Thu 08:45-14:05 (our ANS rota)",
+   "onlineHours": "Same as rota (Saturdays left out)",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 26.3,
+     "busyPct": 100,
+     "unknownHours": 0.0,
+     "busyHigh": 100,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 14.0,
+     "busyPct": 100,
+     "unknownHours": 0.0,
+     "busyHigh": 100,
+     "state": "open"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 14.0,
+     "busyPct": 96,
+     "unknownHours": 0.0,
+     "busyHigh": 96,
+     "state": "open"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 26.3,
+     "busyPct": 72,
+     "unknownHours": 0.0,
+     "busyHigh": 72,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 26.3,
+     "busyPct": 58,
+     "unknownHours": 0.0,
+     "busyHigh": 58,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 26.3,
+     "busyPct": 26,
+     "unknownHours": 0.0,
+     "busyHigh": 26,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 26.3,
+     "busyPct": 27,
+     "unknownHours": 0.0,
+     "busyHigh": 27,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 26.3,
+     "busyPct": 8,
+     "unknownHours": 0.0,
+     "busyHigh": 8,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 26.3,
+     "busyPct": 13,
+     "unknownHours": 0.0,
+     "busyHigh": 13,
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "wma",
+   "name": "Winchester Medical Aesthetics",
+   "ours": false,
+   "town": "Winchester",
+   "lead": "Prescribing nurse",
+   "system": "Pabau",
+   "service": "15 min review",
+   "bookable": "Nurse Carolina",
+   "publishedHours": "Tue-Sat 09:30-18:00 (Pabau page)",
+   "onlineHours": "Tue-Sat 10:00-17:30, confirmed by fully empty days 20-22 Jan",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 37.5,
+     "busyPct": 48,
+     "unknownHours": 0.0,
+     "busyHigh": 48,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 15.0,
+     "busyPct": 42,
+     "unknownHours": 22.5,
+     "busyHigh": 77,
+     "state": "open"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 37.5,
+     "busyHigh": 100,
+     "state": "no slots: full or closed"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 37.5,
+     "busyPct": 37,
+     "unknownHours": 0.0,
+     "busyHigh": 37,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 37.5,
+     "busyPct": 24,
+     "unknownHours": 0.0,
+     "busyHigh": 24,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 37.5,
+     "busyPct": 3,
+     "unknownHours": 0.0,
+     "busyHigh": 3,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 37.5,
+     "busyPct": 8,
+     "unknownHours": 0.0,
+     "busyHigh": 8,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 37.5,
+     "busyPct": 9,
+     "unknownHours": 0.0,
+     "busyHigh": 9,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 30.0,
+     "busyPct": 5,
+     "unknownHours": 0.0,
+     "busyHigh": 5,
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "drv",
+   "name": "Dr Victoria",
+   "ours": false,
+   "town": "Winchester",
+   "lead": "Doctor",
+   "system": "Pabau",
+   "service": "Cosmetic consultation",
+   "bookable": "Dr Victoria",
+   "publishedHours": "Mon, Wed, Fri 09:00-18:00; Tue, Thu 09:00-19:00; Sat 09:30-17:00 (Pabau page)",
+   "onlineHours": "Her own fortnightly rota, about 22 h a week, from Feb to Apr diary",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 21.7,
+     "busyPct": 100,
+     "unknownHours": 0.0,
+     "busyHigh": 100,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 21.7,
+     "busyPct": 100,
+     "unknownHours": 0.0,
+     "busyHigh": 100,
+     "state": "open"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 21.7,
+     "busyPct": 99,
+     "unknownHours": 0.0,
+     "busyHigh": 99,
+     "state": "open"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 21.7,
+     "busyPct": 96,
+     "unknownHours": 0.0,
+     "busyHigh": 96,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 21.7,
+     "busyPct": 97,
+     "unknownHours": 0.0,
+     "busyHigh": 97,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 21.7,
+     "busyPct": 97,
+     "unknownHours": 0.0,
+     "busyHigh": 97,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 21.7,
+     "busyPct": 97,
+     "unknownHours": 0.0,
+     "busyHigh": 97,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 21.7,
+     "busyPct": 25,
+     "unknownHours": 0.0,
+     "busyHigh": 25,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 21.7,
+     "busyPct": 37,
+     "unknownHours": 0.0,
+     "busyHigh": 37,
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "bae",
+   "name": "The Aesthetics Bae",
+   "ours": false,
+   "town": "Winchester",
+   "lead": "Not stated",
+   "system": "Fresha",
+   "service": "25 min consultation",
+   "bookable": "Katie",
+   "publishedHours": "Mon 10-15, Tue 09:30-16, Wed 10-18, Thu 10-19:30, Fri 10-16 (Fresha page)",
+   "onlineHours": "Katie: Mon, Fri 09:30-17:00; Wed 10:00-19:30; Tue 16:00-18:30; no Thursdays",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 9.4,
+     "busyPct": 98,
+     "unknownHours": 17.2,
+     "busyHigh": 99,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 12.3,
+     "busyPct": 86,
+     "unknownHours": 14.3,
+     "busyHigh": 94,
+     "state": "open"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 9.4,
+     "busyPct": 45,
+     "unknownHours": 17.2,
+     "busyHigh": 81,
+     "state": "open"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 23.7,
+     "busyPct": 46,
+     "unknownHours": 2.9,
+     "busyHigh": 52,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 17.2,
+     "busyPct": 30,
+     "unknownHours": 9.4,
+     "busyHigh": 55,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 26.6,
+     "busyPct": 19,
+     "unknownHours": 0.0,
+     "busyHigh": 19,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 26.6,
+     "busyPct": 11,
+     "unknownHours": 0.0,
+     "busyHigh": 11,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 26.6,
+     "busyPct": 2,
+     "unknownHours": 0.0,
+     "busyHigh": 2,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 26.6,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "jessica",
+   "name": "Jessica Skin Clinic",
+   "ours": false,
+   "town": "Bishops Waltham",
+   "lead": "Nurse (injectables)",
+   "system": "ANS public booking page",
+   "service": "30 min consultation",
+   "bookable": "Jessica",
+   "publishedHours": "Mon-Wed 09:00-20:00, Thu 09:00-18:00, Fri 09:00-17:00, Sat 09:00-16:00 (website)",
+   "onlineHours": "Tue, Wed 10:00-18:30; Thu, Fri, Sat about 10:00-16:30; alternate Mondays",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 17.0,
+     "busyPct": 65,
+     "unknownHours": 26.0,
+     "busyHigh": 86,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 36.5,
+     "busyHigh": 100,
+     "state": "no slots: full or closed"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 43.0,
+     "busyHigh": 100,
+     "state": "no slots: full or closed"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 19.5,
+     "busyPct": 84,
+     "unknownHours": 17.0,
+     "busyHigh": 92,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 43.0,
+     "busyPct": 42,
+     "unknownHours": 0.0,
+     "busyHigh": 42,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 36.5,
+     "busyPct": 18,
+     "unknownHours": 0.0,
+     "busyHigh": 18,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 43.0,
+     "busyPct": 14,
+     "unknownHours": 0.0,
+     "busyHigh": 14,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 36.5,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 36.5,
+     "busyPct": 15,
+     "unknownHours": 0.0,
+     "busyHigh": 15,
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "reverie",
+   "name": "Reverie (Drayton)",
+   "ours": false,
+   "town": "Drayton",
+   "lead": "Nurse prescriber",
+   "system": "AesthetiDocs",
+   "service": "15 min consultation",
+   "bookable": "Nurse Sam",
+   "publishedHours": "Mon 10-14, Wed 10-20, Thu 10-20, Sat 10-14 (website)",
+   "onlineHours": "Mon 10:00-14:00; Wed 09:30-16:00; Thu 09:30-20:00; Sat 10:00-14:00 (system rota)",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 25.0,
+     "busyPct": 30,
+     "unknownHours": 0.0,
+     "busyHigh": 30,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 10.5,
+     "busyPct": 38,
+     "unknownHours": 14.5,
+     "busyHigh": 74,
+     "state": "open"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 25.0,
+     "busyPct": 36,
+     "unknownHours": 0.0,
+     "busyHigh": 36,
+     "state": "open"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 25.0,
+     "busyPct": 2,
+     "unknownHours": 0.0,
+     "busyHigh": 2,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 25.0,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 25.0,
+     "busyPct": 2,
+     "unknownHours": 0.0,
+     "busyHigh": 2,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 25.0,
+     "busyPct": 6,
+     "unknownHours": 0.0,
+     "busyHigh": 6,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 25.0,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 21.0,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "chichester",
+   "name": "Chichester Beauty Aesthetics",
+   "ours": false,
+   "town": "Chichester",
+   "lead": "Advanced nurse practitioner and team",
+   "system": "Fresha",
+   "service": "15 min filler consultation (any of 5)",
+   "bookable": "Kate, Tanisha, Michael, Sharon, Elena",
+   "publishedHours": "Mon-Thu 10-20, Fri-Sat 10-17, Sun 10-15 (Fresha page)",
+   "onlineHours": "Mon 09:00-19:50; Tue 09:00-17:10; Wed 09:00-17:50; Thu 09:00-18:40; Fri 09:00-16:40; Sat 10:00-14:50 (empty Feb weeks)",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 50.0,
+     "busyPct": 34,
+     "unknownHours": 0.0,
+     "busyHigh": 34,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 27.8,
+     "busyPct": 18,
+     "unknownHours": 22.2,
+     "busyHigh": 54,
+     "state": "open"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 42.3,
+     "busyPct": 45,
+     "unknownHours": 7.7,
+     "busyHigh": 53,
+     "state": "open"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 50.0,
+     "busyPct": 15,
+     "unknownHours": 0.0,
+     "busyHigh": 15,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 50.0,
+     "busyPct": 7,
+     "unknownHours": 0.0,
+     "busyHigh": 7,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 50.0,
+     "busyPct": 13,
+     "unknownHours": 0.0,
+     "busyHigh": 13,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 50.0,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 50.0,
+     "busyPct": 4,
+     "unknownHours": 0.0,
+     "busyHigh": 4,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 45.2,
+     "busyPct": 1,
+     "unknownHours": 0.0,
+     "busyHigh": 1,
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "houseofboo",
+   "name": "House of Boo (Petersfield)",
+   "ours": false,
+   "town": "Petersfield",
+   "lead": "Nurse",
+   "system": "That Time",
+   "service": "15 min free consultation",
+   "bookable": "Rebecca",
+   "publishedHours": "Tue, Wed, Fri, Sat 09:00-17:00; Thu 09:00-20:00 (That Time page)",
+   "onlineHours": "Published hours (online diary only open to 31 Dec)",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 35.0,
+     "busyPct": 71,
+     "unknownHours": 8.0,
+     "busyHigh": 76,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 16.0,
+     "busyPct": 45,
+     "unknownHours": 27.0,
+     "busyHigh": 80,
+     "state": "open"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 19.0,
+     "busyPct": 85,
+     "unknownHours": 8.0,
+     "busyHigh": 90,
+     "state": "open"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "not yet bookable"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "not yet bookable"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "not yet bookable"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "not yet bookable"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "not yet bookable"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "not yet bookable"
+    }
+   ]
+  },
+  {
+   "id": "saddle",
+   "name": "Saddle House (Alresford)",
+   "ours": false,
+   "town": "Alresford",
+   "lead": "Nurse prescriber",
+   "system": "Phorest",
+   "service": "30 min injectable consultation",
+   "bookable": "Leanne (founder, nurse prescriber)",
+   "publishedHours": "By appointment (website)",
+   "onlineHours": "Leanne's online injectables days only, about one a week: 10:15-17:10 or 13:00-19:20",
+   "status": "ok",
+   "weeks": [
+    {
+     "week": 1,
+     "label": "14-20 Dec",
+     "openHours": 7.0,
+     "busyPct": 56,
+     "unknownHours": 0.0,
+     "busyHigh": 56,
+     "state": "open"
+    },
+    {
+     "week": 2,
+     "label": "21-27 Dec",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "no injectables day online"
+    },
+    {
+     "week": 3,
+     "label": "28 Dec-3 Jan",
+     "openHours": 0.0,
+     "busyPct": null,
+     "unknownHours": 0.0,
+     "busyHigh": null,
+     "state": "no injectables day online"
+    },
+    {
+     "week": 4,
+     "label": "4-10 Jan",
+     "openHours": 7.0,
+     "busyPct": 44,
+     "unknownHours": 0.0,
+     "busyHigh": 44,
+     "state": "open"
+    },
+    {
+     "week": 5,
+     "label": "11-17 Jan",
+     "openHours": 6.5,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    },
+    {
+     "week": 6,
+     "label": "18-24 Jan",
+     "openHours": 7.0,
+     "busyPct": 6,
+     "unknownHours": 0.0,
+     "busyHigh": 6,
+     "state": "open"
+    },
+    {
+     "week": 7,
+     "label": "25-31 Jan",
+     "openHours": 7.0,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    },
+    {
+     "week": 8,
+     "label": "1-7 Feb",
+     "openHours": 7.0,
+     "busyPct": 6,
+     "unknownHours": 0.0,
+     "busyHigh": 6,
+     "state": "open"
+    },
+    {
+     "week": 9,
+     "label": "8-12 Feb",
+     "openHours": 7.0,
+     "busyPct": 0,
+     "unknownHours": 0.0,
+     "busyHigh": 0,
+     "state": "open"
+    }
+   ]
+  }
+ ],
+ "notReadable": [
+  {
+   "name": "Wessex Skin Clinic",
+   "why": "Doctor led (Dr Catherine Fairris); phone or form only"
+  },
+  {
+   "name": "Optimise Medical",
+   "why": "Doctor led; booking page was down on 13 Dec"
+  },
+  {
+   "name": "Simply Skin Clinic",
+   "why": "No online availability on any service"
+  }
+ ],
+ "method": [
+  "Every diary, ours included, is read from its public booking page, so blocked time counts as busy for everyone.",
+  "Capacity is the hours each practitioner offers online, confirmed against fully empty future days and listed beside the clinic's published hours.",
+  "A working day with no slots is shown as unknown (full or closed) and gives a range, unless an earlier read saw its slots taken.",
+  "Chichester is read for any of its five practitioners, so it reads low; its nurse practitioner Kate is the fairer comparison.",
+  "Weeks further out always look emptier because people book late; the change since last Sunday shows the pace."
+ ]
+}

@@ -18,6 +18,7 @@ export const SCHEDULES: Schedule[] = [
   { agent: "Money watch", slots: [7 + 50 / 60], graceH: 2, label: "daily 07:50" },
   { agent: "Search and reviews", slots: [8.5], weekdays: [2], graceH: 3, label: "Tuesdays 08:30" },
   { agent: "Brief", slots: [7 + 55 / 60], graceH: 2, label: "daily 07:55" },
+  { agent: "Competitor diary", slots: [17 + 10 / 60], weekdays: [0], graceH: 4, label: "Sundays 17:10" },
 ];
 
 const hm = (d: Date) => d.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });

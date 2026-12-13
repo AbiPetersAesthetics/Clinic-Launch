@@ -20,6 +20,7 @@ import { renderOpeningBoard } from "../boards/opening-board";
 import { renderAdsBoard } from "../boards/ads-board";
 import { renderAdsIdeas } from "../boards/ads-ideas";
 import { renderClinicBoard } from "../boards/clinic-board";
+import { renderCompetitorBoard } from "../boards/competitor-board";
 import { renderPatientMaths, PM_DEFAULTS, type PMConfig, type Treatment } from "../boards/patient-maths";
 import ADS_HEAD from "../boards/ads-board-head.html";
 import { summaryFor, BOARD_SUMMARY, latestAds } from "../lib/board-data";
@@ -199,6 +200,24 @@ router.get("/projects/:projectId/boards/clinic", async (req, res) => {
     } catch { /* no ads snapshots yet */ }
     page(res, renderClinicBoard(clinic, ads), req);
   } catch (err) { failed(res, "Clinic Board", err); }
+});
+
+// Competitor diaries: the latest "competitors" snapshot (read every Sunday from public booking
+// pages) and the one before it, for the change since last Sunday. Before the first Sunday run it
+// shows the hand read of 13 Dec 2026 bundled with the server.
+router.get("/projects/:projectId/boards/competitors", async (req, res) => {
+  try {
+    const projectId = parseInt(req.params.projectId);
+    let rows: any[] = [];
+    try {
+      const r = await db.execute(sql`SELECT data FROM board_snapshots WHERE project_id = ${projectId} AND key = 'competitors' ORDER BY created_at DESC LIMIT 12`);
+      rows = ((r as any).rows ?? r) as any[];
+    } catch { /* no board snapshots yet */ }
+    // A re-run replaces its week: take the newest row per weekOf.
+    const byWeek: any[] = [];
+    for (const row of rows) if (!byWeek.some((x) => x.weekOf === row.data?.weekOf)) byWeek.push(row.data);
+    page(res, renderCompetitorBoard(byWeek[0] ?? null, byWeek[1] ?? null), req);
+  } catch (err) { failed(res, "Competitor diaries", err); }
 });
 
 // The verdict and KPIs a board opens with (UX plan 2.4), the same figures Today reads.

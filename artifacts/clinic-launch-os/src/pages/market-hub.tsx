@@ -1,18 +1,22 @@
 // Market: pricing, memberships and referrals (Market & Pricing) together with competitor intelligence
 // (Competition Intel), merged into one page with two tabs on 15 Nov 2026. The tab is kept in the
-// address (#pricing or #competitors) so a link opens on the right one.
+// address (#pricing, #competitors or #diaries) so a link opens on the right one. Competitor diaries
+// (13 Dec 2026): how booked each rival's online diary is against ours, read every Sunday.
 import { useEffect, useState } from "react";
 import MarketPage from "@/pages/market";
 import CompetitionPage from "@/pages/competition";
 import { PageHead } from "@/components/page";
+import { EmbeddedBoard } from "@/components/board-shell";
+import { PROJECT_ID } from "@/lib/alfred";
 
 const TABS = [
   { id: "pricing", label: "Pricing and offers" },
   { id: "competitors", label: "Competitors" },
+  { id: "diaries", label: "Competitor diaries" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-const fromHash = (): Tab => (window.location.hash === "#competitors" ? "competitors" : "pricing");
+const fromHash = (): Tab => (window.location.hash === "#competitors" ? "competitors" : window.location.hash === "#diaries" ? "diaries" : "pricing");
 
 export default function MarketHubPage() {
   const [tab, setTab] = useState<Tab>(fromHash);
@@ -36,7 +40,7 @@ export default function MarketHubPage() {
           </button>
         ))}
       </div>
-      {tab === "pricing" ? <MarketPage /> : <CompetitionPage />}
+      {tab === "pricing" ? <MarketPage /> : tab === "competitors" ? <CompetitionPage /> : <EmbeddedBoard src={`/api/projects/${PROJECT_ID}/boards/competitors`} title="Competitor diaries" />}
     </div>
   );
 }
