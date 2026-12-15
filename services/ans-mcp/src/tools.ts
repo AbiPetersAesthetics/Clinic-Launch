@@ -1,0 +1,203 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import * as cheerio from "cheerio";
+import { AnsClient, AnsError } from "./ans.js";
+
+// Known IDs (endpoints.md). Practitioner and clinic can still be passed explicitly.
+const CLINICS: Record<string, number> = { winchester: 22893, bedhampton: 21718 };
+const ABI = 15471;
+
+const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 1) }] });
+const fail = (e: unknown) => ({ isError: true, content: [{ type: "text" as const, text: e instanceof AnsError ? e.message : "Unexpected error talking to ANS." }] });
+const clinicId = (c: string | number) => (typeof c === "number" ? c : CLINICS[c.toLowerCase()] ?? Number(c));
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const hhmm = z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM");
+const dmy = (iso: string) => { const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return `${d}/${m}/${y}`; };
+
+// Vue props on ANS pages hold the data as JSON in an attribute such as :treatments="[...]".
+function prop(html: string, tag: string, attr: string): any {
+  const $ = cheerio.load(html);
+  const v = $(tag).first().attr(attr);
+  if (!v) throw new AnsError(`ANS page layout has changed: <${tag} ${attr}> not found.`);
+  return JSON.parse(v);
+}
+
+const pick = (o: Record<string, any>, keys: RegExp) => Object.fromEntries(Object.entries(o).filter(([k]) => keys.test(k)));
+
+export function registerTools(server: McpServer, ans: AnsClient) {
+  // ---------- Read tools ----------
+
+  server.tool(
+    "list_appointments",
+    "Diary entries between two dates (both clinics): start, end, confirmed, practitioner id, patient id and name, and the diary title. Entries with no patient are time blocks such as Admin Break.",
+    { from: ymd, to: ymd, include_cancelled: z.boolean().optional() },
+    async ({ from, to, include_cancelled }) => {
+      try {
+        const q = new URLSearchParams({ cancelled: include_cancelled ? "1" : "0", pending: "0", start: `${from}T00:00:00`, end: `${to}T23:59:59`, timeZone: "utc" });
+        const rows = await ans.json<any[]>(`/appointments/feed?${q}`);
+        return ok(rows.map((r) => ({
+          id: r.id, start: r.start, end: r.end, confirmed: r.confirmed,
+          practitioner_id: r.resourceIds?.[0], is_block: !r.client,
+          patient: r.client ? { id: r.client.id, name: r.client.name } : null,
+          title: String(r.title || "").slice(0, 120),
+        })));
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "get_availability",
+    "Free online booking start times for one day, as patients see them on the booking page.",
+    { date: ymd, clinic: z.union([z.string(), z.number()]).default("winchester"), practitioner_id: z.number().default(ABI), treatment_id: z.number() },
+    async ({ date, clinic, practitioner_id, treatment_id }) => {
+      try {
+        const q = `practitioner=&date=${encodeURIComponent(dmy(date))}&treatment_id%5B%5D=${treatment_id}&clinic_id=${clinicId(clinic)}`;
+        return ok(await ans.json(`/practitioners/${practitioner_id}/sort-availability?${q}`));
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "list_availability_exceptions",
+    "One-off changes to a practitioner's hours: open on a specific date (type 1) or closed for a date range (type 3).",
+    { practitioner_id: z.number().default(ABI) },
+    async ({ practitioner_id }) => {
+      try {
+        const a = await ans.json<any>(`/settings/practitioner-availability-json/${practitioner_id}`);
+        return ok((a.exceptions || []).map((x: any) => pick(x, /^(id|type|specific_date|range_from|range_to|from_time|to_time|whole_day|marks_not_available|clinic_id)$/)));
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "search_patients",
+    "Find patients by name, phone or email. Returns id, name and contact number only.",
+    { query: z.string().min(2) },
+    async ({ query }) => {
+      try {
+        const $ = cheerio.load(await ans.html(`/clients/feed?search=${encodeURIComponent(query)}`));
+        const out: any[] = [];
+        $("a[href*='/clients/']").each((_, a) => {
+          const href = $(a).attr("href") || "";
+          const id = Number((href.match(/\/clients\/(\d+)/) || [])[1]);
+          if (!id || out.some((o) => o.id === id)) return;
+          const row = $(a).closest("tr");
+          const cells = row.find("td").map((_, td) => $(td).text().trim()).get();
+          out.push({ id, name: cells[0] || $(a).text().trim(), contact: cells[1] || null });
+        });
+        return ok(out.slice(0, 20));
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "list_treatments",
+    "Every treatment by category with its ANS price, length in minutes and pricing flags.",
+    {},
+    async () => {
+      try {
+        const types = prop(await ans.html("/treatments"), "reorder-treatment-type", ":types") as { id: number; treatment_type: string }[];
+        const out: any[] = [];
+        for (const t of types) {
+          const list = prop(await ans.html(`/treatments/${t.id}`), "reorder-treatments", ":treatments") as any[];
+          for (const x of list) out.push({ category: t.treatment_type, id: x.id, name: x.name, price: x.price, from_price: x.price_or_min_practitioner_treatment_price, fixed_price: x.fixed_price, practitioner_prices: x.use_practitioner_prices, minutes: x.length, deposit_required: x.deposit_required, hidden_price: x.hide_prices });
+        }
+        return ok(out);
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "list_products",
+    "Retail products by brand with their selling prices.",
+    {},
+    async () => {
+      try {
+        const brands = prop(await ans.html("/retail-products"), "reorder-retail-brands", ":brands") as any[];
+        return ok(brands.map((b) => ({
+          ...pick(b, /^(id|name|brand)$/),
+          products: (b.retail_products || b.products || []).map((p: any) => pick(p, /^(id|name|size|price|cost|sku|code|vat)/)),
+        })));
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "get_stock",
+    "Current retail stock levels by brand and product.",
+    {},
+    async () => {
+      try {
+        const $ = cheerio.load(await ans.html("/stock"));
+        const rows = $("table tbody tr").map((_, tr) => [$(tr).find("td").map((_, td) => $(td).text().replace(/\s+/g, " ").trim()).get()]).get() as unknown as string[][];
+        return ok(rows.map((c) => ({ brand: c[0], product: c[1], stock: c[2] })));
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "get_payments",
+    "Payments list totals (first page of ANS Payments), grouped by type, method and status. No patient names are returned.",
+    { search: z.string().optional() },
+    async ({ search }) => {
+      try {
+        const $ = cheerio.load(await ans.html(`/payments${search ? `?search=${encodeURIComponent(search)}` : ""}`));
+        const head = $("table thead th").map((_, th) => $(th).text().trim()).get();
+        const col = (n: string) => head.indexOf(n);
+        const totals: Record<string, { count: number; amount: number }> = {};
+        $("table tbody tr").each((_, tr) => {
+          const c = $(tr).find("td").map((_, td) => $(td).text().replace(/\s+/g, " ").trim()).get();
+          const amount = Number((c[col("Amount")] || "").replace(/[^0-9.\-]/g, "")) || 0;
+          const key = [c[col("Type")], c[col("Method")], c[col("Status")]].join(" / ");
+          totals[key] ??= { count: 0, amount: 0 };
+          totals[key].count++; totals[key].amount = Math.round((totals[key].amount + amount) * 100) / 100;
+        });
+        return ok({ note: "First page of ANS Payments only.", totals });
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  // ---------- Write tools ----------
+
+  server.tool(
+    "add_availability_exception",
+    "Add a one-off change to a practitioner's hours. Either open at a clinic on one date between two times, or close for a date range. With confirm false (the default) it only describes the change; set confirm true to save it in ANS.",
+    {
+      practitioner_id: z.number().default(ABI),
+      clinic: z.union([z.string(), z.number()]),
+      kind: z.enum(["open", "closed"]),
+      date: ymd.describe("The date (open) or first date (closed)"),
+      to_date: ymd.optional().describe("Last date for closed; defaults to date"),
+      from_time: hhmm.optional(),
+      to_time: hhmm.optional(),
+      confirm: z.boolean().default(false),
+    },
+    async (a) => {
+      try {
+        if (a.kind === "open" && (!a.from_time || !a.to_time)) throw new AnsError("Opening hours need from_time and to_time.");
+        const cid = clinicId(a.clinic);
+        const add = a.kind === "open"
+          ? { type: 1, specific_date: dmy(a.date), range_from: null, range_to: null, from_time: a.from_time, to_time: a.to_time, whole_day: 0, marks_not_available: 0 }
+          : { type: 3, specific_date: null, range_from: dmy(a.date), range_to: dmy(a.to_date || a.date), from_time: null, to_time: null, whole_day: 1, marks_not_available: 1 };
+        const summary = a.kind === "open"
+          ? `Open practitioner ${a.practitioner_id} at clinic ${cid} on ${a.date}, ${a.from_time} to ${a.to_time}.`
+          : `Close practitioner ${a.practitioner_id} at clinic ${cid} from ${a.date} to ${a.to_date || a.date}.`;
+        if (!a.confirm) return ok({ preview: summary, saved: false });
+
+        // ANS saves the whole list of exceptions at once, with dates as D/M/Y, exactly as its page does.
+        const cur = await ans.json<any>(`/settings/practitioner-availability-json/${a.practitioner_id}`);
+        const list = (cur.exceptions || []).map((x: any) => ({
+          ...x,
+          specific_date: x.specific_date ? dmy(x.specific_date) : null,
+          range_from: x.range_from ? dmy(x.range_from) : null,
+          range_to: x.range_to ? dmy(x.range_to) : null,
+        }));
+        list.push({ uuid: crypto.randomUUID(), months_occurrence: 0, on_day: 0, clinic_id: cid, practitioner_id: a.practitioner_id, ...add });
+        await ans.request(`/practitioners/${a.practitioner_id}/set-availability-exceptions`, { json: list });
+        const after = await ans.json<any>(`/settings/practitioner-availability-json/${a.practitioner_id}`);
+        if ((after.exceptions || []).length !== list.length) throw new AnsError("ANS did not keep the change. Check the exceptions page.");
+        return ok({ saved: true, change: summary, exceptions_now: after.exceptions.length });
+      } catch (e) { return fail(e); }
+    },
+  );
+}
