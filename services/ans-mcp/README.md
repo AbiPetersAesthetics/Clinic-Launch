@@ -31,6 +31,8 @@ Full access (owner, 15 Dec 2026): changes save straight away, with no preview st
 
 ## Set up (Cloud Shell)
 
+Quick way: `git clone https://github.com/AbiPetersAesthetics/clinic-launch.git && cd clinic-launch/services/ans-mcp && bash setup.sh`, then `bash show-url.sh`. Running `setup.sh` again redeploys. The manual steps below do the same.
+
 1. In ANS: Settings > Staff Logins > add a login called "Claude Connector" with full (admin) access, so every page is reachable. Do not reuse your own login.
 2. Open Cloud Shell in the same Google Cloud project as the Gmail connectors, then:
 
