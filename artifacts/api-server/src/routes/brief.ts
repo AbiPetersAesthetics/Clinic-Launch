@@ -98,7 +98,7 @@ export async function composeBrief(projectId: number) {
   const lead = state === "good" ? "On track." : state === "watch" ? "Watch." : "Act.";
   // Owner, 15 Dec 2026: only real decisions are asked, one at a time. The count is questions only;
   // warnings show under Worth a look, reminders under This week, and neither claims to need him.
-  const needs = open.length ? `${open.length <= 10 ? words[open.length].replace(/ things?$/, "") : open.length} ${open.length === 1 ? "question" : "questions"} for you.` : "Nothing needs you.";
+  const needs = open.length ? `${open.length <= 10 ? words[open.length].replace(/ things?$/, "") : open.length} ${open.length === 1 ? "question" : "questions"} for you.` : "No questions for you.";
   const side = await sideProposals(projectId).catch(() => ({ reminders: [], lookups: [] }));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const dayLabel = (d: string) => d <= today ? "Today" : new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });

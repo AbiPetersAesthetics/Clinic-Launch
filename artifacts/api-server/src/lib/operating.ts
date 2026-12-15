@@ -244,9 +244,11 @@ function followUpSchedule(planRows: any[], opsRows: any[], planNames: Set<string
     const touches: any[] = Array.isArray(r.touches) ? r.touches : [];
     // Read from the sent mail only when a thread was found; a plan sent outside accounts@ stays on the schedule's dates.
     const measured = Array.isArray(r.touches) && r.touches.length > 0;
+    const used = new Set<any>();
     const rows = steps.map((s) => {
       const due = runDay(plusDays(issued, s.day));
-      const t = touches.find((x) => x.stage === s.key);
+      const t = touches.find((x) => x.stage === s.key) ?? touches.find((x) => x.stage === "other" && !used.has(x) && String(x.at) >= plusDays(due, -2) && (s.key !== "plan"));
+      if (t) used.add(t);
       return { key: s.key, label: s.label, due, sent: t ? String(t.at) : measured ? null : due <= today ? due : null, state: t ? "sent" : due <= today ? (measured ? "missed" : "due") : "ahead" };
     });
     const done = rows.filter((x) => x.state === "sent" || x.state === "due").length;
@@ -256,7 +258,7 @@ function followUpSchedule(planRows: any[], opsRows: any[], planNames: Set<string
     return {
       id: String(r.id), who: String(r.who ?? "Someone"), clinic: String(r.clinic ?? ""), issued, value: n(r.value), opened, views: n(r.views) ?? 0, href: r.href ?? null,
       measured, replied: !!r.replied, steps: rows, sent: done, of: rows.length, next, ends, finished,
-      needsYou: finished ? "The schedule has finished with no answer." : r.replied ? "They replied: the schedule never answers a reply." : rows.some((x) => x.state === "missed") ? "A follow-up that was due was not sent." : null,
+      needsYou: finished ? "The schedule has finished with no answer." : r.replied && r.lastFrom !== "us" ? "They replied and nobody has answered yet: the schedule never answers a reply." : rows.some((x) => x.state === "missed") ? "A follow-up that was due was not sent." : null,
     };
   });
   // Consultations with nothing booked and no plan in the app: the schedule never reaches these.
