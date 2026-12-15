@@ -12,9 +12,9 @@ export function KpiTile({ kpi }: { kpi: Kpi }) {
   const stale = kpi.source?.state === "stale";
   return (
     <div role="group" aria-label={label} className={`rounded-[10px] bg-card border border-rule px-4 pt-3.5 pb-3.5 grid gap-1 content-start min-w-0 h-full`}>
-      <span className="text-[0.86rem] font-medium text-slate leading-snug">{kpi.label}</span>
+      <span className="eyebrow leading-snug">{kpi.label}</span>
       {kpi.value != null ? (
-        <b className={`font-serif text-[2.2rem] sm:text-[2.6rem] leading-none font-semibold tracking-[-0.01em] ${stale ? "text-ink-muted" : TONE[kpi.tone ?? ""] ?? "text-ink"}`}>{kpi.value}</b>
+        <b className={`font-serif text-[2.1rem] sm:text-[2.4rem] leading-none font-normal tracking-[-0.01em] ${stale ? "text-ink-muted" : TONE[kpi.tone ?? ""] ?? "text-ink"}`}>{kpi.value}</b>
       ) : (
         <b className="font-serif text-[1.3rem] leading-snug font-medium text-ink-muted pt-1">Not measured yet</b>
       )}

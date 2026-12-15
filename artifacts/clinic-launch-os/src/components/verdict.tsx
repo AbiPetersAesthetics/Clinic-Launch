@@ -20,7 +20,7 @@ export function Verdict({ state, text, sources, size = "lg", dark = false }: { s
   return (
     <div className="grid gap-2">
       <StateWord state={state} dark={dark} />
-      <p className={`font-serif font-semibold ${dark ? "text-white" : "text-ink"} leading-[1.15] tracking-[-0.01em] ${size === "lg" ? "text-[1.85rem] sm:text-[2.25rem]" : "text-[1.5rem] sm:text-[1.8rem]"} max-w-[28ch] sm:max-w-[42ch]`}>{sentence}</p>
+      <p className={`font-serif font-normal ${dark ? "text-white" : "text-ink"} leading-[1.15] tracking-[-0.01em] ${size === "lg" ? "text-[1.85rem] sm:text-[2.25rem]" : "text-[1.5rem] sm:text-[1.8rem]"} max-w-[28ch] sm:max-w-[42ch]`}>{sentence}</p>
       {sources && <Sources chips={sources} />}
     </div>
   );

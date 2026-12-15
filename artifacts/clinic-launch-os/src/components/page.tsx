@@ -14,7 +14,7 @@ export function PageHead({ eyebrow, title, back, children }: { eyebrow: string; 
       {back && <Link href={back.href} className="inline-flex items-center gap-1 min-h-[36px] -ml-1 text-[0.85rem] text-slate"><ChevronLeft className="w-4 h-4" />{back.label}</Link>}
       {/* An eyebrow that only repeats the title is dropped: the phone top bar names the page too. */}
       {eyebrow !== title && <div><span className="eyebrow">{eyebrow}</span></div>}
-      <h1 className="font-serif text-[2.3rem] sm:text-[2.8rem] leading-[1.05] text-ink font-semibold tracking-[-0.015em]">{title}</h1>
+      <h1 className="font-serif text-[2.1rem] sm:text-[2.6rem] leading-[1.1] text-ink font-normal tracking-[-0.015em]">{title}</h1>
       {children}
     </header>
   );

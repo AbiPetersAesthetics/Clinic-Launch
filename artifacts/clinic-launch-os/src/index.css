@@ -100,7 +100,7 @@
   /* Abi Peters Skin Clinic brand: clean white/cool ground, deep navy ink
      (the website's real --colour-bg is #FFFFFF, not ivory). Navy #1F2A44,
      sage #7FA49A/#A7C0B6, slate #445B72. No warm cream ground. */
-  --background: 214 30% 95%;
+  --background: 0 0% 100%;
   --foreground: 222 37% 19%;
 
   --border: 222 15% 88%;
@@ -151,9 +151,9 @@
   --chart-4: 210 25% 45%;
   --chart-5: 154 17% 55%;
 
-  --app-font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  --app-font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --app-font-mono: 'Inter', Menlo, monospace;
+  --app-font-sans: 'Mulish', 'Avenir Next', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --app-font-serif: 'Source Serif 4', 'Minion Pro', Georgia, 'Times New Roman', serif;
+  --app-font-mono: 'Mulish', Menlo, monospace;
 
   /* 12px cards and pill buttons, like the website since its November 2026 redesign */
   --radius: 0.75rem;
@@ -237,12 +237,12 @@
        never the page. Tables/Gantt have their own overflow-x containers. */
     overflow-x: hidden;
   }
-  /* The clinic's own type (owner, 15 Dec 2026: "in all of my branding", as the artifacts):
-     Cormorant Garamond for titles, Inter for everything else. */
+  /* The treatment plan app's look (owner, 15 Dec 2026): Source Serif 4 titles at regular
+     weight, Mulish for everything else, white ground, square corners, hairline rules. */
   h1, h2, h3 {
     font-family: var(--app-font-serif);
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 400;
+    letter-spacing: -0.005em;
   }
   /* Body at 16px on phones, 15px on desktop (UX plan 2.10). */
   html { font-size: 16px; }
@@ -261,17 +261,26 @@
 .eyebrow {
   font-family: var(--app-font-sans);
   display: inline-flex; align-items: center; gap: 0.6em;
-  font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #445B72;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #445B72;
 }
 .eyebrow::before { content: none; }
 /* A section's title, as the artifacts' section heads: the serif, sentence case, navy. */
 .section-title {
   font-family: var(--app-font-serif);
-  font-size: 1.55rem; line-height: 1.1; font-weight: 600; letter-spacing: -0.005em; color: #1F2A44;
+  font-size: 1.6rem; line-height: 1.15; font-weight: 400; letter-spacing: -0.005em; color: #1F2A44;
+}
+/* Square corners and hairline rules everywhere, as the plan app (radius 2px). */
+.rounded-\[10px\], .rounded-xl, .rounded-lg { border-radius: 2px !important; }
+.border-rule { border-color: rgba(31, 42, 68, 0.10) !important; }
+/* Buttons as the plan app: square, small tracked capitals, navy outline. */
+:is(button, a).rounded-full.border {
+  border-radius: 2px !important;
+  font-size: 0.68rem !important; font-weight: 600 !important;
+  letter-spacing: 0.14em; text-transform: uppercase;
 }
 .eyebrow.plain::before { display: none; }
 /* Kept for older pages: now the sans at a heavier weight, so no screen falls back to the serif. */
-.font-display { font-family: var(--app-font-serif); font-weight: 600; letter-spacing: -0.01em; }
+.font-display { font-family: var(--app-font-serif); font-weight: 400; letter-spacing: -0.005em; }
 .tabular { font-variant-numeric: tabular-nums lining-nums; }
 .pb-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
 @media (min-width: 768px) { .pb-tabbar { padding-bottom: 2rem; } }
