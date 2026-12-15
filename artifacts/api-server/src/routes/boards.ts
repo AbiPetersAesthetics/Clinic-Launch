@@ -17,7 +17,7 @@ import { planData } from "../boards/plan-data";
 import { renderMoneyPlan } from "../boards/money-plan";
 import { renderCashLine } from "../boards/cash-line";
 import { renderOpeningBoard } from "../boards/opening-board";
-import { renderAdsBoard } from "../boards/ads-board";
+import { renderAdsBoard, type AdsSet } from "../boards/ads-board";
 import { renderAdsIdeas } from "../boards/ads-ideas";
 import { renderClinicBoard } from "../boards/clinic-board";
 import { renderCompetitorBoard } from "../boards/competitor-board";
@@ -141,9 +141,19 @@ router.get("/projects/:projectId/boards/ads", async (req, res) => {
       const r = await db.execute(sql`SELECT data FROM ads_pathway_snapshots WHERE project_id = ${projectId} ORDER BY created_at DESC LIMIT 1`);
       snap = (((r as any).rows ?? r)[0])?.data ?? null;
     } catch { /* no snapshots table yet */ }
-    page(res, renderAdsBoard(snap), req);
+    page(res, renderAdsBoard(snap, undefined, adsSetFor(req, res)), req);
   } catch (err) { failed(res, "Ads Board", err); }
 });
+
+// Founding ads, opening ads or both (owner, 15 Dec 2026). ?set= chooses, and a cookie remembers the
+// choice so every Ads page opens on it; no choice means the opening ads.
+function adsSetFor(req: any, res: any): { set: AdsSet; embed: boolean } {
+  const ok = (v: unknown): v is AdsSet => v === "opening" || v === "founding" || v === "both";
+  const q = req.query?.set;
+  const fromCookie = /(?:^|;\s*)ads_set=(opening|founding|both)/.exec(String(req.headers?.cookie ?? ""))?.[1];
+  if (ok(q)) res.setHeader("Set-Cookie", `ads_set=${q}; Path=/; Max-Age=31536000; SameSite=Lax`);
+  return { set: ok(q) ? q : ok(fromCookie) ? fromCookie : "opening", embed: req.query?.embed === "1" };
+}
 
 // One section of the Ads Board on its own Growth page: ads, leads, plan, simulator, last14, how.
 router.get("/projects/:projectId/boards/ads/:section", async (req, res, next) => {
@@ -151,7 +161,7 @@ router.get("/projects/:projectId/boards/ads/:section", async (req, res, next) =>
   try {
     const projectId = parseInt(req.params.projectId);
     const snap = await latestAds(projectId);
-    page(res, renderAdsBoard(snap, req.params.section), req);
+    page(res, renderAdsBoard(snap, req.params.section, adsSetFor(req, res)), req);
   } catch (err) { failed(res, "Ads Board", err); }
 });
 

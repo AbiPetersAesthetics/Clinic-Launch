@@ -50,7 +50,8 @@ function kpi(label: string, value: string, note: string, tone = "") {
   return `<div class="kpi ${tone}"><span>${esc(label)}</span><b>${esc(value)}</b><em>${esc(note)}</em></div>`;
 }
 
-export function renderAdsBoard(p: Snapshot | null, section?: string): string {
+export type AdsSet = "opening" | "founding" | "both";
+export function renderAdsBoard(p: Snapshot | null, section?: string, opts: { set?: AdsSet; embed?: boolean } = {}): string {
   if (!p || !p.plan) {
     return page(`<div class="board"><h1>Winchester Ads Board</h1><p>No snapshot with a plan yet. The next pathway check pushes one.</p></div>`);
   }
@@ -82,39 +83,78 @@ export function renderAdsBoard(p: Snapshot | null, section?: string): string {
   const ageH = p.updatedIso ? (Date.now() - Date.parse(p.updatedIso)) / 3600000 : null;
   const fresh = ageH == null ? "" : `<span class="pill ${ageH < 8 ? "good" : ageH < 26 ? "warn" : "bad"}">Figures ${ageH < 1 ? "under an hour" : Math.round(ageH) + (Math.round(ageH) === 1 ? " hour" : " hours")} old</span>`;
 
+  // Which ads the headline figures are for (owner, 15 Dec 2026): the founding ads (the June demand
+  // test and the pre-launch list build, traced from the Winchester diary), the opening ads (from
+  // 12 Nov, traced lead by lead), or both. Founding leads who also sent an opening form count once,
+  // under the opening ads. Every ad, the last 14 days, the simulator and the diary stay opening only.
+  const hasOlder = !!p.older;
+  const set: AdsSet = hasOlder ? (opts.set ?? "opening") : "opening";
+  const opening = set === "opening";
+  const olderLeads: Lead[] = (p.older?.patients ?? []).filter((x) => !x.alsoNewLead).map((x) => ({
+    name: x.name.replace(/\.$/, ""), ad: x.campaign === "demand" ? "Demand Test" : "Pre-Launch List Build", status: "booked",
+    apptIso: x.apptIso ?? undefined, attended: x.attended == null ? undefined : x.attended,
+    treated: x.paid === true ? true : null, firstValue: x.paidValue || undefined, valueToDate: x.paidValue || undefined,
+  }));
+  const olderSpend = (p.older?.campaigns ?? []).reduce((t, c) => t + c.spend, 0);
+  const olderMeta = (p.older?.campaigns ?? []).reduce((t, c) => t + c.metaLeads, 0);
+  const useNew = set !== "founding", useOld = set !== "opening";
+  const kList = [...(useNew ? p.leads : []), ...(useOld ? olderLeads : [])];
+  const kSpend = (useNew ? p.spend.total : 0) + (useOld ? olderSpend : 0);
+  const kLeads = (useNew ? leads : 0) + (useOld ? olderMeta : 0);
+  const kBooked = kList.filter((l) => l.status === "booked").length;
+  const kPay = kList.filter((l) => l.treated === true);
+  const kRev = kPay.reduce((t, l) => t + (l.valueToDate ?? l.value90 ?? l.firstValue ?? 0), 0);
+  const kFirst = kPay.reduce((t, l) => t + (l.firstValue ?? 0), 0);
+  const kLabel = set === "founding" ? "Founding ads: June Demand Test and Pre-Launch List Build, Jun to Nov 2026" : set === "both" ? "Founding and opening ads together, Jun 2026 to now" : `Opening ads, since ${p.windowFrom}`;
+  const kcpl = kLeads ? kSpend / kLeads : 0;
+  const kcpb = kBooked ? kSpend / kBooked : 0;
+  const kcpp = kPay.length ? kSpend / kPay.length : null;
+  const kroas = kPay.length ? kRev / kSpend : null;
+  const stage = bookedStages(kList);
+  const held = kBooked - stage.toCome.length - stage.awaiting.length;
+  const came = kList.filter((l) => l.attended === true).length;
+
   // Verdict
-  const tone = cpp != null ? (cpp <= T.costPerPaying ? "good" : cpp <= 90 ? "warn" : "bad") : (cpb <= T.costPerBooked ? "good" : "warn");
-  const verdict = cpp != null
-    ? `${tone === "good" ? "On target" : "Above target"}: ${gbp(cpp)} per paying patient, ROAS ${roas!.toFixed(1)}x`
-    : `On track: ${gbp(cpb)} per booked consultation; paying patients counted from the first consultation, ${firstAppt}`;
+  const tone = kcpp != null ? (kcpp <= T.costPerPaying ? "good" : kcpp <= 90 ? "warn" : "bad") : (kcpb <= T.costPerBooked ? "good" : "warn");
+  const verdict = (opening ? "" : set === "founding" ? "Founding ads: " : "All Winchester ads: ") + (kcpp != null
+    ? `${tone === "good" ? "On target" : "Above target"}: ${gbp(kcpp)} per paying patient, ROAS ${kroas!.toFixed(1)}x`
+    : `On track: ${gbp(kcpb)} per booked consultation; paying patients counted from the first consultation, ${firstAppt}`);
 
   // KPIs
   const kpis = [
-    kpi("Spent", gbp0(p.spend.total), `since ${p.windowFrom}`),
-    kpi("Leads", String(leads), "Meta lead forms into GHL"),
-    kpi("Cost per lead", gbp(cpl), `target £${T.costPerLead[0]} to £${T.costPerLead[1]}`, cpl <= T.costPerLead[1] ? "good" : "warn"),
-    kpi("Booked consultations", String(booked), `${pct(leadToBooked)} of leads`),
-    kpi("Cost per booked", booked ? gbp(cpb) : "n/a", `target under £${T.costPerBooked}`, cpb && cpb <= T.costPerBooked ? "good" : "warn"),
-    kpi("Paying patients", paying.length ? String(paying.length) : "not yet", "paid for a treatment"),
-    kpi("Cost per paying patient", cpp != null ? gbp(cpp) : "not yet", `target under £${T.costPerPaying}`, cpp == null ? "" : cpp <= T.costPerPaying ? "good" : "bad"),
-    kpi("ROAS, first visit", paying.length ? `${(firstRevenue / p.spend.total).toFixed(1)}x` : "not yet", paying.length ? `${gbp0(firstRevenue)} from first treatments; industry about 1.5x to 2x` : "industry about 1.5x to 2x (agency figures)"),
-    kpi("ROAS to date", roas != null ? `${roas.toFixed(1)}x` : "not yet", roas != null ? `${gbp0(revenue)} so far; industry year one about 4x to 5x` : "industry year one about 4x to 5x (estimate)"),
-    kpi("Came back", paying.length ? `${cameBack} of ${paying.length}` : "not yet", "second paid visit; tracked 12 months"),
+    kpi("Spent", gbp0(kSpend), opening ? `since ${p.windowFrom}` : set === "founding" ? "Jun to Nov 2026" : "Jun 2026 to now"),
+    kpi("Leads", String(kLeads), "Meta lead forms into GHL"),
+    kpi("Cost per lead", gbp(kcpl), `target £${T.costPerLead[0]} to £${T.costPerLead[1]}`, kcpl <= T.costPerLead[1] ? "good" : "warn"),
+    kpi(opening ? "Booked consultations" : "In the Winchester diary", String(kBooked), opening ? `${pct(leadToBooked)} of leads` : "booked since the diary opened"),
+    kpi("Cost per booked", kBooked ? gbp(kcpb) : "n/a", `target under £${T.costPerBooked}`, kcpb && kcpb <= T.costPerBooked ? "good" : "warn"),
+    kpi("Paying patients", kPay.length ? String(kPay.length) : "not yet", "paid for a treatment or skincare"),
+    kpi("Cost per paying patient", kcpp != null ? gbp(kcpp) : "not yet", `target under £${T.costPerPaying}`, kcpp == null ? "" : kcpp <= T.costPerPaying ? "good" : "bad"),
+    kpi("ROAS, first visit", kPay.length ? `${(kFirst / kSpend).toFixed(1)}x` : "not yet", kPay.length ? `${gbp0(kFirst)} from first treatments; industry about 1.5x to 2x` : "industry about 1.5x to 2x (agency figures)"),
+    kpi("ROAS to date", kroas != null ? `${kroas.toFixed(1)}x` : "not yet", kroas != null ? `${gbp0(kRev)} so far; industry year one about 4x to 5x` : "industry year one about 4x to 5x (estimate)"),
+    opening ? kpi("Came back", paying.length ? `${cameBack} of ${paying.length}` : "not yet", "second paid visit; tracked 12 months") : kpi("Came back", "opening only", "second visits are tracked for the opening ads"),
   ].join("");
 
   // Funnel
-  const stage = bookedStages(p.leads);
   const o = p.outcomes;
+  const hasOutcomes = !!o || !opening;
   const frow = (label: string, n: number | null, rate: string) => {
-    const w = n == null ? 100 : leads ? Math.max(2, (100 * n) / leads) : 0;
+    const w = n == null ? 100 : kLeads ? Math.max(2, (100 * n) / kLeads) : 0;
     return `<div class="frow"><span>${esc(label)}</span><div><div class="fbar${n == null ? " pend" : ""}" style="width:${w.toFixed(1)}%"></div></div><b>${n == null ? "soon" : n}</b>${rate ? `<span class="rate">${esc(rate)}</span>` : ""}</div>`;
   };
   const funnel = [
-    frow("Leads", leads, ""),
-    frow("Booked consultation", booked, `${pct(leadToBooked)} of leads, mostly within three minutes of the form`),
-    frow("Attended", o ? o.attended : null, o ? `${o.attended} of the ${booked - stage.toCome.length - stage.awaiting.length} consultations held so far; ${stage.toCome.length} more still to come` : `read from ANS the morning after each consultation; first one ${firstAppt}`),
-    frow("Paying patient", o ? o.treated : null, o ? `${stage.toCome.length} still to have their consultation, ${stage.cameNotPaid.length} came and have not paid yet${stage.awaiting.length ? `, ${stage.awaiting.length} seen and awaiting the result` : ""}` : notYet),
+    frow("Leads", kLeads, ""),
+    frow(opening ? "Booked consultation" : "In the Winchester diary", kBooked, opening ? `${pct(leadToBooked)} of leads, mostly within three minutes of the form` : `${pct(kLeads ? kBooked / kLeads : 0)} of leads; founding leads waited months for the diary to open, so this rate is not compared with the opening ads`),
+    frow("Attended", hasOutcomes ? came : null, hasOutcomes ? `${came} of the ${held} consultations held so far; ${stage.toCome.length} more still to come` : `read from ANS the morning after each consultation; first one ${firstAppt}`),
+    frow("Paying patient", hasOutcomes ? kPay.length : null, hasOutcomes ? `${stage.toCome.length} still to have their consultation, ${stage.cameNotPaid.length} came and have not paid yet${stage.awaiting.length ? `, ${stage.awaiting.length} seen and awaiting the result` : ""}` : notYet),
   ].join("");
+
+  // The switch, and the note on the sections that stay opening only
+  const href = (v: AdsSet) => `?set=${v}${opts.embed ? "&embed=1" : ""}`;
+  const switcher = hasOlder ? `<nav class="setsw" aria-label="Which ads"><span>Show</span>${(["founding", "opening", "both"] as AdsSet[]).map((v) => `<a href="${href(v)}"${v === set ? ' aria-current="true"' : ""}>${v === "founding" ? "Founding ads" : v === "opening" ? "Opening ads" : "Both"}</a>`).join("")}</nav>
+<style>.setsw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;font-size:13px}.setsw>span{color:var(--muted);margin-right:4px}.setsw a{padding:6px 14px;border-radius:999px;border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}.setsw a[aria-current]{background:var(--ink);color:var(--sheet);border-color:var(--ink);font-weight:700}.setsw em{font-style:normal;color:var(--muted);margin-left:6px;flex-basis:100%}</style>
+` : "";
+  // The switch shows on the full board and Every ad; other pages stay opening only and say nothing.
+  const openingOnly = opening || (section && section !== "ads") ? "" : `<p class="muted-s"><span class="pill">Opening ads only</span> This section is for the opening ads, traced ad by ad and day by day. The founding ads are traced from the Winchester diary backwards, so they appear in the figures, the funnel and the stages above.</p>`;
 
   // Diary and budget
   const fill = p.capacity?.fill21;
@@ -255,23 +295,23 @@ export function renderAdsBoard(p: Snapshot | null, section?: string): string {
       <div class="ctl"><span class="lbl">Each month</span><div class="simout" id="simout"></div></div>
     </aside>
 `,
-    kpis: `      <span class="eyebrow">Since ${esc(p.windowFrom)}, all figures</span>
+    kpis: `      ${switcher}<span class="eyebrow">${opening ? `Since ${esc(p.windowFrom)}, all figures` : esc(kLabel)}</span>
       <div class="kpis">${kpis}</div>
 `,
     funnel: `        <div class="card"><span class="q">The funnel we judge on</span><h2>From a form to a paying patient</h2><div class="funnel">${funnel}</div>
-          <p style="color:var(--muted);font-size:12px">Follow-up: ${p.followUp.sent} of ${leads} leads had the email and WhatsApp, ${p.followUp.replies} replies. ${esc(p.summary)}</p></div>
+          <p style="color:var(--muted);font-size:12px">${opening ? `Follow-up: ${p.followUp.sent} of ${leads} leads had the email and WhatsApp, ${p.followUp.replies} replies. ${esc(p.summary)}` : esc(kLabel) + ". Attended and paying for the founding ads come from the Winchester diary; their leads who were never booked are counted in leads only."}</p></div>
 `,
-    stages: renderStages(stage, booked),
+    stages: renderStages(stage, kBooked, opening ? "" : kLabel),
     older: renderOlder(p.older, p.spend.total, leads, booked, paying.length),
-    diary: `        <div class="card"><span class="q">Spend follows the diary</span><h2>Diary fill and this week's budget</h2>${diary}</div>
+    diary: `        <div class="card"><span class="q">Spend follows the diary</span><h2>Diary fill and this week's budget</h2>${openingOnly}${diary}</div>
 `,
-    leads: `      <div class="card"><span class="q">Since ${esc(p.windowFrom)}</span><h2>Every lead, from form to diary</h2>
+    leads: `      <div class="card"><span class="q">Since ${esc(p.windowFrom)}</span><h2>Every lead, from form to diary</h2>${openingOnly}
         <div class="table-wrap"><table><thead><tr><th>Lead</th><th style="text-align:left">Ad</th><th>Form sent</th><th style="text-align:left">Booking page</th><th style="text-align:left">Diary</th><th style="text-align:left">Consultation</th><th style="text-align:left">Outcome</th></tr></thead><tbody>${leadRows}</tbody></table></div>
         ${(p.other ?? []).length ? `<p class="muted-s"><b>Booked outside the lead forms (not counted):</b> ${esc((p.other ?? []).join(" "))}</p>` : ""}
         <p class="muted-s">Names are first name and initial only. "Matched on" shows how each booking was tied to its lead: phone, email or exact full name.</p>
       </div>
 `,
-    ads: `      <div class="card"><span class="q">Since ${esc(p.windowFrom)}</span><h2>Every ad, best first</h2>
+    ads: `      <div class="card"><span class="q">Since ${esc(p.windowFrom)}</span><h2>Every ad, best first</h2>${openingOnly}
         <div class="table-wrap"><table><thead><tr><th>Ad</th><th>Spend</th><th>Views</th><th>Clicks</th><th>Click rate</th><th>Leads</th><th>Per lead</th><th>Booked</th><th>Per booked</th><th>Paying</th><th>Freq</th><th>Verdict</th></tr></thead><tbody>${adRows}</tbody></table></div>
         <div class="table-wrap"><table><thead><tr><th>Audience</th><th>Spend</th><th>Reach</th><th>Leads</th><th>Per lead</th><th>Frequency</th><th>Fatigue</th></tr></thead><tbody>${setRows}</tbody></table></div>
         <p style="color:var(--muted);font-size:12px">An ad is judged after 7 days or £20. Keep: leads at or under £${T.costPerLead[1]}. Pause: £20 spent and no lead. Every lead, traced from ad to diary, is on <a href="/patients/pathway" target="_top">Pathway</a>.</p>
@@ -364,7 +404,7 @@ function bookedStages(leads: Lead[], now = Date.now()): Stages {
   return s;
 }
 
-function renderStages(s: Stages, booked: number): string {
+function renderStages(s: Stages, booked: number, label = ""): string {
   if (!booked) return "";
   const DAY = 86400000;
   const day = (iso?: string) => iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }) : "";
@@ -385,7 +425,7 @@ function renderStages(s: Stages, booked: number): string {
   const bar = rows.filter((r) => s[r.key].length).map((r) => `<span title="${esc(r.label)}: ${s[r.key].length}" style="width:${((100 * s[r.key].length) / booked).toFixed(2)}%;background:${r.pend ? "repeating-linear-gradient(45deg, var(--line), var(--line) 5px, var(--panel) 5px, var(--panel) 10px)" : r.colour}"></span>`).join("");
   const list = rows.map((r) => `<li><i style="background:${r.pend ? "var(--line)" : r.colour}"></i><span><strong>${esc(r.label)}</strong><span class="why">${esc(r.why)}</span>${r.chips ? `<span class="chips">${r.chips}</span>` : ""}</span><b>${s[r.key].length}</b></li>`).join("");
   const seen = s.paid.length + s.cameNotPaid.length + s.cameDidNot.length + s.noShow.length + s.awaiting.length;
-  const head = `Of ${booked} booked consultations, ${s.toCome.length} have not happened yet. ${seen} have had their date: ${s.paid.length} paid, ${s.cameNotPaid.length} came and have not paid yet${s.cameDidNot.length ? `, ${s.cameDidNot.length} came and did not pay` : ""}, ${s.noShow.length} did not come${s.awaiting.length ? `, ${s.awaiting.length} awaiting the result` : ""}.`;
+  const head = `${label ? label + ". " : ""}Of ${booked} ${label ? "patients in the Winchester diary" : "booked consultations"}, ${s.toCome.length} have not happened yet. ${seen} have had their date: ${s.paid.length} paid, ${s.cameNotPaid.length} came and have not paid yet${s.cameDidNot.length ? `, ${s.cameDidNot.length} came and did not pay` : ""}, ${s.noShow.length} did not come or cancelled${s.awaiting.length ? `, ${s.awaiting.length} awaiting the result` : ""}.`;
   return `      <div class="card"><span class="q">Why so few paying patients yet</span><h2>Where every booked lead is now</h2>
         <p>${esc(head)}</p>
         <div class="stbar" role="img" aria-label="${esc(head)}">${bar}</div>
