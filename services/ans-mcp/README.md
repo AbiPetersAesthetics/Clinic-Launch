@@ -1,6 +1,6 @@
 # ANS connector (ans-mcp)
 
-A private MCP server that gives Claude full access to our Aesthetic Nurse Software (ANS) account: it can read anything and, once the change is confirmed, change anything. ANS has no API, so it signs in with a dedicated staff login and uses the same requests the portal's own pages make. `endpoints.md` maps them.
+A private MCP server that gives Claude full access to our Aesthetic Nurse Software (ANS) account: it can read and change anything except prescriptions. ANS has no API, so it signs in with a dedicated staff login and uses the same requests the portal's own pages make. `endpoints.md` maps them.
 
 Runs on Google Cloud Run in London (europe-west2), same pattern as the Gmail connectors.
 
@@ -16,11 +16,11 @@ Runs on Google Cloud Run in London (europe-west2), same pattern as the Gmail con
 | `list_products` | Retail products and prices by brand. |
 | `get_stock` | Retail stock levels. |
 | `get_payments` | Totals from the first page of Payments, grouped by type, method and status. No names. |
-| `add_availability_exception` | Open on a date or close for a range. Shows a preview unless `confirm: true`. |
+| `add_availability_exception` | Open on a date or close for a range. |
 | `ans_read` | Any portal page or feed by path: patient records, appointments, notes, reports, vouchers, settings. Returns readable text, form fields, embedded data and links. |
-| `ans_write` | Any change by path: form posts (PUT, PATCH, DELETE via `_method`) or JSON. Preview unless `confirm: true`. |
+| `ans_write` | Any change by path: form posts (PUT, PATCH, DELETE via `_method`) or JSON. Saves straight away. |
 
-Full access (owner, 15 Dec 2026). Every change goes through a preview first, and Claude asks before confirming. Refunds, deletions and messages to patients are always asked about individually. Prescriptions stay with the prescriber.
+Full access (owner, 15 Dec 2026): changes save straight away, with no preview step. Claude acts only on instructions in chat. Prescriptions, prescribers and pharmacy pages are blocked in the code and can never be read or changed.
 
 ## Security
 

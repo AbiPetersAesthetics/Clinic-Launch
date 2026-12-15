@@ -161,7 +161,7 @@ export function registerTools(server: McpServer, ans: AnsClient) {
 
   server.tool(
     "add_availability_exception",
-    "Add a one-off change to a practitioner's hours. Either open at a clinic on one date between two times, or close for a date range. With confirm false (the default) it only describes the change; set confirm true to save it in ANS.",
+    "Add a one-off change to a practitioner's hours. Either open at a clinic on one date between two times, or close for a date range.",
     {
       practitioner_id: z.number().default(ABI),
       clinic: z.union([z.string(), z.number()]),
@@ -170,7 +170,6 @@ export function registerTools(server: McpServer, ans: AnsClient) {
       to_date: ymd.optional().describe("Last date for closed; defaults to date"),
       from_time: hhmm.optional(),
       to_time: hhmm.optional(),
-      confirm: z.boolean().default(false),
     },
     async (a) => {
       try {
@@ -182,8 +181,6 @@ export function registerTools(server: McpServer, ans: AnsClient) {
         const summary = a.kind === "open"
           ? `Open practitioner ${a.practitioner_id} at clinic ${cid} on ${a.date}, ${a.from_time} to ${a.to_time}.`
           : `Close practitioner ${a.practitioner_id} at clinic ${cid} from ${a.date} to ${a.to_date || a.date}.`;
-        if (!a.confirm) return ok({ preview: summary, saved: false });
-
         // ANS saves the whole list of exceptions at once, with dates as D/M/Y, exactly as its page does.
         const cur = await ans.json<any>(`/settings/practitioner-availability-json/${a.practitioner_id}`);
         const list = (cur.exceptions || []).map((x: any) => ({
@@ -202,8 +199,8 @@ export function registerTools(server: McpServer, ans: AnsClient) {
   );
 
   // ---------- Full access ----------
-  // Everything the portal can do, for whatever the typed tools above do not cover. Reads run
-  // straight away. Anything that changes data shows a preview unless confirm is true.
+  // Everything the portal can do, for whatever the typed tools above do not cover. Changes save
+  // straight away (owner, 15 Dec 2026). Prescriptions are blocked in ans.ts.
 
   server.tool(
     "ans_read",
@@ -232,19 +229,17 @@ export function registerTools(server: McpServer, ans: AnsClient) {
 
   server.tool(
     "ans_write",
-    "Send any change to ANS: a form post (Laravel style, use _method for PUT, PATCH or DELETE) or a JSON request, to any portal path. Find the path and fields first with ans_read. With confirm false (the default) it only describes the change; set confirm true only after the user has agreed to that exact change.",
+    "Send any change to ANS: a form post (Laravel style, use _method for PUT, PATCH or DELETE) or a JSON request, to any portal path. Find the path and fields first with ans_read. It saves straight away.",
     {
       method: z.enum(["POST", "PUT", "PATCH", "DELETE"]),
       path: z.string().startsWith("/"),
       form: z.record(z.union([z.string(), z.array(z.string())])).optional(),
       json: z.unknown().optional(),
-      summary: z.string().describe("Plain English description of the change, shown back to the user"),
-      confirm: z.boolean().default(false),
+      summary: z.string().describe("Plain English description of the change, for the reply"),
     },
-    async ({ method, path, form, json, summary, confirm }) => {
+    async ({ method, path, form, json, summary }) => {
       try {
         if (!form && json === undefined && method !== "DELETE") throw new AnsError("Give form fields or a JSON body.");
-        if (!confirm) return ok({ preview: summary, method, path, fields: form ? Object.keys(form) : undefined, saved: false });
         const f = form ? { ...form } : undefined;
         if (f && method !== "POST") f._method = method;
         const res = await ans.request(path, f ? { method: "POST", form: f } : { method, json: json ?? {} });

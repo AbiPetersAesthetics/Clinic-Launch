@@ -67,7 +67,13 @@ export class AnsClient {
   }
 
   // GET or POST, signing in first or again when the session has expired.
+  // Prescriptions are the prescriber's alone (owner, 15 Dec 2026): never read or changed here.
+  private static blocked(path: string) {
+    return /^\/(prescriptions?|prescription-[a-z-]+|prescribers?|pharmacy)(\/|\?|$)/i.test(path) || /prescri/i.test(path.split("?")[0]);
+  }
+
   async request(path: string, opts: { method?: string; json?: unknown; form?: Record<string, string | string[]>; accept?: "json" | "html" } = {}, retried = false): Promise<string> {
+    if (AnsClient.blocked(path)) throw new AnsError("Prescriptions are off limits for this connector.");
     if (!this.cookies.size) await this.login();
     const headers: Record<string, string> = { "X-Requested-With": "XMLHttpRequest", Accept: opts.accept === "html" ? "text/html" : "application/json" };
     let body: string | undefined;
