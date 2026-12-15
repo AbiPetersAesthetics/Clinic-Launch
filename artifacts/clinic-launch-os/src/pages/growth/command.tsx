@@ -52,7 +52,7 @@ export default function GrowthCommand() {
       <PageHead eyebrow="Growth" title="Growth">
         {error ? <p className="text-act">The summary could not be built: {String((error as Error).message)}</p>
           : isLoading || !s ? <Skeleton className="h-20 w-full max-w-xl rounded-xl" />
-          : <div className="rounded-[10px] bg-ink px-5 py-5 sm:px-7 sm:py-6"><Verdict state={s.state} text={s.verdict} dark /></div>}
+          : <div className="pb-6 border-b border-rule"><Verdict state={s.state} text={s.verdict} /></div>}
         <Health areas={brief?.health} only={["marketing"]} title="How marketing is doing" />
         {s && <div className="flex flex-wrap gap-x-4">{s.sources.map((c) => <span key={c.source} className="text-[0.8rem] text-ink-muted">{c.text}</span>)}</div>}
       </PageHead>

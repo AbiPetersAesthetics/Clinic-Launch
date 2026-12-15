@@ -350,14 +350,13 @@ function Tile({ a, selected, onClick }: { a: any; selected: boolean; onClick: ()
   const t = HTONE[a.level] ?? HTONE.none;
   return (
     <button type="button" onClick={onClick} aria-pressed={selected}
-      className={`text-left rounded-xl border bg-card px-3.5 py-3 grid gap-1.5 min-w-0 transition-shadow ${selected ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-border hover:border-line-strong"}`}>
+      className={`text-left border-b border-rule py-3.5 grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-0.5 min-w-0 ${selected ? "bg-wash/60 -mx-3 px-3" : "hover:bg-wash/40"}`}>
       <span className="eyebrow truncate">{a.title}</span>
-      <span className="flex items-baseline gap-1">
-        <span className="font-serif text-[2.2rem] leading-none font-normal tabular text-ink">{a.score == null ? "--" : a.score.toFixed(1)}</span>
-        <span className="text-[0.8rem] text-ink-muted">/10</span>
+      <span className="row-span-3 flex items-baseline gap-1">
+        <span className="font-serif text-[2.1rem] leading-none tabular text-ink">{a.score == null ? "--" : a.score.toFixed(1)}</span>
+        <span className="text-[0.78rem] text-ink-muted">/10</span>
       </span>
-      <span className="h-1.5 rounded-full bg-line overflow-hidden" aria-hidden><span className={`block h-full rounded-full ${t.bar}`} style={{ width: `${Math.max(4, (a.score ?? 0) * 10)}%` }} /></span>
-      <span className={`text-[0.86rem] font-semibold leading-tight ${t.text}`}><span className="sr-only">{t.word}: </span>{a.word}</span>
+      <span className={`text-[0.95rem] leading-tight ${t.text}`}><span className="sr-only">{t.word}: </span>{a.word}</span>
       <Trend a={a} />
     </button>
   );
@@ -365,7 +364,7 @@ function Tile({ a, selected, onClick }: { a: any; selected: boolean; onClick: ()
 function Detail({ a, link }: { a: any; link: boolean }) {
   const t = HTONE[a.level] ?? HTONE.none;
   return (
-    <article className={`rounded-xl border border-border bg-card border-l-4 ${t.edge} px-4 py-4 sm:px-6 sm:py-5 grid gap-4 min-w-0`} aria-labelledby={`hd-${a.key}`}>
+    <article className={`border-l-2 ${t.edge} pl-4 sm:pl-6 py-1 grid gap-4 min-w-0`} aria-labelledby={`hd-${a.key}`}>
       <header className="grid gap-1">
         <h3 id={`hd-${a.key}`} className="text-[1.5rem] leading-tight text-ink">{a.title} <span className="tabular text-ink-2 font-normal">{a.score == null ? "" : `${a.score.toFixed(1)} out of 10`}</span></h3>
         <p className="text-[1.02rem] text-ink leading-relaxed max-w-[68ch]">{a.headline}</p>
@@ -416,7 +415,7 @@ export function Health({ areas, only, title = "How the business is doing" }: { a
   const chosen = list.find((a) => a.key === sel) ?? null;
   return (
     <Section title={title} id={only ? `health-${only.join("-")}` : "health"} keepOpen note={!only && overall != null ? `overall ${overall.toFixed(1)} out of 10` : undefined}>
-      <div className={`grid gap-2 ${list.length > 2 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
+      <div className={`grid border-t border-rule ${list.length > 2 ? "sm:grid-cols-2 sm:gap-x-10" : ""}`}>
         {list.map((a) => <Tile key={a.key} a={a} selected={sel === a.key} onClick={() => setSel(sel === a.key ? null : a.key)} />)}
       </div>
       {chosen ? <Detail a={chosen} link={!only} /> : <p className="text-[0.88rem] text-ink-2">Tap an area for what is working, what is not and what to do next.</p>}

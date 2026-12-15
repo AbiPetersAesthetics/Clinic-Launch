@@ -110,7 +110,7 @@ export default function HomePage() {
     <Page>
       <header className="grid gap-3">
         <p className="text-[1rem] font-semibold text-ink">{greeting()}, David. <span className="font-normal text-ink-2">{date}.</span></p>
-        {isLoading || !data ? <Skeleton className="h-28 w-full rounded-[10px]" /> : <div className="rounded-[10px] bg-ink px-5 py-5 sm:px-7 sm:py-6"><Verdict state={data.state} text={data.verdict} dark /></div>}
+        {isLoading || !data ? <Skeleton className="h-28 w-full rounded-[10px]" /> : <div className="pb-6 border-b border-rule"><Verdict state={data.state} text={data.verdict} /></div>}
       </header>
 
       {data && <QuestionStepper questions={data.questions ?? []} handled={data.handled} startId={startId} />}

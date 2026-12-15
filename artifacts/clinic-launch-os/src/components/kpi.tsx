@@ -11,7 +11,7 @@ export function KpiTile({ kpi }: { kpi: Kpi }) {
   const label = kpi.value != null ? `${kpi.label}, ${kpi.value}${kpi.source ? `, ${kpi.source.text}` : ""}` : `${kpi.label}, not measured yet`;
   const stale = kpi.source?.state === "stale";
   return (
-    <div role="group" aria-label={label} className={`rounded-[10px] bg-card border border-rule px-4 pt-3.5 pb-3.5 grid gap-1 content-start min-w-0 h-full`}>
+    <div role="group" aria-label={label} className={`border-t border-rule pt-3 pb-2 grid gap-1 content-start min-w-0 h-full`}>
       <span className="eyebrow leading-snug">{kpi.label}</span>
       {kpi.value != null ? (
         <b className={`font-serif text-[2.1rem] sm:text-[2.4rem] leading-none font-normal tracking-[-0.01em] ${stale ? "text-ink-muted" : TONE[kpi.tone ?? ""] ?? "text-ink"}`}>{kpi.value}</b>

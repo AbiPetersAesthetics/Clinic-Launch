@@ -9,7 +9,7 @@ const WORD: Record<Tone, string> = { good: "text-good", watch: "text-watch", act
 
 export function StateWord({ state, dark = false }: { state: Tone; dark?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2 text-[0.78rem] font-semibold uppercase tracking-[0.14em] ${dark ? "text-white" : WORD[state]}`}>
+    <span className={`inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.22em] ${dark ? "text-white" : WORD[state]}`}>
       <span aria-hidden className={`inline-block w-[11px] h-[11px] rounded-full border-2 ${DOT[state]}`} />{toneWord[state]}
     </span>
   );
