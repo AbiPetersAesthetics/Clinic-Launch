@@ -1070,7 +1070,7 @@ export default function SuppliersPage() {
       {isLoading ? (
         <div className="text-center py-20 text-slate-400">Loading suppliers...</div>
       ) : suppliers.length === 0 ? (
-        <div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-2xl">
+        <div className="text-center py-20 border-2 border-dashed border-slate-200 rounded-[10px]">
           <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-3" />
           <h3 className="font-semibold text-slate-700 text-lg mb-1">No suppliers yet</h3>
           <p className="text-slate-500 text-sm mb-4 max-w-sm mx-auto">

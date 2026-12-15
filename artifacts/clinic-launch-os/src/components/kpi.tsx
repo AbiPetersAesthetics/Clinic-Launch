@@ -11,12 +11,12 @@ export function KpiTile({ kpi }: { kpi: Kpi }) {
   const label = kpi.value != null ? `${kpi.label}, ${kpi.value}${kpi.source ? `, ${kpi.source.text}` : ""}` : `${kpi.label}, not measured yet`;
   const stale = kpi.source?.state === "stale";
   return (
-    <div role="group" aria-label={label} className={`rounded-xl bg-card border border-border border-t-4 ${EDGE[kpi.tone ?? ""] ?? "border-t-ink"} shadow-[0_1px_3px_rgba(31,42,68,0.07)] px-3.5 pt-3 pb-3 grid gap-0.5 content-start min-w-0 h-full`}>
-      <span className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-muted leading-tight">{kpi.label}</span>
+    <div role="group" aria-label={label} className={`rounded-[10px] bg-card border border-rule px-4 pt-3.5 pb-3.5 grid gap-1 content-start min-w-0 h-full`}>
+      <span className="text-[0.86rem] font-medium text-slate leading-snug">{kpi.label}</span>
       {kpi.value != null ? (
-        <b className={`font-sans text-[1.8rem] sm:text-[2.2rem] leading-[1.1] font-extrabold tracking-[-0.02em] ${stale ? "text-ink-muted" : TONE[kpi.tone ?? ""] ?? "text-ink"}`}>{kpi.value}</b>
+        <b className={`font-serif text-[2.2rem] sm:text-[2.6rem] leading-none font-semibold tracking-[-0.01em] ${stale ? "text-ink-muted" : TONE[kpi.tone ?? ""] ?? "text-ink"}`}>{kpi.value}</b>
       ) : (
-        <b className="font-sans text-[1rem] leading-snug font-medium text-ink-muted pt-1">Not measured yet</b>
+        <b className="font-serif text-[1.3rem] leading-snug font-medium text-ink-muted pt-1">Not measured yet</b>
       )}
       {kpi.value != null && kpi.compare && <span className="text-[0.78rem] text-ink-muted leading-snug">{kpi.compare}</span>}
       {kpi.value == null && kpi.notMeasured && <span className="text-[0.78rem] text-ink-muted leading-snug">{kpi.notMeasured.reason}{kpi.notMeasured.from ? `; from ${kpi.notMeasured.from}` : ""}</span>}

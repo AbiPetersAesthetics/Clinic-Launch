@@ -336,7 +336,7 @@ export function FollowUps({ op }: { op: any }) {
 // server from the live figures every time the brief is built (lib/areas.ts): a score out of 10, what
 // is working, what is not, what to do next and what has moved since the last check a week earlier.
 const HTONE: Record<string, { bar: string; edge: string; text: string; word: string }> = {
-  good: { bar: "bg-good", edge: "border-l-good", text: "text-good", word: "Green" }, watch: { bar: "bg-watch", edge: "border-l-watch", text: "text-watch", word: "Amber" },
+  good: { bar: "bg-sage-deep", edge: "border-l-sage-deep", text: "text-good", word: "Green" }, watch: { bar: "bg-watch", edge: "border-l-watch", text: "text-watch", word: "Amber" },
   act: { bar: "bg-act", edge: "border-l-act", text: "text-act", word: "Red" }, none: { bar: "bg-line-strong", edge: "border-l-line-strong", text: "text-ink-muted", word: "Not measured" },
 };
 const shortDay = (ymd: string) => new Date(ymd + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -351,9 +351,9 @@ function Tile({ a, selected, onClick }: { a: any; selected: boolean; onClick: ()
   return (
     <button type="button" onClick={onClick} aria-pressed={selected}
       className={`text-left rounded-xl border bg-card px-3.5 py-3 grid gap-1.5 min-w-0 transition-shadow ${selected ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-border hover:border-line-strong"}`}>
-      <span className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-ink-2 truncate">{a.title}</span>
+      <span className="text-[0.9rem] font-semibold text-slate truncate">{a.title}</span>
       <span className="flex items-baseline gap-1">
-        <span className="text-[1.9rem] leading-none font-semibold tabular text-ink">{a.score == null ? "--" : a.score.toFixed(1)}</span>
+        <span className="font-serif text-[2.3rem] leading-none font-semibold tabular text-ink">{a.score == null ? "--" : a.score.toFixed(1)}</span>
         <span className="text-[0.8rem] text-ink-muted">/10</span>
       </span>
       <span className="h-1.5 rounded-full bg-line overflow-hidden" aria-hidden><span className={`block h-full rounded-full ${t.bar}`} style={{ width: `${Math.max(4, (a.score ?? 0) * 10)}%` }} /></span>
@@ -367,22 +367,22 @@ function Detail({ a, link }: { a: any; link: boolean }) {
   return (
     <article className={`rounded-xl border border-border bg-card border-l-4 ${t.edge} px-4 py-4 sm:px-6 sm:py-5 grid gap-4 min-w-0`} aria-labelledby={`hd-${a.key}`}>
       <header className="grid gap-1">
-        <h3 id={`hd-${a.key}`} className="text-[1.15rem] font-semibold text-ink">{a.title} <span className="tabular text-ink-2 font-normal">{a.score == null ? "" : `${a.score.toFixed(1)} out of 10`}</span></h3>
+        <h3 id={`hd-${a.key}`} className="text-[1.5rem] leading-tight font-semibold text-ink">{a.title} <span className="tabular text-ink-2 font-normal">{a.score == null ? "" : `${a.score.toFixed(1)} out of 10`}</span></h3>
         <p className="text-[1.02rem] text-ink leading-relaxed max-w-[68ch]">{a.headline}</p>
       </header>
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="grid gap-1.5 content-start min-w-0">
-          <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-good">What is working</h4>
+          <h4 className="font-serif text-[1.2rem] font-semibold text-ink">What is working</h4>
           {a.working.length ? <ul className="grid gap-1.5">{a.working.map((x: string, i: number) => <li key={i} className="text-[0.93rem] text-ink leading-snug pl-3 border-l-2 border-good/40">{x}</li>)}</ul> : <p className="text-[0.9rem] text-ink-muted">Nothing on target yet.</p>}
         </section>
         <section className="grid gap-1.5 content-start min-w-0">
-          <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-act">What is not</h4>
+          <h4 className="font-serif text-[1.2rem] font-semibold text-ink">What is not</h4>
           {a.notWorking.length ? <ul className="grid gap-1.5">{a.notWorking.map((x: string, i: number) => <li key={i} className="text-[0.93rem] text-ink leading-snug pl-3 border-l-2 border-act/40">{x}</li>)}</ul> : <p className="text-[0.9rem] text-ink-muted">Nothing off target.</p>}
         </section>
       </div>
       {a.actions.length > 0 && (
         <section className="grid gap-2 border-t border-border pt-3">
-          <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-ink">What to do next</h4>
+          <h4 className="font-serif text-[1.2rem] font-semibold text-ink">What to do next</h4>
           <ol className="grid gap-2.5">
             {a.actions.map((x: any, i: number) => (
               <li key={i} className="grid grid-cols-[1.6rem_1fr] gap-x-2 min-w-0">
@@ -394,7 +394,7 @@ function Detail({ a, link }: { a: any; link: boolean }) {
         </section>
       )}
       <section className="grid gap-1 border-t border-border pt-3">
-        <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-ink">Since the last check</h4>
+        <h4 className="font-serif text-[1.2rem] font-semibold text-ink">Since the last check</h4>
         {a.since?.date ? (
           <>
             <p className="text-[0.9rem] text-ink-2">Compared with {shortDay(a.since.date)}: score {a.since.score == null ? "not measured" : a.since.score.toFixed(1)} then, {a.score == null ? "not measured" : a.score.toFixed(1)} now.</p>

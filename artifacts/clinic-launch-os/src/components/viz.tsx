@@ -411,7 +411,7 @@ export function Pill({ tone = "ink", children }: { tone?: "good" | "watch" | "ac
 export function Stat({ label, value, sub, tone, tip }: { label: string; value: string; sub?: ReactNode; tone?: "good" | "watch" | "act"; tip?: ReactNode }) {
   const edge = tone === "good" ? "border-t-good" : tone === "watch" ? "border-t-watch" : tone === "act" ? "border-t-act" : "border-t-ink";
   const body = (
-    <div className={`rounded-xl bg-card border border-border border-t-4 ${edge} shadow-[0_1px_3px_rgba(31,42,68,0.07)] px-3.5 pt-3 pb-3 grid gap-0.5 content-start min-w-0 h-full ${tip ? "hover:shadow-[0_4px_14px_rgba(31,42,68,0.12)] cursor-help" : ""}`}>
+    <div className={`rounded-xl bg-card border border-border border-t-4 ${edge} px-3.5 pt-3 pb-3 grid gap-0.5 content-start min-w-0 h-full ${tip ? "hover:shadow-[0_4px_14px_rgba(31,42,68,0.12)] cursor-help" : ""}`}>
       <span className={`text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-ink-muted leading-tight ${tip ? "underline decoration-dotted underline-offset-4" : ""}`}>{label}</span>
       <b className="font-sans tabular text-[1.7rem] sm:text-[2.1rem] leading-[1.1] font-extrabold tracking-[-0.02em] text-ink">{value}</b>
       {sub && <span className="text-[0.78rem] text-ink-muted leading-snug">{sub}</span>}

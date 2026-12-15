@@ -9,7 +9,7 @@ const WORD: Record<Tone, string> = { good: "text-good", watch: "text-watch", act
 
 export function StateWord({ state, dark = false }: { state: Tone; dark?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2 text-[0.78rem] font-extrabold uppercase tracking-[0.12em] ${dark ? "text-white" : WORD[state]}`}>
+    <span className={`inline-flex items-center gap-2 text-[0.78rem] font-semibold uppercase tracking-[0.14em] ${dark ? "text-white" : WORD[state]}`}>
       <span aria-hidden className={`inline-block w-[11px] h-[11px] rounded-full border-2 ${DOT[state]}`} />{toneWord[state]}
     </span>
   );
@@ -20,7 +20,7 @@ export function Verdict({ state, text, sources, size = "lg", dark = false }: { s
   return (
     <div className="grid gap-2">
       <StateWord state={state} dark={dark} />
-      <p className={`font-sans font-bold ${dark ? "text-white" : "text-ink"} leading-snug tracking-[-0.015em] ${size === "lg" ? "text-[1.5rem] sm:text-[1.85rem]" : "text-[1.25rem] sm:text-[1.5rem]"} max-w-[28ch] sm:max-w-[42ch]`}>{sentence}</p>
+      <p className={`font-serif font-semibold ${dark ? "text-white" : "text-ink"} leading-[1.15] tracking-[-0.01em] ${size === "lg" ? "text-[1.85rem] sm:text-[2.25rem]" : "text-[1.5rem] sm:text-[1.8rem]"} max-w-[28ch] sm:max-w-[42ch]`}>{sentence}</p>
       {sources && <Sources chips={sources} />}
     </div>
   );

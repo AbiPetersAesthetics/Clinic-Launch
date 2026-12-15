@@ -14,7 +14,7 @@ export function PageHead({ eyebrow, title, back, children }: { eyebrow: string; 
       {back && <Link href={back.href} className="inline-flex items-center gap-1 min-h-[36px] -ml-1 text-[0.85rem] text-slate"><ChevronLeft className="w-4 h-4" />{back.label}</Link>}
       {/* An eyebrow that only repeats the title is dropped: the phone top bar names the page too. */}
       {eyebrow !== title && <div><span className="eyebrow">{eyebrow}</span></div>}
-      <h1 className="font-sans text-[1.9rem] sm:text-[2.3rem] leading-[1.1] text-ink font-extrabold tracking-[-0.02em]">{title}</h1>
+      <h1 className="font-serif text-[2.3rem] sm:text-[2.8rem] leading-[1.05] text-ink font-semibold tracking-[-0.015em]">{title}</h1>
       {children}
     </header>
   );
@@ -33,9 +33,9 @@ export function Section({ title, children, note, id, keepOpen = false }: { title
   }), [title, open]); // eslint-disable-line react-hooks/exhaustive-deps
   const folds = !keepOpen && (reg?.localCount ?? 0) >= MIN_SECTIONS;
   const shut = folds && !open;
-  const head = <h2 id={id} className="eyebrow">{title}</h2>;
+  const head = <h2 id={id} className="section-title">{title}</h2>;
   return (
-    <section ref={ref} className="space-y-4 rounded-2xl bg-card border border-border shadow-[0_1px_3px_rgba(31,42,68,0.07)] p-4 sm:p-6 scroll-mt-20" aria-labelledby={id}>
+    <section ref={ref} className="space-y-4 rounded-[10px] bg-card border border-rule p-4 sm:p-6 scroll-mt-20" aria-labelledby={id}>
       <div className="flex items-baseline justify-between gap-3">
         {folds
           ? <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-2 text-left min-h-[32px] -my-1">
@@ -156,7 +156,7 @@ export function AlertCard({ area, level, title, detail, sources, href }: { area:
   const L = LEVEL[level];
   return (
     <article className={`rounded-xl border-[1.5px] p-4 sm:p-5 grid gap-2 min-w-0 ${level === "act" ? "bg-act-bg border-act/40" : level === "watch" ? "bg-watch-bg border-watch/40" : "bg-card border-line-strong"}`}>
-      <div className="flex items-center gap-3 text-[0.75rem] font-extrabold uppercase tracking-[0.12em]">
+      <div className="flex items-center gap-3 text-[0.75rem] font-semibold uppercase tracking-[0.14em]">
         <span className="text-ink">{AREA[area] ?? area}</span>
         <span className={`inline-flex items-center gap-1.5 ${L.text}`}><span aria-hidden className={`w-[10px] h-[10px] rounded-full border-2 ${L.dot}`} />{L.word}</span>
       </div>

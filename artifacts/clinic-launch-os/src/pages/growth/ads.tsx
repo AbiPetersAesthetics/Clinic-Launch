@@ -29,7 +29,7 @@ export default function AdsCommandPage() {
       <PageHead eyebrow="Growth · Winchester" title="Ads" back={{ href: "/growth", label: "Growth" }}>
         {error ? <p className="text-act">The Ads summary could not be built: {String((error as Error).message)}</p>
           : isLoading || !s ? <Skeleton className="h-16 w-full max-w-xl rounded-xl" />
-          : <><div className="rounded-2xl bg-ink px-5 py-5 sm:px-7 sm:py-6"><Verdict state={s.state} text={s.verdict} dark /></div><Sources chips={s.sources} /></>}
+          : <><div className="rounded-[10px] bg-ink px-5 py-5 sm:px-7 sm:py-6"><Verdict state={s.state} text={s.verdict} dark /></div><Sources chips={s.sources} /></>}
       </PageHead>
       {s && <KpiGrid kpis={s.kpis} max={4} />}
       {steps.length > 0 && (

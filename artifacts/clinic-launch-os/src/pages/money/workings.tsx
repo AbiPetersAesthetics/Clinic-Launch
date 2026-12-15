@@ -234,7 +234,7 @@ export default function WorkingsPage() {
 
           <details>
             <summary className="cursor-pointer text-[0.9rem] font-semibold text-ink underline underline-offset-2 min-h-[44px] inline-flex items-center">Every month as a table</summary>
-            <div className="overflow-x-auto rounded-2xl bg-card border border-border p-3">
+            <div className="overflow-x-auto rounded-[10px] bg-card border border-border p-3">
               <table className="w-full min-w-[860px] text-[0.82rem] tabular">
                 <thead><tr className="text-right text-[0.66rem] uppercase tracking-[0.1em] text-ink-muted border-b border-line-strong"><th className="py-2 pr-2 text-left">Month</th><th className="pr-2">Winchester sales</th><th className="pr-2">Bedhampton sales</th><th className="pr-2">VAT</th><th className="pr-2">Cost of sales</th><th className="pr-2">Gross profit</th><th className="pr-2">Overheads</th><th className="pr-2">Operating profit</th><th className="pr-2">Abi's pay</th><th className="pr-2">Retained</th><th>Bank</th></tr></thead>
                 <tbody>{rows.map((x, k) => <tr key={x.month} onClick={() => setSel(k)} className={`text-right border-b border-border cursor-pointer hover:bg-wash/60 ${k === i ? "bg-wash font-semibold" : ""}`}><td className="py-1.5 pr-2 text-left">{x.label}</td><td className="pr-2">{gbp0(x.winc)}</td><td className="pr-2">{gbp0(x.bedh)}</td><td className="pr-2">{gbp0(x.vat)}</td><td className="pr-2">{gbp0(x.product)}</td><td className="pr-2">{gbp0(x.kept)}</td><td className="pr-2">{gbp0(fixedOf(x))}</td><td className="pr-2">{gbp0(x.operatingProfit)}</td><td className="pr-2">{gbp0(x.payCost)}</td><td className="pr-2">{gbp0(x.retained)}</td><td>{gbp0(x.bank)}</td></tr>)}</tbody>

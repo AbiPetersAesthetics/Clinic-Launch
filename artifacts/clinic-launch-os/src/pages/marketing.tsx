@@ -260,21 +260,21 @@ export default function MarketingPage() {
 
       {/* ── KPI row ─────────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl border bg-card p-4">
+        <div className="rounded-[10px] border bg-card p-4">
           <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Winchester opens in</p>
           <p className="text-2xl font-bold mt-1 tabular-nums">{daysToOpen}<span className="text-sm font-normal text-muted-foreground ml-1">days</span></p>
           <p className="text-[10px] text-muted-foreground mt-0.5">{dayNum(openingDate)} {monShort(openingDate)} 2026</p>
         </div>
-        <div className="rounded-2xl border bg-card p-4">
+        <div className="rounded-[10px] border bg-card p-4">
           <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Leads vs founding cap</p>
           <p className="text-2xl font-bold mt-1 tabular-nums"><span className="text-emerald-600 dark:text-emerald-400">{FOUNDING_LEADS}</span><span className="text-muted-foreground text-lg"> / </span><span className="text-rose-600 dark:text-rose-400">{FOUNDING_CAP}</span></p>
           <p className="text-[10px] text-muted-foreground mt-0.5">leads in hand, 40 founding places</p>
         </div>
-        <div className="rounded-2xl border bg-card p-4 flex items-center gap-3">
+        <div className="rounded-[10px] border bg-card p-4 flex items-center gap-3">
           <ProgressRing pct={overall} />
           <div><p className="text-[10px] text-muted-foreground uppercase tracking-wider">Plan progress</p><p className="text-sm font-semibold mt-0.5 tabular-nums">{doneCount} of {tasks.length}</p><p className="text-[10px] text-muted-foreground">tasks done</p></div>
         </div>
-        <div className="rounded-2xl border bg-card p-4">
+        <div className="rounded-[10px] border bg-card p-4">
           <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Cost per lead now</p>
           <p className="text-2xl font-bold mt-1 tabular-nums text-amber-600 dark:text-amber-400">£5.64</p>
           <p className="text-[10px] text-muted-foreground mt-0.5">up from £3.16, pool saturating</p>
@@ -290,7 +290,7 @@ export default function MarketingPage() {
       </div>
 
       {view === "plan" && (<>
-      <div className="rounded-2xl border bg-gradient-to-br from-primary/[0.06] to-transparent p-5">
+      <div className="rounded-[10px] border bg-gradient-to-br from-primary/[0.06] to-transparent p-5">
         <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /><h2 className="text-base font-bold">Today, {fullDayLabel(TODAY)}</h2></div>
           <span className="text-[11px] text-muted-foreground">This week: {weekRange(currentWeekSun)}</span>
@@ -323,7 +323,7 @@ export default function MarketingPage() {
       </>)}
 
       {view === "overview" && (<>
-      <div className="rounded-2xl border bg-card overflow-hidden">
+      <div className="rounded-[10px] border bg-card overflow-hidden">
         <div className="px-5 sm:px-6 pt-5 pb-4 border-b bg-muted/[0.15]">
           <div className="flex items-center gap-2 text-primary mb-2"><Sparkles className="w-4 h-4" /><span className="text-[11px] font-bold uppercase tracking-widest">Executive summary</span></div>
           <p className="text-sm leading-relaxed text-foreground/85 max-w-3xl">
@@ -362,15 +362,15 @@ export default function MarketingPage() {
 
       {view === "plan" && (<>
       <div className="grid md:grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20 p-4">
+        <div className="rounded-[10px] border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20 p-4">
           <div className="flex items-center gap-2 mb-1.5"><Tag className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /><p className="text-[11px] font-bold uppercase tracking-wide text-rose-700 dark:text-rose-300">The one thing</p></div>
           <p className="text-xs text-foreground/80 leading-relaxed">The list is <strong>already full</strong>. 448 warm leads against 40 founding places, one nurse at 30 to 35 a week. Acquisition is not the constraint. <strong>Selection, conversion and capacity</strong> are.</p>
         </div>
-        <div className="rounded-2xl border bg-card p-4">
+        <div className="rounded-[10px] border bg-card p-4">
           <p className="text-[11px] font-bold uppercase tracking-wide text-primary mb-1.5">Cut the cold spend</p>
           <p className="text-xs text-foreground/80 leading-relaxed">Prospecting is buying leads for places that no longer exist, at a rising <strong>£5.64</strong>. Cut it to £8 a day and fund the <strong>conversation</strong> with the 448 instead. That frees about £422.</p>
         </div>
-        <div className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 p-4">
+        <div className="rounded-[10px] border border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 p-4">
           <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400 mb-1.5">The one number</p>
           <p className="text-xs text-foreground/80 leading-relaxed">Cost per <strong>booked-and-attended analysis</strong>, counted by hand each week, never cost per lead. Founding is <strong>priority and status, never a discount</strong>. 40 is <strong>wave one</strong> (already over half booked), because 40 is what one nurse can look after; the waitlist becomes <strong>wave two</strong> when Bedhampton closes and Abi is in Winchester full time.</p>
         </div>
@@ -400,7 +400,7 @@ export default function MarketingPage() {
           const pDone = pActions.filter(i => i.status === "done").length;
           const isCurrent = phaseId === currentPhase;
           return (
-            <div key={phaseId} className={`rounded-2xl border overflow-hidden ${isCurrent ? "border-primary/40" : ""}`}>
+            <div key={phaseId} className={`rounded-[10px] border overflow-hidden ${isCurrent ? "border-primary/40" : ""}`}>
               <button onClick={() => togglePhase(phaseId)} className="w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 hover:bg-muted/30 transition-colors text-left">
                 <div className="flex items-baseline gap-2.5 min-w-0 flex-1">
                   <span className="text-base font-bold">{PHASES[phaseId]?.label}</span>
@@ -460,7 +460,7 @@ export default function MarketingPage() {
 
       {modalOpen && modalDay && (
         <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-black/50 backdrop-blur-sm" onClick={closeModal}>
-          <div className="bg-card border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+          <div className="bg-card border rounded-[10px] shadow-2xl w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 py-4 border-b shrink-0">
               <div className="min-w-0">
                 {selItem && <button onClick={() => { const d = selItem.dayDate; setSelectedItemId(null); setSelectedDay(d); }} className="text-[10px] font-semibold text-muted-foreground hover:text-foreground flex items-center gap-1 mb-1"><ChevronLeft className="w-3 h-3" />See the whole day</button>}

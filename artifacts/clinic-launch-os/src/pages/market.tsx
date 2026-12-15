@@ -138,7 +138,7 @@ function PricingTab() {
       </div>
 
       {cats.map(cat => (
-        <div key={cat} className="rounded-2xl border bg-card overflow-hidden">
+        <div key={cat} className="rounded-[10px] border bg-card overflow-hidden">
           <div className="px-4 py-2.5 border-b bg-muted/30 text-[12px] font-bold">{CAT_LABEL[cat] ?? cat}</div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -280,7 +280,7 @@ function MembershipsTab() {
   return (
     <div className="space-y-5">
       {/* Price ladder */}
-      <div className="rounded-2xl border bg-card p-5">
+      <div className="rounded-[10px] border bg-card p-5">
         <h3 className="text-sm font-bold mb-1">The membership price ladder</h3>
         <p className="text-[11px] text-muted-foreground mb-4">Every programme on one monthly-price axis. Colour is the model. Gaps recomputed from the data, never hardcoded.</p>
         <div className="relative h-8 rounded bg-muted/40 mb-2">
@@ -307,13 +307,13 @@ function MembershipsTab() {
 
       {/* Compliance scoreboard + commitment */}
       <div className="grid md:grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/40 dark:bg-rose-950/20 p-4">
+        <div className="rounded-[10px] border border-rose-200 dark:border-rose-900 bg-rose-50/40 dark:bg-rose-950/20 p-4">
           <div className="flex items-center gap-2 mb-2"><AlertTriangle className="w-4 h-4 text-rose-600" /><h3 className="text-sm font-bold">POM compliance scoreboard</h3></div>
           <p className="text-xs text-foreground/80 mb-2"><strong>{data.pomProgrammes.count}</strong> of {data.ladder.length} benchmarked programmes publicly include or discount a prescription-only medicine. That is a CAP Code and MHRA breach, a sector risk, and our differentiator: zero POMs in any APA public tier.</p>
           <p className="text-[11px] text-muted-foreground">In breach: {data.pomProgrammes.list.join("; ")}</p>
           <p className="text-[11px] text-muted-foreground mt-1.5">Deliberately clean: {data.cleanProgrammes.slice(0, 6).join("; ")}</p>
         </div>
-        <div className="rounded-2xl border bg-card p-4">
+        <div className="rounded-[10px] border bg-card p-4">
           <div className="flex items-center gap-2 mb-2"><Clock className="w-4 h-4 text-primary" /><h3 className="text-sm font-bold">Minimum commitment, months</h3></div>
           <div className="space-y-1">
             {data.commitment.map((c: any, i: number) => (
@@ -331,7 +331,7 @@ function MembershipsTab() {
       {/* Our tiers */}
       <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3">
         {data.ourTiers.map((t: any) => (
-          <div key={t.id} className={`rounded-2xl border p-4 ${t.isPublic ? "bg-card" : "border-amber-400/50 bg-amber-50/40 dark:bg-amber-950/20"}`}>
+          <div key={t.id} className={`rounded-[10px] border p-4 ${t.isPublic ? "bg-card" : "border-amber-400/50 bg-amber-50/40 dark:bg-amber-950/20"}`}>
             <div className="flex items-start justify-between gap-2">
               <h4 className="text-sm font-bold leading-tight">{t.name}</h4>
               {!t.isPublic && <span className="flex items-center gap-1 text-[9px] font-bold text-amber-700 dark:text-amber-400 shrink-0"><Lock className="w-3 h-3" />PRIVATE</span>}
@@ -350,7 +350,7 @@ function MembershipsTab() {
       </div>
 
       {/* Feature matrix */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
+      <div className="rounded-[10px] border bg-card overflow-hidden">
         <div className="px-4 py-2.5 border-b bg-muted/30 text-[12px] font-bold">Feature matrix</div>
         <div className="overflow-x-auto">
           <table className="w-full text-[11px]">
@@ -388,7 +388,7 @@ function PackagesTab() {
         <a className="text-xs font-semibold text-primary hover:underline" href={`${API}/projects/${PROJECT_ID}/market/packages/export?audience=public`} target="_blank" rel="noreferrer">Public export (website / ANS) →</a>
       </div>
       {cats.map(cat => (
-        <div key={cat} className="rounded-2xl border bg-card overflow-hidden">
+        <div key={cat} className="rounded-[10px] border bg-card overflow-hidden">
           <div className="px-4 py-2.5 border-b bg-muted/30 text-[12px] font-bold">{CAT_LABEL[cat] ?? cat}</div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -423,7 +423,7 @@ function PackagesTab() {
         </div>
       ))}
       {config && (
-        <div className="rounded-2xl border border-emerald-300/50 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/15 p-4">
+        <div className="rounded-[10px] border border-emerald-300/50 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/15 p-4">
           <h3 className="text-sm font-bold mb-1">Founders offer, Winchester</h3>
           <p className="text-[11px] text-muted-foreground mb-2">{config.foundersOffer.closes}</p>
           <ul className="space-y-0.5">{config.foundersOffer.items.map((i: string, k: number) => <li key={k} className="text-xs">· {i}</li>)}</ul>
@@ -441,7 +441,7 @@ function ReferralsTab() {
   const stages = ["sent", "registered", "booked", "attended", "credited"];
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border bg-card p-5">
+      <div className="rounded-[10px] border bg-card p-5">
         <h3 className="text-sm font-bold mb-1">The scheme</h3>
         <p className="text-lg font-bold">£{data.scheme.creditReferrerGbp} to the referrer, £{data.scheme.creditRefereeGbp} to the referee</p>
         <ul className="mt-2 space-y-0.5">{data.scheme.rules.map((r: string, i: number) => <li key={i} className="text-xs text-muted-foreground">· {r}</li>)}</ul>
@@ -501,7 +501,7 @@ export default function MarketPage() {
 
       {/* Insight strip (Part 7 surfacing) */}
       {insights && (insights.leakage?.length > 0 || insights.weLack?.length > 0) && (
-        <div className="rounded-2xl border border-amber-300/60 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/15 p-4 text-xs space-y-1">
+        <div className="rounded-[10px] border border-amber-300/60 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/15 p-4 text-xs space-y-1">
           {insights.leakage?.length > 0 && <p><span className="font-bold">Site leakage risk:</span> {insights.leakage.slice(0, 4).map((l: any) => `${l.displayName} (${l.gapPct}% cheaper in Bedhampton)`).join("; ")}.</p>}
           {insights.weLack?.length > 0 && <p><span className="font-bold">Offered by 3+ local medical clinics, not on our menu:</span> {insights.weLack.map((w: any) => w.treatmentKey).join(", ")}.</p>}
           {insights.uniqueToUs?.length > 0 && <p><span className="font-bold">Only we price locally (under-marketed):</span> {insights.uniqueToUs.map((u: any) => u.displayName).join(", ")}.</p>}

@@ -110,7 +110,7 @@ export function StockEditor() {
           </thead>
           {groups.map(([cat, list]) => (
             <tbody key={cat}>
-              <tr><td colSpan={9} className="pt-4 pb-1 text-[0.72rem] font-extrabold uppercase tracking-[0.12em] text-ink">{CAT[cat] ?? cat}</td></tr>
+              <tr><td colSpan={9} className="pt-4 pb-1 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink">{CAT[cat] ?? cat}</td></tr>
               {list.map((it) => {
                 const intro = val(it, "introPrice");
                 return (

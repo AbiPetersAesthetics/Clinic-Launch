@@ -212,7 +212,7 @@ export default function SocialPlan() {
   return (
     <div className="space-y-5">
       {/* header */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
+      <div className="rounded-[10px] border bg-card overflow-hidden">
         <div className="px-5 sm:px-6 py-4 border-b" style={{ background: `color-mix(in srgb, ${ACCENT} 6%, transparent)` }}>
           <div className="flex items-center gap-2 mb-1" style={{ color: ACCENT }}><Instagram className="w-4 h-4" /><span className="text-[11px] font-bold uppercase tracking-widest">Social, the repeatable engine</span></div>
           <h2 className="text-lg font-semibold">Back on Instagram and Facebook, three posts a week, batch filmed</h2>
@@ -221,7 +221,7 @@ export default function SocialPlan() {
       </div>
 
       {/* already on the feed, so freshen not repeat */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
+      <div className="rounded-[10px] border bg-card overflow-hidden">
         <div className="px-5 py-3.5 border-b bg-muted/[0.15]">
           <h3 className="text-[15px] font-bold">Already on your feed, so freshen not repeat</h3>
           <p className="text-[11.5px] text-muted-foreground mt-0.5">@abipetersskinclinic is 136 posts in and reads as a lips-and-filler account. This plan repositions it to nurse-led skin. Settle the brand name on “Skin Clinic” and keep it consistent.</p>
@@ -243,7 +243,7 @@ export default function SocialPlan() {
       </div>
 
       {/* film sessions */}
-      <div className="rounded-2xl border-2 bg-card overflow-hidden" style={{ borderColor: `color-mix(in srgb, ${ACCENT} 40%, transparent)` }}>
+      <div className="rounded-[10px] border-2 bg-card overflow-hidden" style={{ borderColor: `color-mix(in srgb, ${ACCENT} 40%, transparent)` }}>
         <div className="px-5 py-3.5 border-b flex items-center gap-2" style={{ background: `color-mix(in srgb, ${ACCENT} 8%, transparent)` }}>
           <Video className="w-4 h-4" style={{ color: ACCENT }} />
           <h3 className="text-[15px] font-bold">The shoot, split around the analyser</h3>
@@ -288,7 +288,7 @@ export default function SocialPlan() {
       </div>
 
       {/* the weekly engine */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
+      <div className="rounded-[10px] border bg-card overflow-hidden">
         <div className="px-5 py-3.5 border-b bg-muted/[0.15] flex items-center gap-2">
           <Repeat className="w-4 h-4" style={{ color: ACCENT }} /><h3 className="text-[15px] font-bold">The weekly engine</h3>
           <span className="text-[11px] text-muted-foreground ml-2">same three slots, every week</span>
@@ -305,7 +305,7 @@ export default function SocialPlan() {
       </div>
 
       {/* monthly review ask */}
-      <div className="rounded-2xl border bg-card p-4 flex items-start gap-3">
+      <div className="rounded-[10px] border bg-card p-4 flex items-start gap-3">
         <div className="mt-0.5 shrink-0 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: `color-mix(in srgb, ${ACCENT} 12%, transparent)` }}><Star className="w-4 h-4" style={{ color: ACCENT }} /></div>
         <div>
           <p className="text-[13px] font-bold">Once a month, on Stories (not the feed): ask for a Google review</p>
@@ -314,7 +314,7 @@ export default function SocialPlan() {
       </div>
 
       {/* content calendar, ready to post */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
+      <div className="rounded-[10px] border bg-card overflow-hidden">
         <div className="px-5 py-3.5 border-b bg-muted/[0.15] flex items-start justify-between gap-3">
           <div>
             <h3 className="text-[15px] font-bold">Content calendar, ready to post</h3>
@@ -358,7 +358,7 @@ export default function SocialPlan() {
       </div>
 
       {/* the rules */}
-      <div className="rounded-2xl border bg-card overflow-hidden">
+      <div className="rounded-[10px] border bg-card overflow-hidden">
         <div className="px-5 py-3.5 border-b bg-muted/[0.15] flex items-center gap-2"><ShieldCheck className="w-4 h-4" style={{ color: ACCENT }} /><h3 className="text-[15px] font-bold">The five rules</h3></div>
         <ul className="p-4 space-y-2">
           {RULES.map((r, i) => (

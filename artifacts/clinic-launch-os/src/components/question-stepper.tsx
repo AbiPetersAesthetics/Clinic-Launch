@@ -70,7 +70,7 @@ export function QuestionStepper({ questions, handled, startId }: { questions: Pr
     ].filter(Boolean);
     if (!answered.length && !waiting) return null;
     return (
-      <section aria-label="Questions for you" className="rounded-2xl border-[1.5px] border-line-strong bg-card p-5 sm:p-6 grid gap-3">
+      <section aria-label="Questions for you" className="rounded-[10px] border-[1.5px] border-line-strong bg-card p-5 sm:p-6 grid gap-3">
         <h2 className="text-[1.15rem] font-bold text-ink">{waiting ? `That's ${answered.length === 1 ? "one" : answered.length} answered` : "That's everything for today"}</h2>
         {answered.length > 0 && <ul className="grid gap-1.5 text-[0.95rem] text-ink-2">{answered.map((a) => <li key={a.id}><span className="text-ink font-semibold">{a.said}.</span> {a.next}</li>)}</ul>}
         {canUndo && <button type="button" disabled={busy} onClick={undo} className="justify-self-start underline text-slate text-[0.92rem] min-h-[32px]">Undo the last one</button>}
@@ -86,9 +86,9 @@ export function QuestionStepper({ questions, handled, startId }: { questions: Pr
   const outside = q.action_class !== "record";
   const total = Math.min(allow, answered.length + left.length);
   return (
-    <section aria-label="A question for you" className="rounded-2xl border-[1.5px] border-ink bg-card p-5 sm:p-6 grid gap-3.5 min-w-0">
+    <section aria-label="A question for you" className="rounded-[10px] border-[1.5px] border-ink bg-card p-5 sm:p-6 grid gap-3.5 min-w-0">
       {lastLine}
-      <div className="flex items-center justify-between text-[0.75rem] font-extrabold uppercase tracking-[0.12em] text-ink">
+      <div className="flex items-center justify-between text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink">
         <span>{AREA[q.area] ?? q.area}{q.decide_with ? ` · decide with ${q.decide_with.replace(/ and David|David and /, "")}` : ""}</span>
         <span className="text-ink-2">{answered.length + 1} of {total}</span>
       </div>

@@ -107,7 +107,7 @@ export function ComplianceArea() {
       <PageHead eyebrow="Clinic" title="Compliance" back={{ href: "/clinic", label: "Clinic" }}>
         {error ? <p className="text-act">{String((error as Error).message)}</p>
           : isLoading || !data ? <Skeleton className="h-20 w-full max-w-xl rounded-xl" />
-          : <div className="rounded-2xl bg-ink px-5 py-5 sm:px-7 sm:py-6"><p className="font-sans font-semibold text-[1.3rem] sm:text-[1.6rem] leading-snug text-white">{verdict}</p></div>}
+          : <div className="rounded-[10px] bg-ink px-5 py-5 sm:px-7 sm:py-6"><p className="font-sans font-semibold text-[1.3rem] sm:text-[1.6rem] leading-snug text-white">{verdict}</p></div>}
         {data && <p className="text-[0.98rem] text-ink-2 leading-relaxed max-w-[62ch]">{sub}{unknown.length > 0 && asks > 0 && <> <Link href="/inbox" className="underline">Open the Inbox</Link>.</>}</p>}
       </PageHead>
       {data && (

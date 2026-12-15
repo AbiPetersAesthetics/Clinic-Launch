@@ -39,7 +39,7 @@ other screen follows them. Charts are in `components/charts.tsx`.
 
 ## Type
 
-One family, Mulish (sans), with system fallbacks. Serif is no longer used in new screens.
+The clinic's own type, as in its artifacts and price list (owner, 15 Dec 2026): Cormorant Garamond for page titles, section titles, verdicts and big figures; Inter for everything else. Colour is the brand palette only: navy #1F2A44, slate #445B72, sage #A7C0B6, ground #EFF3F8, rules #D5DDE7. No shadows, 10px corners, labels in sentence case rather than tracked capitals.
 
 | Role | Size (phone / desktop) | Weight | Notes |
 |---|---|---|---|

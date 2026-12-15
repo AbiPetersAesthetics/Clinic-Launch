@@ -65,7 +65,7 @@ export function ModelReview({ review, planWinchester, onLoad }: { review: any; p
       <p className="text-[0.92rem] text-ink-2 leading-relaxed max-w-[72ch]">{[G, F, Va, L, B, E].filter(Boolean).length} separate audits went through the model against the bank lines, the database, the lease record and published rates. Each was told to argue against the current figure. Nothing below changes the plan until you choose to.</p>
 
       {P && (
-        <div className="grid gap-3 rounded-2xl border-2 border-ink p-4 sm:p-5">
+        <div className="grid gap-3 rounded-[10px] border-2 border-ink p-4 sm:p-5">
           <b className="text-[1.1rem] text-ink">The position the evidence supports</b>
           <ul className="grid gap-2.5">
             {P.reasons.map((r: any, i: number) => (

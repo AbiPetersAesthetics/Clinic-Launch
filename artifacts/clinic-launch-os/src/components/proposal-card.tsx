@@ -87,7 +87,7 @@ export function ProposalCard({ p, compact = false }: { p: Proposal; compact?: bo
   const fields = p.fields ?? [];
   return (
     <article className="rounded-xl border-[1.5px] border-line-strong bg-card p-4 sm:p-5 grid gap-3 min-w-0" aria-label={p.title}>
-      <span className="text-[0.75rem] font-extrabold uppercase tracking-[0.12em] text-ink">{AREA[p.area] ?? p.area}{kind === "answer" ? " · a question for you" : kind === "decide" ? " · to decide together" : ""}</span>
+      <span className="text-[0.75rem] font-semibold uppercase tracking-[0.14em] text-ink">{AREA[p.area] ?? p.area}{kind === "answer" ? " · a question for you" : kind === "decide" ? " · to decide together" : ""}</span>
       <h3 className="font-sans font-bold text-[1.1rem] sm:text-[1.15rem] leading-snug text-ink">{p.ask ?? p.title}</h3>
       {p.decide_with && <p className="text-[0.92rem] font-semibold text-slate">Decision for {p.decide_with}, together</p>}
       <p className="text-[0.98rem] text-ink-2 leading-relaxed">{open ? p.why : firstSentences(p.why, 1)}</p>

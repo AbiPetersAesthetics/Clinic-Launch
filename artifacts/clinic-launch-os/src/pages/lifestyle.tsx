@@ -2651,7 +2651,7 @@ export default function LifestylePage() {
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
       {/* ── Hero header ──────────────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-emerald-500/5 p-6">
+      <div className="rounded-[10px] border border-primary/20 bg-gradient-to-br from-primary/5 via-background to-emerald-500/5 p-6">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2.5">
@@ -3679,7 +3679,7 @@ export default function LifestylePage() {
             <p className="text-sm text-foreground/80 leading-relaxed">{tabSummaries.identity}</p>
           </div>
           {plan.mostExcitedAbout && (
-            <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/8 via-background to-violet-500/5 p-6">
+            <div className="rounded-[10px] border border-primary/30 bg-gradient-to-br from-primary/8 via-background to-violet-500/5 p-6">
               <p className="text-[10px] font-semibold text-primary uppercase tracking-widest mb-3 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> Why you're doing this
               </p>

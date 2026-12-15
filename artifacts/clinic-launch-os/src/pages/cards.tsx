@@ -138,7 +138,7 @@ export default function CardsPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {ordered.map(c => <CardFace key={c.id} card={c} s={stats.get(c.id)!} selected={!showForm && selected?.id === c.id} onSelect={() => { setSelectedId(c.id); setAdding(false); }} />)}
           <button type="button" onClick={() => setAdding(true)} aria-expanded={showForm}
-            className="min-h-[196px] rounded-2xl border-2 border-dashed border-muted-foreground/25 flex flex-col items-center justify-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:border-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="min-h-[196px] rounded-[10px] border-2 border-dashed border-muted-foreground/25 flex flex-col items-center justify-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:border-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Plus className="w-5 h-5" />Add a card
           </button>
         </div>
@@ -222,7 +222,7 @@ function CardFace({ card, s, selected, onSelect }: { card: CardRow; s: Stats; se
   const used = Math.min(1, Math.max(0, s.used));
   return (
     <button type="button" onClick={onSelect} aria-pressed={selected} aria-label={`${card.name}: ${gbp(s.balance)} on the card`}
-      className={`relative min-h-[196px] rounded-2xl p-5 text-left text-white flex flex-col justify-between gap-3 overflow-hidden shadow-md transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${selected ? "ring-2 ring-primary ring-offset-2" : "hover:shadow-lg"} ${closed ? "opacity-60 grayscale" : ""}`}
+      className={`relative min-h-[196px] rounded-[10px] p-5 text-left text-white flex flex-col justify-between gap-3 overflow-hidden shadow-md transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${selected ? "ring-2 ring-primary ring-offset-2" : "hover:shadow-lg"} ${closed ? "opacity-60 grayscale" : ""}`}
       style={{ background: "linear-gradient(135deg, #1F2A44 0%, #2B3A56 55%, #445B72 100%)" }}>
       <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-14 w-48 h-48 rounded-full bg-white/[0.06]" />
       <div className="relative flex items-start justify-between gap-3">

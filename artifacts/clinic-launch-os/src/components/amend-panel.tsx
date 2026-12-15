@@ -152,7 +152,7 @@ export function AmendPanel({ s, preset, log }: { s: Settings; preset?: { draft: 
       <p className="text-[0.78rem] text-ink-muted -mt-1">Price changes re-run the patient model, so they move the Recommended, Slow and Fast models and our own numbers, not the straight-line forecast.</p>
 
       {dirty && (
-        <div className="grid gap-3 rounded-2xl border-2 border-ink bg-card p-4 sm:p-5 mt-1" aria-live="polite">
+        <div className="grid gap-3 rounded-[10px] border-2 border-ink bg-card p-4 sm:p-5 mt-1" aria-live="polite">
           <div className="flex flex-wrap items-baseline justify-between gap-3"><b className="text-[1.05rem] text-ink">What it does to the forecast</b><span className="text-[0.8rem] text-ink-muted">{busy ? "working it out" : "the plan against your change"}</span></div>
           {B && A ? (
             <>

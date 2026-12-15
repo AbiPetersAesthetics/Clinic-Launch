@@ -78,6 +78,7 @@
   --color-wash-2: #E3EAF3;
   --color-line-strong: #AEB7C6;
   --color-sage: #A7C0B6;
+  --color-rule: #D5DDE7;
   --color-sage-deep: #7FA49A;
   --color-sage-whisper: #EEF3F1;
   --color-good: #3F7A68;
@@ -150,9 +151,9 @@
   --chart-4: 210 25% 45%;
   --chart-5: 154 17% 55%;
 
-  --app-font-sans: 'avenir-next-lt-pro', 'Mulish', 'Avenir Next', 'Inter', 'Segoe UI', sans-serif;
-  --app-font-serif: 'minion-pro', 'Source Serif 4', 'Minion Pro', Georgia, serif;
-  --app-font-mono: 'Mulish', Menlo, monospace;
+  --app-font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --app-font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --app-font-mono: 'Inter', Menlo, monospace;
 
   /* 12px cards and pill buttons, like the website since its November 2026 redesign */
   --radius: 0.75rem;
@@ -236,9 +237,11 @@
        never the page. Tables/Gantt have their own overflow-x containers. */
     overflow-x: hidden;
   }
-  /* One family everywhere (ALFRED-DESIGN.md, Type): headings are the sans, heavy and tight. */
-  h1, h2 {
-    font-family: var(--app-font-sans);
+  /* The clinic's own type (owner, 15 Dec 2026: "in all of my branding", as the artifacts):
+     Cormorant Garamond for titles, Inter for everything else. */
+  h1, h2, h3 {
+    font-family: var(--app-font-serif);
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
   /* Body at 16px on phones, 15px on desktop (UX plan 2.10). */
@@ -258,12 +261,17 @@
 .eyebrow {
   font-family: var(--app-font-sans);
   display: inline-flex; align-items: center; gap: 0.6em;
-  font-size: 0.75rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #1F2A44;
+  font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #445B72;
 }
-.eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: #1F2A44; flex: none; }
+.eyebrow::before { content: none; }
+/* A section's title, as the artifacts' section heads: the serif, sentence case, navy. */
+.section-title {
+  font-family: var(--app-font-serif);
+  font-size: 1.55rem; line-height: 1.1; font-weight: 600; letter-spacing: -0.005em; color: #1F2A44;
+}
 .eyebrow.plain::before { display: none; }
 /* Kept for older pages: now the sans at a heavier weight, so no screen falls back to the serif. */
-.font-display { font-family: var(--app-font-sans); font-weight: 700; letter-spacing: -0.015em; }
+.font-display { font-family: var(--app-font-serif); font-weight: 600; letter-spacing: -0.01em; }
 .tabular { font-variant-numeric: tabular-nums lining-nums; }
 .pb-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 16px); }
 @media (min-width: 768px) { .pb-tabbar { padding-bottom: 2rem; } }
