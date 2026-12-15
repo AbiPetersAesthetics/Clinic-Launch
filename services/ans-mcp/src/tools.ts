@@ -77,13 +77,10 @@ export function registerTools(server: McpServer, ans: AnsClient) {
       try {
         const $ = cheerio.load(await ans.html(`/clients/feed?search=${encodeURIComponent(query)}`));
         const out: any[] = [];
-        $("a[href*='/clients/']").each((_, a) => {
-          const href = $(a).attr("href") || "";
-          const id = Number((href.match(/\/clients\/(\d+)/) || [])[1]);
-          if (!id || out.some((o) => o.id === id)) return;
-          const row = $(a).closest("tr");
-          const cells = row.find("td").map((_, td) => $(td).text().trim()).get();
-          out.push({ id, name: cells[0] || $(a).text().trim(), contact: cells[1] || null });
+        $("tr[onclick], tr[onClick]").each((_, tr) => {
+          const id = Number((($(tr).attr("onclick") || "").match(/\/clients\/(\d+)/) || [])[1]);
+          const c = $(tr).find("td").map((_, td) => $(td).text().replace(/\s+/g, " ").trim()).get();
+          if (id) out.push({ id, name: c[0], contact: c[1] || null });
         });
         return ok(out.slice(0, 20));
       } catch (e) { return fail(e); }
@@ -107,16 +104,25 @@ export function registerTools(server: McpServer, ans: AnsClient) {
     },
   );
 
+  // The Stock page carries every retail product, its price and per-clinic stock as Vue props.
+  async function stockData() {
+    const html = await ans.html("/stock");
+    const brands = prop(html, "stock-form", ":products") as Record<string, { retailProducts: any[] }>;
+    const stock = prop(html, "stock-form", ":stock") as any[];
+    const clinics = prop(html, "stock-form", ":clinics") as { id: number; name: string }[];
+    return { brands, stock, clinics };
+  }
+
   server.tool(
     "list_products",
-    "Retail products by brand with their selling prices.",
+    "Retail products by brand with their selling prices and repurchase reminder settings.",
     {},
     async () => {
       try {
-        const brands = prop(await ans.html("/retail-products"), "reorder-retail-brands", ":brands") as any[];
-        return ok(brands.map((b) => ({
-          ...pick(b, /^(id|name|brand)$/),
-          products: (b.retail_products || b.products || []).map((p: any) => pick(p, /^(id|name|size|price|cost|sku|code|vat)/)),
+        const { brands } = await stockData();
+        return ok(Object.entries(brands).map(([brand, b]) => ({
+          brand,
+          products: (b.retailProducts || []).map((p) => ({ id: p.id, name: p.name, price: p.price, reminder: p.enable_reminders ? `${p.interval} ${p.interval_units === 1 ? "months" : "units"}` : null })),
         })));
       } catch (e) { return fail(e); }
     },
@@ -124,13 +130,17 @@ export function registerTools(server: McpServer, ans: AnsClient) {
 
   server.tool(
     "get_stock",
-    "Current retail stock levels by brand and product.",
+    "Current retail stock by product and clinic.",
     {},
     async () => {
       try {
-        const $ = cheerio.load(await ans.html("/stock"));
-        const rows = $("table tbody tr").map((_, tr) => [$(tr).find("td").map((_, td) => $(td).text().replace(/\s+/g, " ").trim()).get()]).get() as unknown as string[][];
-        return ok(rows.map((c) => ({ brand: c[0], product: c[1], stock: c[2] })));
+        const { brands, stock, clinics } = await stockData();
+        const name = new Map<number, string>();
+        for (const b of Object.values(brands)) for (const p of b.retailProducts || []) name.set(p.id, p.name);
+        const clinic = new Map(clinics.map((c) => [c.id, c.name]));
+        return ok(stock.filter((s) => /Retail/i.test(s.productable_type) && name.has(s.productable_id)).map((s) => ({
+          product: name.get(s.productable_id), clinic: clinic.get(s.clinic_id) || s.clinic_id, stock: Number(s.amount),
+        })));
       } catch (e) { return fail(e); }
     },
   );
@@ -219,10 +229,13 @@ export function registerTools(server: McpServer, ans: AnsClient) {
           action: $(f).attr("action"),
           fields: $(f).find("[name]").map((_, e) => ({ name: $(e).attr("name"), value: $(e).attr("type") === "password" || $(e).attr("name") === "_token" ? undefined : ($(e).val() ?? $(e).text()) })).get(),
         })).get().filter((f: any) => !/logout/.test(f.action || ""));
-        const props = $("*").toArray().flatMap((el: any) => Object.entries(el.attribs || {}).filter(([k, v]) => k.startsWith(":") && /^[\[{]/.test(String(v).trim())).map(([k, v]) => ({ component: el.name, prop: k, data: (() => { try { return JSON.parse(String(v)); } catch { return null; } })() })));
+        const trim = (v: any) => (Array.isArray(v) && v.length > 40 ? { total: v.length, first_40: v.slice(0, 40) } : v);
+        const props = $("*").toArray().flatMap((el: any) => Object.entries(el.attribs || {}).filter(([k, v]) => k.startsWith(":") && /^[\[{]/.test(String(v).trim())).map(([k, v]) => ({ component: el.name, prop: k, data: (() => { try { return trim(JSON.parse(String(v))); } catch { return null; } })() })));
         const links = [...new Set($("a[href]").map((_, a) => $(a).attr("href")).get().filter((h: string) => h.includes("aestheticnursesoftware.com") || h.startsWith("/")))].slice(0, 200);
         const text = $("body").text().replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 60000);
-        return ok({ text, forms, props, links });
+        let out = JSON.stringify({ text, forms, props, links }, null, 1);
+        if (out.length > 150000) out = JSON.stringify({ text, forms, props: props.map((p: any) => ({ component: p.component, prop: p.prop, note: "large, read with raw_html or a narrower page" })), links }, null, 1);
+        return { content: [{ type: "text" as const, text: out.slice(0, 150000) }] };
       } catch (e) { return fail(e); }
     },
   );

@@ -38,7 +38,7 @@ export class AnsClient {
     await this.wait();
     const headers = new Headers(init.headers);
     if (this.cookies.size) headers.set("Cookie", this.cookieHeader());
-    headers.set("User-Agent", "AbiPetersSkinClinic-ANS-Connector/1.0");
+    headers.set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 AbiPetersSkinClinic-ANS-Connector/1.1");
     const res = await fetch(BASE + path, { ...init, headers, redirect: "manual" });
     this.keep(res);
     return res;
