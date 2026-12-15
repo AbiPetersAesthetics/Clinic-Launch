@@ -10,7 +10,7 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 
 type Level = "good" | "watch" | "act" | "none";
-type Action = { do: string; why: string };
+type Action = { do: string; why: string; later?: boolean };
 export type Area = {
   key: string; title: string; page: string; href: string; score: number | null; level: Level; word: string; headline: string;
   working: string[]; notWorking: string[]; actions: Action[]; facts: Record<string, string>; since: { date: string | null; score: number | null; changes: string[] };
@@ -57,7 +57,7 @@ function build(op: any, money: any, growth: any): Omit<Area, "since">[] {
       actions: clean<Action>([
         { do: "Hold ad spend where it is until consultations convert better.", why: `More free consultations at ${tile("conversion")?.value ?? "the current"} conversion only fills the diary with people who do not buy.` },
         ahead.some((w) => w.winchester.fill < 0.5) && { do: `Point the ads at the weeks with space: ${ahead.filter((w) => w.winchester.fill < 0.5).map((w) => `${w.label} (${pct(w.winchester.fill)} full)`).join(", ")}.`, why: "Leads generated now book into January, not December." },
-        { do: "From about 8 January, judge every ad on cost per paying patient, and cut the ones that bring consultations but no treatment.", why: "Cost per lead hides which ads bring buyers." },
+        { do: "From about 8 January, judge every ad on cost per paying patient, and cut the ones that bring consultations but no treatment.", why: "Cost per lead hides which ads bring buyers.", later: true },
       ]),
       facts: clean<[string, string]>([cpb != null && ["Cost per booked consultation", gbp0(cpb)], share != null && ["Leads that booked", pct(share)]]).reduce((o, [k, v]) => ({ ...o, [k]: v }), {}) });
   }
@@ -124,7 +124,7 @@ function build(op: any, money: any, growth: any): Omit<Area, "since">[] {
       actions: clean<Action>([
         NW && NW.gap > 0 && { do: `Book ${nx.label} now: ${gbp0(NW.gap)} of Winchester treatment is still to find.`, why: avgSpend ? `About ${Math.ceil(NW.gap / avgSpend)} plans going ahead at the ${gbp0(avgSpend)} average would close it.` : "January is the first month without opening demand." },
         B && B.gap > 0 && { do: "Tell Bedhampton patients about Saturdays and book their next visit (the Saturdays email is ready to send).", why: `Bedhampton is ${gbp0(B.gap)} behind for ${th.label}.` },
-        { do: "Lift spend per visit with skincare and courses, not discounts.", why: "Prices are already under the local competition; price is not the constraint." },
+        { do: "Lift spend per visit with skincare and courses, not discounts.", why: "Prices are already under the local competition; price is not the constraint.", later: true },
       ]),
       facts: clean<[string, string]>([th && [`${th.label} taken and booked`, gbp0(have(th.total))], nx && [`${nx.label} booked`, gbp0(have(nx.total))]]).reduce((o, [k, v]) => ({ ...o, [k]: v }), {}) });
   }
@@ -133,6 +133,8 @@ function build(op: any, money: any, growth: any): Omit<Area, "since">[] {
   {
     const low = (money?.kpis ?? []).find((k: any) => /lowest month-end/i.test(k.label)), bank = (money?.kpis ?? []).find((k: any) => k.label === "Bank");
     const lowV = num(low?.value), stale = money?.state === "stale";
+    const asAt = String(bank?.source?.asOf ?? "").slice(0, 10);
+    const bankAge = /^\d{4}-\d{2}-\d{2}$/.test(asAt) ? Math.floor((Date.now() - Date.parse(asAt + "T12:00:00Z")) / 86400000) : null;
     let score = lowV == null ? null : Math.round(Math.min(10, (lowV / 20000) * 10) * 10) / 10;
     if (score != null && lowV != null && lowV < 10000) score = Math.min(score, 4);
     if (score != null && stale) score = Math.min(score, 5);
@@ -142,9 +144,9 @@ function build(op: any, money: any, growth: any): Omit<Area, "since">[] {
       working: clean([bank && `In the bank: ${bank.value} (${bank.compare}).`, lowV != null && lowV >= 10000 && `No month-end falls below the £10,000 floor; the lowest is ${low.value}, ${low.compare}.`]),
       notWorking: clean([lowV != null && lowV < 15000 && `Little margin: the lowest month-end is ${low.value}, ${gbp0(lowV - 10000)} above the floor.`, stale && "The bank figure is more than 7 days old, so the forecast is not reliable."]),
       actions: clean<Action>([
-        { do: "Send the bank balances every week (all Tide accounts, the pots and Stripe).", why: "After 7 days ALFRED stops trusting the forecast." },
-        { do: "Decide on James's loan at the end of February.", why: "The forecast draws it on 1 March; if January and February beat the plan it may not be needed." },
-        { do: "Keep spending to what is planned until January's takings are in.", why: "December's low is after the CBS invoice and the rent." },
+        bankAge != null && bankAge >= 5 && { do: "Send this week's bank balances (all Tide accounts, the pots and Stripe).", why: `The figure is ${bankAge} days old; after 7 ALFRED stops trusting the forecast.` },
+        { do: "Decide on James's loan at the end of February.", why: "The forecast draws it on 1 March; if January and February beat the plan it may not be needed.", later: true },
+        { do: "Keep spending to what is planned until January's takings are in.", why: "December's low is after the CBS invoice and the rent.", later: true },
       ]),
       facts: clean<[string, string]>([bank?.value && ["Bank", bank.value], low?.value && ["Lowest month-end", low.value]]).reduce((o, [k, v]) => ({ ...o, [k]: v }), {}) });
   }

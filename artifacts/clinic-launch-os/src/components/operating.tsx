@@ -427,7 +427,8 @@ export function Health({ areas, only, title = "How the business is doing" }: { a
 
 // The few things worth doing next, across every area (owner, 15 Dec 2026: "keep improving usability
 // and usefulness"). Taken from each area's own "what to do next", weakest area first: the first action
-// of every area that is not green, then the second action of any red area, five at most. Done hides
+// of every area that is not green, then the second action of any red area, five at most; actions the
+// server marks "later" are left out. Done hides
 // an action on this device for seven days; it records nothing and sends nothing.
 const DONE_KEY = "alfred-done-actions";
 const readDone = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}") || {}; } catch { return {}; } };
@@ -435,8 +436,10 @@ export function DoNext({ areas, needsYou }: { areas: any[] | undefined; needsYou
   const [done, setDone] = useState<Record<string, number>>(readDone);
   const list = (areas ?? []).filter((a) => a.score != null && a.level !== "good").sort((x, y) => x.score - y.score);
   const picks: { id: string; area: any; act: any }[] = [];
-  for (const a of list) if (a.actions[0]) picks.push({ id: `${a.key}:${a.actions[0].do}`, area: a, act: a.actions[0] });
-  for (const a of list.filter((x) => x.level === "act")) if (a.actions[1]) picks.push({ id: `${a.key}:${a.actions[1].do}`, area: a, act: a.actions[1] });
+  // Actions marked "later" (a decision months away, a standing rule) stay in the area's summary only.
+  const nowActs = (a: any) => (a.actions ?? []).filter((x: any) => !x.later);
+  for (const a of list) { const x = nowActs(a)[0]; if (x) picks.push({ id: `${a.key}:${x.do}`, area: a, act: x }); }
+  for (const a of list.filter((x) => x.level === "act")) { const x = nowActs(a)[1]; if (x) picks.push({ id: `${a.key}:${x.do}`, area: a, act: x }); }
   const now = Date.now();
   const shown = picks.filter((p) => !(done[p.id] && now - done[p.id] < 7 * 86400000)).slice(0, 5);
   const mark = (id: string) => { const next = { ...done, [id]: Date.now() }; setDone(next); try { localStorage.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* private mode */ } };
