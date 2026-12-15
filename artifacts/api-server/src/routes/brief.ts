@@ -89,8 +89,8 @@ export async function composeBrief(projectId: number) {
   const parts: string[] = [];
   // The clinic is open: lead with the clinic, not the launch (owner, 15 Dec 2026).
   if (op?.measured && !op.stale && op.week?.taken != null) {
-    const d = op.week.clinicDaysSoFar ?? 0;
-    parts.push(`Winchester has taken £${Math.round(op.week.taken).toLocaleString("en-GB")} this week${d >= 1 ? `, £${Math.round(op.week.taken / d).toLocaleString("en-GB")} a clinic day against £${TARGETS.takingsPerDay}` : ""}`);
+    const t = op.scorecard[0];
+    if (t?.value) parts.push(`Winchester ${t.note.startsWith("This week") ? "is taking" : "took"} ${t.value} a clinic day ${t.note.startsWith("This week") ? "this week" : "last week"} against £${TARGETS.takingsPerDay}`);
     if (op.chaseTotal) parts.push(`${op.chaseTotal} ${op.chaseTotal === 1 ? "person" : "people"} to chase${op.chaseValue ? `, worth £${Math.round(op.chaseValue).toLocaleString("en-GB")} in plans` : ""}`);
   } else if (op?.chaseTotal) parts.push(`${op.chaseTotal} ${op.chaseTotal === 1 ? "person" : "people"} to chase${op.chaseValue ? `, worth £${Math.round(op.chaseValue).toLocaleString("en-GB")} in plans` : ""}`);
   else if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);

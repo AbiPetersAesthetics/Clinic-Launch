@@ -228,7 +228,7 @@ const STATUS: Record<string, string> = { above: "text-good", "on track": "text-g
 // Past months stay on the list, so the record of how each month did against its prediction is kept.
 function Track({ rows, clinic }: { rows: any[]; clinic: string }) {
   const [all, setAll] = useState(false);
-  const withData = rows.filter((r) => r[clinic]?.plan != null || r[clinic]?.taken != null);
+  const withData = rows.filter((r) => r[clinic]?.plan != null || (r[clinic]?.taken ?? 0) > 0 || (r[clinic]?.booked ?? 0) > 0);
   if (!withData.length) return null;
   const nowAt = withData.findIndex((r) => r.when === "now");
   const shown = all ? withData : withData.slice(Math.max(0, nowAt - 2), nowAt < 0 ? 5 : nowAt + 4);
