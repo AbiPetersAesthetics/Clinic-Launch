@@ -4,7 +4,7 @@
 // hours overdue, not after a fixed number of hours (a fixed 9 hours would mark every morning
 // before 08:00 as stale). Typed sources go stale after a fixed number of days.
 
-export type SourceKey = "meta" | "ghl" | "ans" | "clarity" | "ansTakings" | "bank" | "cards" | "gsc" | "semrush" | "videos";
+export type SourceKey = "meta" | "ghl" | "ans" | "clarity" | "ansTakings" | "bank" | "cards" | "gsc" | "semrush" | "videos" | "ops" | "plans" | "reviews";
 export type FreshState = "fresh" | "ageing" | "stale" | "failed" | "unknown";
 
 export interface Chip {
@@ -39,6 +39,9 @@ export const RULES: Record<SourceKey, Rule> = {
   cards: { label: "Cards", by: "Typed or imported into Credit Cards", typed: true, maxH: 31 * 24 },
   gsc: { label: "Search Console", by: "GitHub Action, daily 03:17 UTC", maxH: 72 },
   semrush: { label: "Semrush", by: "Read once on 19 September 2026; never refreshes", never: true },
+  ops: { label: "ANS diary", by: "Clinic refresh, daily at about 07:40", slots: [7 + 40 / 60], graceH: 2, maxH: 26 },
+  plans: { label: "Plan app", by: "Clinic refresh, daily at about 07:40", slots: [7 + 40 / 60], graceH: 2, maxH: 26 },
+  reviews: { label: "Google reviews", by: "Clinic refresh, daily at about 07:40", maxH: 50 },
   videos: { label: "Filming queue", by: "Pushed from ads/meta/videos.json", maxH: 14 * 24 },
 };
 

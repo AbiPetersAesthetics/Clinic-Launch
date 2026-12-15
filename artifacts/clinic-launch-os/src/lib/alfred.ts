@@ -24,7 +24,7 @@ export type BriefItem =
   | { kind: "stale"; id: string; area: string; title: string; detail: string; sources: Chip[]; href: string }
   | { kind: "bank"; id: string; title: string; detail: string; bank: BankLite | null; fundingOptions: FundingOption[]; sources: Chip[] };
 export interface Brief {
-  asOf: string; state: Tone; verdict: string; items: BriefItem[]; more: number; total: number; vitals: Kpi[]; questions?: Proposal[]; handled?: { reminders: number; lookups: number };
+  asOf: string; state: Tone; verdict: string; items: BriefItem[]; more: number; total: number; vitals: Kpi[]; questions?: Proposal[]; operating?: any; handled?: { reminders: number; lookups: number };
   runs: { line: string; count: number; since: string }; waiting?: { approved: number; answered: number; asked: number }; areas: { key: string; title: string; state: Tone; verdict: string; href: string; sources?: Chip[]; extra?: any }[];
   dates: { date: string; label: string; area: string; what: string; href: string; reminderId?: number }[];
 }

@@ -11,6 +11,7 @@ import { missedRuns } from "../lib/heartbeat";
 import { datesAhead } from "./pages";
 import { moneyConsistency } from "../lib/consistency";
 import { raiseRenewalCards } from "../lib/renewals";
+import { operating, markChase, TARGETS } from "../lib/operating";
 import type { Summary, Alert, Kpi } from "../boards/summaries";
 import type { ProposalRow, ActivityRow } from "../lib/agent-tables";
 
@@ -84,8 +85,15 @@ export async function composeBrief(projectId: number) {
   const state = anyAct ? "act" : items.length ? "watch" : "good";
   const toOpen = Math.ceil((Date.parse("2026-12-08T00:00:00Z") - now.getTime()) / 86400000);
   const ax = ads.extra as any;
+  const op = await operating(projectId, typeof ax?.viz?.cpb === "number" ? ax.viz.cpb : null).catch((err) => { console.error("[operating]", err); return null; });
   const parts: string[] = [];
-  if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);
+  // The clinic is open: lead with the clinic, not the launch (owner, 15 Dec 2026).
+  if (op?.measured && !op.stale && op.week?.taken != null) {
+    const d = op.week.clinicDaysSoFar ?? 0;
+    parts.push(`Winchester has taken £${Math.round(op.week.taken).toLocaleString("en-GB")} this week${d >= 1 ? `, £${Math.round(op.week.taken / d).toLocaleString("en-GB")} a clinic day against £${TARGETS.takingsPerDay}` : ""}`);
+    if (op.chaseTotal) parts.push(`${op.chaseTotal} ${op.chaseTotal === 1 ? "person" : "people"} to chase${op.chaseValue ? `, worth £${Math.round(op.chaseValue).toLocaleString("en-GB")} in plans` : ""}`);
+  } else if (op?.chaseTotal) parts.push(`${op.chaseTotal} ${op.chaseTotal === 1 ? "person" : "people"} to chase${op.chaseValue ? `, worth £${Math.round(op.chaseValue).toLocaleString("en-GB")} in plans` : ""}`);
+  else if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);
   if (toOpen > 0) parts.push(`Winchester opens in ${toOpen} ${toOpen === 1 ? "day" : "days"}`);
   const lead = state === "good" ? "On track." : state === "watch" ? "Watch." : "Act.";
   // Owner, 15 Dec 2026: only real decisions are asked, one at a time. The count is questions only;
@@ -106,6 +114,7 @@ export async function composeBrief(projectId: number) {
     state, verdict,
     items: items.slice(0, 5), more: Math.max(0, items.length - 5), total: open.length,
     questions: open,
+    operating: op,
     handled: { reminders: side.reminders.length, lookups: side.lookups.length },
     vitals,
     runs: { line: runsLine(runs, missedOthers), count: runs.length, since: new Date(now.getTime() - 24 * 3600000).toISOString() },
@@ -123,6 +132,11 @@ router.get("/projects/:projectId/brief", async (req, res) => {
     console.error("[brief]", err);
     res.status(500).json({ error: "Could not build today's brief" });
   }
+});
+
+router.post("/projects/:projectId/chase", async (req, res) => {
+  try { res.json(await markChase(parseInt(req.params.projectId), req.body ?? {})); }
+  catch (err) { res.status(400).json({ error: err instanceof Error ? err.message : "Could not save that" }); }
 });
 
 // What the command palette can find: leads (first name and initial only), ads, plan lines and card entries.

@@ -48,7 +48,7 @@ export async function summaryFor(projectId: number, key: SummaryKey): Promise<Su
   if (key === "patients") {
     const p = await latestAds(projectId);
     const open = (p?.leads ?? []).filter((l: any) => (l.status === "open" && l.formIso) || (l.attended === true && l.treated !== true)).length;
-    return patientsSummary(p, await latestBoard(projectId, "clinic"), open);
+    return patientsSummary(p, await latestBoard(projectId, "clinic"), open, new Date(), await latestBoard(projectId, "ops"), await latestBoard(projectId, "plans"));
   }
   if (key === "clinic") {
     // Compliance renewals: what has lapsed or renews within 30 days. These warnings stand whatever

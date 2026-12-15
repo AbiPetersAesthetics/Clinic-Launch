@@ -290,7 +290,7 @@ export function growthSummary(ads: Summary): Summary {
 }
 
 // ── Patients ──
-export function patientsSummary(p: any | null, c: any | null, followUps: number, now = new Date()): Summary {
+export function patientsSummary(p: any | null, c: any | null, followUps: number, now = new Date(), ops: any | null = null, plans: any | null = null): Summary {
   const keeper = "Kept current by the pathway check (ad leads) and the clinic refresh (patients, from opening)";
   const asOf = p?.updatedIso ?? null;
   const ghl = freshness("ghl", asOf, { now }), ans = freshness("ans", asOf, { now }), takings = freshness("ansTakings", c?.updatedIso ?? null, { now });
@@ -308,11 +308,20 @@ export function patientsSummary(p: any | null, c: any | null, followUps: number,
     closed.length >= 5 ? { label: "Consultation to treatment", value: `${treated} of ${closed.length}`, compare: "ad leads past their 30 days", source: ans } : { label: "Consultation to treatment", value: null, notMeasured: { reason: "needs five consultations past their 30 days; only this campaign's own leads are used", from: `about ${firstClose}` }, source: ans },
     c?.attendance ? { label: "No-show rate", value: pct(c.attendance.noShows / Math.max(1, c.attendance.attended + c.attendance.noShows)), compare: "last 4 weeks", source: takings } : { label: "No-show rate", value: null, notMeasured: { reason: "read from ANS from the first Winchester consultations", from: dayMonth(opening) }, source: takings },
   ];
+  // Open and measured (owner, 15 Dec 2026): the clinic's own patients, read from ANS, replace the
+  // launch-era placeholders once the operating feed has run.
+  const oc = ops?.consultations, oa = ops?.attendance?.winchester, opx = ops?.patients?.winchester, pw = plans?.clinics?.winchester;
+  const opsChip = freshness("ops", ops?.updatedIso ?? null, { now });
+  if (opx) kpis[1] = { label: "New patients this month, Winchester", value: String(opx.new), compare: `${opx.returning} returning${ops.patients.bedhampton ? `; Bedhampton ${ops.patients.bedhampton.new} new` : ""}`, source: opsChip };
+  if (oc && oc.held >= 5) kpis[2] = { label: "Consultations that led to treatment", value: pct((oc.held - oc.nothingYet) / oc.held), compare: `${oc.held} held at ${oc.clinic} since ${dayMonth(oc.from)}; ${oc.nothingYet} nothing yet`, source: opsChip, tone: (oc.held - oc.nothingYet) / oc.held >= 0.6 ? "good" : "watch" };
+  if (oa) { const tot = oa.attended + oa.cancelled + oa.noShows; const lostN = Math.max(0, oa.cancelled - (oa.rebooked ?? 0)) + oa.noShows; if (tot >= 10) kpis[3] = { label: "Bookings lost, Winchester", value: pct(lostN / tot), compare: `${oa.cancelled} cancelled (${oa.rebooked ?? 0} rebooked), ${oa.noShows} did not show`, source: opsChip, tone: lostN / tot <= 0.1 ? "good" : "watch" }; }
+  if (pw) kpis.push({ label: "Plans with no answer, Winchester", value: String(pw.open), compare: `worth ${gbp0(pw.openValue)}; ${pw.wentAhead} of ${pw.issued} went ahead`, source: freshness("plans", plans?.updatedIso ?? null, { now }), tone: pw.open ? "watch" : "good" });
   const alerts: Alert[] = [];
   if (followUps) alerts.push({ id: "patients-follow-up", area: "patients", level: "watch", title: `${cap(num(followUps))} ${followUps === 1 ? "person has" : "people have"} not booked yet`, detail: "Listed on Pathway with how long each has waited. When a follow-up is worth sending, the pathway check proposes one WhatsApp from the clinic number for your yes; nothing is sent without it.", sources: [ghl], href: "/patients/pathway" });
   const stale = ghl.state === "stale";
   const verdict = stale ? `Lead figures are stale (as at ${p?.updated}); a pathway check did not run.`
     : !p ? "No lead data yet: the next pathway check pushes it."
+    : oc && oc.held >= 5 ? `${oc.held - oc.nothingYet} of ${oc.held} Winchester consultations since ${dayMonth(oc.from)} led to treatment or a booking.${pw?.open ? ` ${pw.open} treatment plans, worth ${gbp0(pw.openValue)}, have no answer yet.` : ""}`
     : `${booked} consultations are booked from the ads, the first on ${firstAppt}. New patients, conversion, returns and no-shows are measured from opening on ${dayMonth(opening)}.`;
   const funnel = [
     { label: "Leads", value: leads.length },
