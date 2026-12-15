@@ -216,7 +216,47 @@ export function Revenue({ op }: { op: any }) {
         ))}
       </div>
       <p className="text-[0.82rem] text-ink-2">Dark is taken, grey is booked, the red line is the plan. As invoiced in ANS, with VAT.</p>
+      <Track rows={op.track ?? []} clinic={clinic} />
       <Sources chips={[r.source]} />
     </Section>
+  );
+}
+
+const STATUS: Record<string, string> = { above: "text-good", "on track": "text-good", below: "text-act" };
+
+// Forecast against what happened: every month, the plan as agreed beside what was taken and booked.
+// Past months stay on the list, so the record of how each month did against its prediction is kept.
+function Track({ rows, clinic }: { rows: any[]; clinic: string }) {
+  const [all, setAll] = useState(false);
+  const withData = rows.filter((r) => r[clinic]?.plan != null || r[clinic]?.taken != null);
+  if (!withData.length) return null;
+  const nowAt = withData.findIndex((r) => r.when === "now");
+  const shown = all ? withData : withData.slice(Math.max(0, nowAt - 2), nowAt < 0 ? 5 : nowAt + 4);
+  const max = Math.max(1, ...withData.map((r) => Math.max((r[clinic].taken ?? 0) + (r[clinic].booked ?? 0), r[clinic].plan ?? 0)));
+  return (
+    <div className="grid gap-2 pt-2 border-t border-border">
+      <span className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-2">Forecast against what happened</span>
+      <ul className="grid gap-1.5" role="list">
+        {shown.map((r) => {
+          const s = r[clinic], have = (s.taken ?? 0) + (s.booked ?? 0);
+          return (
+            <li key={r.month} className={`grid grid-cols-[3.6rem_1fr_auto] items-center gap-2.5 text-[0.84rem] ${r.when === "now" ? "font-semibold" : ""}`}>
+              <span className="text-ink-2">{r.label}</span>
+              <span className="relative h-3 rounded-full bg-wash overflow-hidden" role="img" aria-label={`${r.label}: ${s.taken != null ? gbp0(have) : "not read"}${s.plan != null ? `, plan ${gbp0(s.plan)}` : ""}`}>
+                <span className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${(100 * (s.taken ?? 0)) / max}%` }} />
+                <span className="absolute inset-y-0 bg-slate" style={{ left: `${(100 * (s.taken ?? 0)) / max}%`, width: `${(100 * (s.booked ?? 0)) / max}%` }} />
+                {s.plan != null && s.plan > 0 && <span className="absolute inset-y-0 w-0.5 bg-act" style={{ left: `calc(${(100 * s.plan) / max}% - 2px)` }} />}
+              </span>
+              <span className="tabular text-right text-ink whitespace-nowrap">
+                {s.taken != null ? gbp0(have) : s.plan != null ? `plan ${gbp0(s.plan)}` : ""}
+                {s.status ? <span className={`ml-1.5 ${STATUS[s.status]}`}>{s.status}</span> : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {withData.length > shown.length || all ? <button type="button" onClick={() => setAll(!all)} className="justify-self-start underline text-[0.85rem] text-ink-2 min-h-[36px]">{all ? "Show fewer months" : `Show all ${withData.length} months`}</button> : null}
+      <span className="text-[0.78rem] text-ink-2 max-w-[62ch]">The plan is the forecast as agreed on 16 November and does not move, so each month is judged against what was predicted for it. Above or below means more than 10% away; this month is judged against where the plan says it should be by today.</span>
+    </div>
   );
 }

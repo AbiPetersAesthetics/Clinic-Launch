@@ -185,9 +185,45 @@ function insights(ops: any, plans: any, reviews: any, months: any[], ahead: any[
   return out.sort((x, y) => y.w - x.w).map(({ w, ...i }) => i);
 }
 
+// Forecast against what happened (owner, 15 Dec 2026: actuals "feed into the financial forecast which
+// keeps the historical tail so we can see how we performed against prediction"). The prediction is the
+// plan as agreed (the plan-baseline snapshot), which never moves, so every past month keeps the figure
+// it was judged against. Actuals are the latest invoice read for each month, gathered across every
+// revenue snapshot so a month stays on record after it drops out of the daily read.
+async function track(projectId: number, today: string) {
+  const [snaps, base] = await Promise.all([
+    db.execute(sql`SELECT data FROM board_snapshots WHERE project_id = ${projectId} AND key = 'revenue' ORDER BY created_at DESC LIMIT 90`).then(rows).catch(() => [] as any[]),
+    latestBoard(projectId, "plan-baseline"),
+  ]);
+  const actual = new Map<string, any>();
+  for (const sn of snaps) for (const mo of [...(sn.data?.months ?? []), ...(sn.data?.history ?? [])]) if (mo?.month && !actual.has(mo.month)) actual.set(mo.month, mo);
+  const plan = new Map<string, any>(((base?.rows ?? []) as any[]).map((r) => [r.month, r]));
+  const cur = today.slice(0, 7);
+  const keys = [...new Set([...actual.keys(), ...plan.keys()])].sort().filter((k) => k >= "2026-06" && k <= `${Number(cur.slice(0, 4)) + 1}-${cur.slice(5)}`);
+  const label = (k: string) => new Date(k + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" });
+  return keys.map((k) => {
+    const a = actual.get(k), p = plan.get(k);
+    const side = (ck: "winchester" | "bedhampton", pk: "wincGross" | "bedhGross") => {
+      const taken = n(a?.[ck]?.taken), booked = k >= cur ? n(a?.[ck]?.booked) : 0, pl = p ? Math.round(p[pk] ?? 0) : null;
+      return { taken, booked, plan: pl };
+    };
+    const w = side("winchester", "wincGross"), b = side("bedhampton", "bedhGross");
+    const add = (x: number | null, y: number | null) => (x == null && y == null ? null : (x ?? 0) + (y ?? 0));
+    const total = { taken: add(w.taken, b.taken), booked: add(w.booked, b.booked), plan: w.plan == null && b.plan == null ? null : (w.plan ?? 0) + (b.plan ?? 0) };
+    const judge = (s: { taken: number | null; booked: number | null; plan: number | null }) => {
+      if (s.plan == null || s.plan <= 0 || s.taken == null) return null;
+      const have = s.taken + (s.booked ?? 0);
+      if (k < cur) return have >= s.plan * 1.1 ? "above" : have >= s.plan * 0.9 ? "on track" : "below";
+      if (k === cur) { const dim = new Date(Date.UTC(Number(k.slice(0, 4)), Number(k.slice(5)), 0)).getUTCDate(); const due = s.plan * (Number(today.slice(8)) / dim); return have >= s.plan ? "above" : have >= due * 0.9 ? "on track" : "below"; }
+      return null;
+    };
+    return { month: k, label: label(k), when: k < cur ? "past" : k === cur ? "now" : "ahead", winchester: { ...w, status: judge(w) }, bedhampton: { ...b, status: judge(b) }, total: { ...total, status: judge(total) } };
+  });
+}
+
 export async function operating(projectId: number, cpb: number | null = null) {
   const now = new Date(), today = londonToday(now);
-  const [ops0, plans, reviews, revenue, m, J] = await Promise.all([latestBoard(projectId, "ops"), latestBoard(projectId, "plans"), latestBoard(projectId, "reviews"), latestBoard(projectId, "revenue"), marks(projectId), buildCashModel(projectId, { months: 24 }).catch(() => null)]);
+  const [ops0, plans, reviews, revenue, m, J, tr] = await Promise.all([latestBoard(projectId, "ops"), latestBoard(projectId, "plans"), latestBoard(projectId, "reviews"), latestBoard(projectId, "revenue"), marks(projectId), buildCashModel(projectId, { months: 24 }).catch(() => null), track(projectId, today).catch(() => [])]);
   // Money for each week comes from the invoice read (revenue), the rest of the week from the diary (ops).
   const ops = ops0 ? { ...ops0, weeks: (ops0.weeks ?? []).map((w: any) => { const r = (revenue?.weeks ?? []).find((x: any) => x.from === w.from); const side = (k: string) => (r?.[k] && n(r[k].taken) != null ? { ...w[k], taken: r[k].taken, booked: r[k].booked ?? 0 } : w[k]); return { ...w, winchester: side("winchester"), bedhampton: side("bedhampton") }; }) } : null;
   const planOf = (month: string) => ((J as any)?.rows ?? []).find((r: any) => r.month === month) ?? null;
@@ -231,6 +267,7 @@ export async function operating(projectId: number, cpb: number | null = null) {
     consultations: ops?.consultations ?? null, attendance: ops?.attendance ?? null, patients: ops?.patients ?? null,
     days, ahead,
     revenue: months.length ? { months, source: revenueChip, notes: revenue?.notes ?? "" } : null,
+    track: tr,
     insights: insights(ops, plans, reviews, months, ahead, chase),
     notes: [ops?.notes, plans?.notes, reviews?.notes, revenue?.notes].filter(Boolean),
   };
