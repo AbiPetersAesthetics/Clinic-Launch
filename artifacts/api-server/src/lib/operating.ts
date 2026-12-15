@@ -78,7 +78,8 @@ export function scorecard(ops: any | null, reviews: any | null, cpb: number | nu
 
   // 1. Takings per clinic day: this week once a day has been worked, otherwise last week.
   const soFar = n(tw?.clinicDaysSoFar) ?? 0;
-  const useThis = soFar >= 1 && n(tw?.taken) != null;
+  // One day in, and that day still in progress, is not a rate: this week counts from its second clinic day.
+  const useThis = soFar >= 2 && n(tw?.taken) != null;
   const wk = useThis ? tw : lw, days = useThis ? soFar : n(lw?.clinicDays) ?? 0;
   const perDay = wk && days > 0 && n(wk.taken) != null ? wk.taken / days : null;
   const lastPerDay = lw && n(lw.taken) != null && n(lw.clinicDays) ? lw.taken / lw.clinicDays : null;
