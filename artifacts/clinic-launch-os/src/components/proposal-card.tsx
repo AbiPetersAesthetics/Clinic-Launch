@@ -16,18 +16,17 @@ const btn = "min-h-[44px] px-5 rounded-full text-[0.88rem] font-semibold";
 
 // When the 08:15 run will next do approved outside actions.
 export function nextRun() {
-  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date()).replace(":", "."));
-  // No timed run exists yet (the app would not allow one), so this says only what is true.
-  void h;
-  return "by ALFRED the next time it is working";
+  // The "Do approved actions" run starts at 08:15 every day on the office computer.
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date()).split(":").map(Number);
+  return h * 60 + m < 8 * 60 + 15 ? "at 08:15 today" : "at 08:15 tomorrow";
 }
 
 export function afterText(status: string, result?: string | null) {
   switch (status) {
     case "done": return `Done. ${result ?? ""}`.trim();
     case "approved": return result ?? `Approved. It will be done ${nextRun()}, checked first and read back.`;
-    case "answered": case "chosen": return "Got it. ALFRED will apply this at the next run.";
-    case "asked": return "Your question is with ALFRED. Answered at the next run, usually within a few hours.";
+    case "answered": case "chosen": return result ?? `Got it. Applied ${nextRun()}.`;
+    case "asked": return `Your question is with ALFRED. Answered ${nextRun()}.`;
     case "rejected": return "Rejected. ALFRED will not suggest this again unless something changes.";
     case "awaiting": return "Approved, waiting for the money to arrive.";
     default: return "Recorded.";
@@ -89,7 +88,7 @@ export function ProposalCard({ p, compact = false }: { p: Proposal; compact?: bo
   return (
     <article className="rounded-xl border-[1.5px] border-line-strong bg-card p-4 sm:p-5 grid gap-3 min-w-0" aria-label={p.title}>
       <span className="text-[0.75rem] font-extrabold uppercase tracking-[0.12em] text-ink">{AREA[p.area] ?? p.area}{kind === "answer" ? " · a question for you" : kind === "decide" ? " · to decide together" : ""}</span>
-      <h3 className="font-sans font-bold text-[1.1rem] sm:text-[1.15rem] leading-snug text-ink">{p.title}</h3>
+      <h3 className="font-sans font-bold text-[1.1rem] sm:text-[1.15rem] leading-snug text-ink">{p.ask ?? p.title}</h3>
       {p.decide_with && <p className="text-[0.92rem] font-semibold text-slate">Decision for {p.decide_with}, together</p>}
       <p className="text-[0.98rem] text-ink-2 leading-relaxed">{open ? p.why : firstSentences(p.why, 1)}</p>
       {kind === "approve" && <p className="text-[0.88rem] text-ink">{outside ? `If you approve, it will be done ${nextRun()}.` : "If you approve, it is done straight away, with Undo."}</p>}
@@ -134,8 +133,8 @@ export function ProposalCard({ p, compact = false }: { p: Proposal; compact?: bo
 
       {kind === "approve" && mode === "idle" && (
         <div className={row}>
-          <button type="button" disabled={busy} onClick={() => send("approve")} className={`${btn} flex-[2] sm:flex-none sm:px-8 bg-ink text-white hover:bg-slate disabled:opacity-50`}>{p.decide_with ? "Agreed together" : "Approve"}</button>
-          <button type="button" disabled={busy} onClick={() => setMode("reject")} className={`${btn} flex-1 sm:flex-none border border-ink text-ink`}>Reject</button>
+          <button type="button" disabled={busy} onClick={() => send("approve")} className={`${btn} flex-[2] sm:flex-none sm:px-8 bg-ink text-white hover:bg-slate disabled:opacity-50`}>{p.decide_with ? "Agreed together" : p.yes_label ?? "Approve"}</button>
+          <button type="button" disabled={busy} onClick={() => setMode("reject")} className={`${btn} flex-1 sm:flex-none border border-ink text-ink`}>{p.no_label ?? "Reject"}</button>
         </div>
       )}
       {kind === "approve" && mode === "reject" && (

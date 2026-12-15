@@ -6,7 +6,7 @@ import { Router } from "express";
 import { summaryFor, latestAds } from "../lib/board-data";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
-import { openProposals, recentActivity } from "./proposals";
+import { openProposals, recentActivity, sideProposals } from "./proposals";
 import { missedRuns } from "../lib/heartbeat";
 import { datesAhead } from "./pages";
 import { moneyConsistency } from "../lib/consistency";
@@ -64,15 +64,17 @@ export async function composeBrief(projectId: number) {
   const summaries = [money, clinic, patients, ads];
   const fresh = (s: Summary) => s.state !== "stale";
   // Compliance renewal warnings stand even when the ANS figures behind the Clinic summary are stale.
-  const alerts = summaries.flatMap((s) => (fresh(s) ? s.alerts : s.alerts.filter((a) => a.id.startsWith("renewal-"))));
+  // Red is kept for something that goes wrong without the owner (15 Dec 2026). An alert resting only on
+  // stale figures cannot say that, so it shows as a watch.
+  const alerts = summaries.flatMap((s) => (fresh(s) ? s.alerts : s.alerts.filter((a) => a.id.startsWith("renewal-"))))
+    .map((a) => (a.level === "act" && a.sources.length > 0 && a.sources.every((c) => c.state === "stale") ? { ...a, level: "watch" as const } : a));
 
   const items: BriefItem[] = [];
   for (const a of alerts.filter((a) => a.level === "act")) items.push({ kind: "alert", id: a.id, alert: a });
   // The brief logs its own run only after it is built, so it never reports itself as missed (20 Nov 2026).
   const missedOthers = (missed as { agent: string; due: string }[]).filter((m) => m.agent !== "Brief");
-  for (const m of missedOthers) items.push({ kind: "alert", id: `missed-${m.agent}`, alert: { id: `missed-${m.agent}`, area: "growth", level: "act", title: `${m.agent} did not run`, detail: `It was due ${m.due} and has not logged a run since. See Activity.`, sources: [], href: "/activity" } });
+  for (const m of missedOthers) items.push({ kind: "alert", id: `missed-${m.agent}`, alert: { id: `missed-${m.agent}`, area: "growth", level: "watch", title: `${m.agent} did not run`, detail: `It was due ${m.due} and has not logged a run since. See Activity.`, sources: [], href: "/activity" } });
   if (broken.length) items.push({ kind: "alert", id: "money-consistency", alert: { id: "money-consistency", area: "money", level: "act", title: "Two money screens disagree", detail: broken.map((c) => `${c.name}: ${c.detail}`).join(" "), sources: [], href: "/money" } });
-  for (const p of open) items.push({ kind: "proposal", id: `p${p.id}`, proposal: p });
   const mx = money.extra as any;
   if (mx?.bankStale) items.push({ kind: "bank", id: "bank", title: mx.bank ? "The bank balance is out of date" : "Type the bank balance", detail: money.verdict, bank: mx.bank, fundingOptions: mx.fundingOptions, sources: [money.sources[0]] });
   for (const s of summaries) if (!fresh(s) && s.key !== "money") items.push({ kind: "stale", id: `stale-${s.key}`, area: s.key, title: `${s.title} figures are stale`, detail: s.verdict, sources: s.sources.filter((c) => c.state === "stale"), href: HREF[s.key] });
@@ -86,7 +88,14 @@ export async function composeBrief(projectId: number) {
   if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);
   if (toOpen > 0) parts.push(`Winchester opens in ${toOpen} ${toOpen === 1 ? "day" : "days"}`);
   const lead = state === "good" ? "On track." : state === "watch" ? "Watch." : "Act.";
-  const needs = items.length ? `${items.length <= 10 ? words[items.length] : `${items.length} things`} ${items.length === 1 ? "needs" : "need"} you.` : "Nothing needs you.";
+  // Owner, 15 Dec 2026: only real decisions are asked, one at a time. The count is questions only;
+  // warnings show under Worth a look, reminders under This week, and neither claims to need him.
+  const needs = open.length ? `${open.length <= 10 ? words[open.length].replace(/ things?$/, "") : open.length} ${open.length === 1 ? "question" : "questions"} for you.` : "Nothing needs you.";
+  const side = await sideProposals(projectId).catch(() => ({ reminders: [], lookups: [] }));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const dayLabel = (d: string) => d <= today ? "Today" : new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const reminderDates = side.reminders.map((r) => { const d = r.due_on ?? today; return { date: d < today ? today : d, label: dayLabel(d), area: r.area, what: r.title, href: "/inbox", reminderId: r.id }; });
+  const allDates = [...(dates as any[]), ...reminderDates].sort((a, b) => a.date.localeCompare(b.date));
   const verdict = `${lead} ${parts.length ? parts.join("; ") + ". " : ""}${needs}`;
 
   const pick = (s: Summary, label: string): Kpi | undefined => s.kpis.find((k) => k.label === label);
@@ -95,11 +104,13 @@ export async function composeBrief(projectId: number) {
   return {
     asOf: now.toISOString(),
     state, verdict,
-    items: items.slice(0, 5), more: Math.max(0, items.length - 5), total: items.length,
+    items: items.slice(0, 5), more: Math.max(0, items.length - 5), total: open.length,
+    questions: open,
+    handled: { reminders: side.reminders.length, lookups: side.lookups.length },
     vitals,
     runs: { line: runsLine(runs, missedOthers), count: runs.length, since: new Date(now.getTime() - 24 * 3600000).toISOString() },
     areas: [money, ads, patients, clinic].map((s) => ({ key: s.key, title: s.title, state: s.state, verdict: s.verdict, href: s.key === "growth" ? "/growth" : `/${s.key}`, sources: s.sources, extra: s.extra })),
-    dates,
+    dates: allDates,
     waiting: await waitingCounts(projectId),
   };
 }

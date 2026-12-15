@@ -55,7 +55,7 @@ export default function InboxPage() {
       <header className="space-y-3">
         <span className="eyebrow">Inbox</span>
         <h1 className="font-sans font-semibold text-[1.75rem] sm:text-[2.1rem] leading-tight text-ink">Inbox</h1>
-        <p className="text-ink-2 text-[1rem] max-w-[60ch]">Changes to ALFRED's own records are done the moment you approve, with Undo. Anything outside ALFRED, such as ads, posts, messages, ANS or the website, is done by ALFRED the next time it is working, checked first and read back.</p>
+        <p className="text-ink-2 text-[1rem] max-w-[60ch]">Questions are asked one at a time on Today. This is the full list and the history. A yes to something outside ALFRED is done at 08:15 the next morning, checked first and read back.</p>
         <div role="tablist" className="flex flex-wrap gap-2">{tabBtn("open", "Open", data?.open.length)}{tabBtn("decided", "Decided")}{tabBtn("snoozed", "Snoozed", data?.snoozed.length)}</div>
       </header>
       {msg && <p role="status" aria-live="polite" className="text-[0.9rem] text-good">{msg}</p>}
@@ -67,7 +67,7 @@ export default function InboxPage() {
             <section key={area} className="space-y-3">
               <div className="flex items-center justify-between gap-2"><h2 className="eyebrow">{AREA[area] ?? area} ({ps.length})</h2>
                 {ps.length > 1 && <button type="button" onClick={() => approveAll(ps)} className="min-h-[40px] px-4 rounded-full border border-ink text-[0.75rem] font-semibold uppercase tracking-[0.14em]">Approve all</button>}</div>
-              {ps.map((p) => <div key={p.id} data-proposal className={flat[focus]?.id === p.id ? "ring-2 ring-sage-deep ring-offset-2 rounded-xl" : ""}><ProposalCard p={p} /></div>)}
+              {ps.map((p) => <div key={p.id} data-proposal className={flat[focus]?.id === p.id ? "ring-2 ring-sage-deep ring-offset-2 rounded-xl" : ""}><ProposalCard p={p} compact /></div>)}
             </section>
           ))}
           {data.queued.length > 0 && (
@@ -75,6 +75,22 @@ export default function InboxPage() {
               <h2 className="eyebrow">Waiting on ALFRED ({data.queued.length})</h2>
               <ul className="divide-y divide-border rounded-xl border border-card-border">
                 {data.queued.map((p) => <li key={p.id} className="flex flex-wrap items-center gap-2 px-4 py-2 min-h-[52px]"><span className="flex-1 min-w-0 text-[0.95rem]"><span className="block text-ink">{p.title}</span><span className="block text-[0.85rem] text-ink-2">{p.status === "asked" ? "ALFRED is working this out." : afterText(p.status, p.result)}</span></span>{p.status === "approved" && <button type="button" onClick={() => unqueue(p)} className="min-h-[40px] px-4 rounded-full border border-ink text-[0.8rem] font-semibold">Take back</button>}</li>)}
+              </ul>
+            </section>
+          )}
+          {(data.reminders?.length ?? 0) > 0 && (
+            <section className="space-y-2">
+              <h2 className="eyebrow">Reminders, shown under This week ({data.reminders!.length})</h2>
+              <ul className="divide-y divide-border rounded-xl border border-card-border">
+                {data.reminders!.map((p) => <li key={p.id} className="px-4 py-2.5 text-[0.95rem] text-ink">{p.title}</li>)}
+              </ul>
+            </section>
+          )}
+          {(data.lookups?.length ?? 0) > 0 && (
+            <section className="space-y-2">
+              <h2 className="eyebrow">ALFRED is finding out ({data.lookups!.length})</h2>
+              <ul className="divide-y divide-border rounded-xl border border-card-border">
+                {data.lookups!.map((p) => <li key={p.id} className="px-4 py-2.5 text-[0.95rem]"><span className="block text-ink">{p.title}</span><span className="block text-[0.85rem] text-ink-2">Looked up from the documents and emails. Asked only if it cannot be found.</span></li>)}
               </ul>
             </section>
           )}

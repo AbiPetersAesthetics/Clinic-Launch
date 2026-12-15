@@ -30,6 +30,15 @@ Three promises on every screen:
    publishing, messages to patients and deletions still need the yes; reading, measuring and tidying
    never do.
 
+   **Asked one at a time, and only when it is a decision (owner, 15 Dec 2026).** The card list
+   failed: 39 raised in four weeks, 2 decided. Everything an agent raises is sorted first. A fact
+   ALFRED can find out is looked up, never asked. A reminder is one line under This week. Only a
+   real decision is asked, as one question on Today with one line of why and two or three buttons,
+   three in a sitting; the Inbox is the full list and the history. The morning email carries the
+   same questions, each linking to its question. Today is red only for something that goes wrong
+   without the owner; stale figures and a missed run are a watch. `scripts/push-proposal.mjs`
+   enforces the sorting.
+
    **One source of truth.** Every money figure on every screen is computed at request time from the
    same records through one function (the cash model plus the summaries); no screen, card, email or
    file keeps its own copy. A consistency check asserts the screens agree, after every money change

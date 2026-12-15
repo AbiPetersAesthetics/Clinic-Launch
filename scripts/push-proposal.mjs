@@ -14,6 +14,18 @@
 // sources [{source: "meta"|"ghl"|"ans"|"clarity"|"ansTakings"|"bank"|"cards"|"gsc", asOf: ISO}],
 // evidence (any JSON), evidenceChanged (true to re-propose something rejected in the last 30 days),
 // decideWith ("Abi and David" for anything touching Abi's working pattern or clinical time).
+//
+// SORT IT FIRST (owner, 15 Dec 2026). Every proposal names its tier, and only "decide" is ever asked:
+//   "lookup"  a fact ALFRED can find out (a renewal date, a balance, a term): find it, do not ask.
+//             Push it as lookup only if this run could not find it; --lookups lists them for the
+//             next run, --found <id> "<what was found and where>" closes one.
+//   "remind"  nothing to decide (rent due, a card near its limit, "hold the budget"): one line under
+//             This week. Give dueOn (YYYY-MM-DD). No buttons, never counted as needing the owner.
+//   "decide"  a real decision: spending, a message to a patient, publishing, pausing or launching.
+//             Needs ask: ONE question under 120 characters ending in "?", and yesLabel and noLabel
+//             (two or three words each, for example "Pause it" and "Keep it running"). The first
+//             sentence of why is all the owner sees, so make it the single fact that decides it.
+// A recommendation to change nothing is not a proposal at all: say it in the run's log line.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -39,7 +51,7 @@ const POM = /\b(botox|botulinum|azzalure|bocouture|dysport|xeomin|letybo|relfyde
 const PCT_OFF = /\b\d+\s?%\s?(off|discount|saving)\b|save\s+\d+\s?%/i;
 const GUARANTEE = /\b(guarantee[ds]?|perfect|flawless|erase[sd]?|pain[- ]free|turn back time)\b/i;
 function breaches(p) {
-  const text = [p.title, p.why, p.risk, p.onApproval, p.guard, typeof p.evidence === "string" ? p.evidence : JSON.stringify(p.evidence ?? "")].join(" ");
+  const text = [p.title, p.ask, p.yesLabel, p.noLabel, p.why, p.risk, p.onApproval, p.guard, typeof p.evidence === "string" ? p.evidence : JSON.stringify(p.evidence ?? "")].join(" ");
   const out = [];
   if (/[\u2013\u2014]/.test(text)) out.push("an em or en dash");
   if (POM.test(text)) out.push("a prescription-only medicine name");
@@ -55,6 +67,7 @@ const client = new Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 await client.query(DDL);
 await client.query("ALTER TABLE proposals ADD COLUMN IF NOT EXISTS decide_with TEXT, ADD COLUMN IF NOT EXISTS card_type TEXT NOT NULL DEFAULT 'approve', ADD COLUMN IF NOT EXISTS fields JSONB, ADD COLUMN IF NOT EXISTS options JSONB, ADD COLUMN IF NOT EXISTS reply JSONB, ADD COLUMN IF NOT EXISTS apply JSONB, ADD COLUMN IF NOT EXISTS action_class TEXT NOT NULL DEFAULT 'outside', ADD COLUMN IF NOT EXISTS applied JSONB");
+await client.query("ALTER TABLE proposals ADD COLUMN IF NOT EXISTS tier TEXT NOT NULL DEFAULT 'decide', ADD COLUMN IF NOT EXISTS ask TEXT, ADD COLUMN IF NOT EXISTS yes_label TEXT, ADD COLUMN IF NOT EXISTS no_label TEXT, ADD COLUMN IF NOT EXISTS due_on DATE");
 const update = async (id, status, col, text, from) => {
   const r = await client.query(`UPDATE proposals SET status = $2, ${col} = $3, updated_at = NOW() WHERE id = $1 AND project_id = 1 AND status = ANY($4) RETURNING id, title, status`, [Number(id), status, text ?? null, from]);
   if (!r.rows.length) { console.error(`Proposal ${id} is not in a state that allows that (needs ${from.join(" or ")})`); process.exitCode = 1; }
@@ -66,8 +79,8 @@ try {
     const p = JSON.parse(readFileSync(args[2], "utf8"));
     const bad = breaches(p);
     if (bad.length) throw new Error(`Refused: the update contains ${bad.join(", ")}.`);
-    const r = await client.query(`UPDATE proposals SET title = coalesce($2, title), why = coalesce($3, why), card_type = coalesce($4, card_type), fields = coalesce($5, fields), options = coalesce($6, options), decide_with = coalesce($7, decide_with), on_approval = coalesce($8, on_approval), area = coalesce($9, area), apply = coalesce($10, apply), action_class = coalesce($11, action_class), status = coalesce($12, status), result = coalesce($13, result), reply = coalesce($14, reply), question = CASE WHEN $15::boolean THEN NULL ELSE question END, previous_status = CASE WHEN $12::text IS NULL THEN previous_status ELSE status END, decided_at = CASE WHEN $12::text IS NULL THEN decided_at ELSE NOW() END, updated_at = NOW() WHERE id = $1 AND project_id = 1 RETURNING id, title, card_type`,
-      [Number(args[1]), p.title ?? null, p.why ?? null, p.cardType ?? null, p.fields ? JSON.stringify(p.fields) : null, p.options ? JSON.stringify(p.options) : null, p.decideWith ?? null, p.onApproval ?? null, p.area ?? null, p.apply ? JSON.stringify(p.apply) : null, p.actionClass ?? null, p.status ?? null, p.result ?? null, p.reply ? JSON.stringify(p.reply) : null, p.clearQuestion === true]);
+    const r = await client.query(`UPDATE proposals SET title = coalesce($2, title), why = coalesce($3, why), card_type = coalesce($4, card_type), fields = coalesce($5, fields), options = coalesce($6, options), decide_with = coalesce($7, decide_with), on_approval = coalesce($8, on_approval), area = coalesce($9, area), apply = coalesce($10, apply), action_class = coalesce($11, action_class), status = coalesce($12, status), result = coalesce($13, result), reply = coalesce($14, reply), tier = coalesce($16, tier), ask = coalesce($17, ask), yes_label = coalesce($18, yes_label), no_label = coalesce($19, no_label), due_on = coalesce($20::date, due_on), question = CASE WHEN $15::boolean THEN NULL ELSE question END, previous_status = CASE WHEN $12::text IS NULL THEN previous_status ELSE status END, decided_at = CASE WHEN $12::text IS NULL THEN decided_at ELSE NOW() END, updated_at = NOW() WHERE id = $1 AND project_id = 1 RETURNING id, title, card_type`,
+      [Number(args[1]), p.title ?? null, p.why ?? null, p.cardType ?? null, p.fields ? JSON.stringify(p.fields) : null, p.options ? JSON.stringify(p.options) : null, p.decideWith ?? null, p.onApproval ?? null, p.area ?? null, p.apply ? JSON.stringify(p.apply) : null, p.actionClass ?? null, p.status ?? null, p.result ?? null, p.reply ? JSON.stringify(p.reply) : null, p.clearQuestion === true, p.tier ?? null, p.ask ?? null, p.yesLabel ?? null, p.noLabel ?? null, p.dueOn ?? null]);
     console.log(r.rows.length ? `ALFRED card ${r.rows[0].id} is now a ${r.rows[0].card_type} card: "${r.rows[0].title}"` : `No card ${args[1]}`);
   } else if (args[0] === "--replies") {
     // Answers and choices the owner has given, for the next live session to apply.
@@ -77,6 +90,18 @@ try {
   } else if (args[0] === "--applied") {
     const r = await client.query(`UPDATE proposals SET status = 'done', result = $2, updated_at = NOW() WHERE id = $1 AND status IN ('answered', 'chosen') RETURNING id, title`, [Number(args[1]), args[2] ?? null]);
     console.log(r.rows.length ? `ALFRED card ${r.rows[0].id} applied: ${args[2] ?? ""}` : `Card ${args[1]} has no answer waiting`);
+  } else if (args[0] === "--lookups") {
+    // Facts ALFRED is to find out itself, oldest first, for the run that can read the source.
+    const r = await client.query(`SELECT id, area, title, fields, created_at FROM proposals WHERE project_id = 1 AND status = 'proposed' AND tier = 'lookup' ORDER BY created_at`);
+    if (!r.rows.length) console.log("Nothing to look up.");
+    for (const p of r.rows) console.log(`${p.id}  [${p.area}] ${p.title}  (open since ${p.created_at.toISOString().slice(0, 10)})${p.fields ? `\n     ${p.fields.map((f) => `${f.key}: ${f.label}`).join("\n     ")}` : ""}`);
+  } else if (args[0] === "--found") {
+    if (/[\u2013\u2014]/.test(args[2] ?? "")) throw new Error("Refused: the note contains an em or en dash");
+    await update(args[1], "done", "result", args[2] ?? "Found and recorded.", ["proposed"]);
+  } else if (args[0] === "--ask") {
+    // A lookup that could not be found becomes one short question: --ask <id> "<the question?>"
+    const r = await client.query(`UPDATE proposals SET tier = 'decide', ask = $2, updated_at = NOW() WHERE id = $1 AND tier = 'lookup' AND status = 'proposed' RETURNING id`, [Number(args[1]), args[2]]);
+    console.log(r.rows.length ? `Card ${args[1]} is now a question on Today` : `No open lookup ${args[1]}`);
   } else if (args[0] === "--withdraw") await update(args[1], "withdrawn", "reason", args[2] ?? "Withdrawn by the agent", ["proposed", "asked", "snoozed", "approved"]);
   else if (args[0] === "--done") await update(args[1], "done", "result", args[2], ["approved"]);
   else if (args[0] === "--cancel") await update(args[1], "cancelled", "result", args[2], ["approved"]);
@@ -95,16 +120,24 @@ try {
   } else {
     const p = JSON.parse(readFileSync(args[0], "utf8"));
     if (!p.agent || !p.title) throw new Error("A proposal needs at least agent and title");
+    if (!["decide", "remind", "lookup"].includes(p.tier)) throw new Error('Refused: say which tier this is. "lookup" if ALFRED can find the fact out, "remind" if there is nothing to decide, "decide" only for a real decision. See the top of scripts/push-proposal.mjs.');
+    if (p.tier === "decide") {
+      if (!p.ask || !/\?$/.test(p.ask.trim()) || p.ask.length > 120) throw new Error("Refused: a decision needs ask, one question under 120 characters ending in a question mark.");
+      if ((p.cardType ?? "approve") === "approve" && (!p.yesLabel || !p.noLabel)) throw new Error('Refused: a yes or no decision needs yesLabel and noLabel, for example "Pause it" and "Keep it running".');
+      const openNow = await client.query(`SELECT count(*)::int n FROM proposals WHERE project_id = 1 AND status = 'proposed' AND tier = 'decide'`);
+      if (openNow.rows[0].n >= 9) throw new Error(`Refused: ${openNow.rows[0].n} questions are already waiting for the owner. Three a day is the limit of what gets answered; say this one in the run log and raise it when the queue is shorter.`);
+    }
+    if (p.tier === "remind" && !/^\d{4}-\d{2}-\d{2}$/.test(p.dueOn ?? "")) throw new Error("Refused: a reminder needs dueOn as YYYY-MM-DD.");
     const bad = breaches(p);
     if (bad.length) throw new Error(`Refused: the proposal contains ${bad.join(", ")}. Reword it and push again.`);
     // Agents read the last 30 days of rejections before proposing the same thing again.
     const rej = await client.query(`SELECT id, reason, updated_at FROM proposals WHERE project_id = 1 AND status = 'rejected' AND lower(title) = lower($1) AND updated_at > NOW() - INTERVAL '30 days'`, [p.title]);
     if (rej.rows.length && !p.evidenceChanged) throw new Error(`Refused: "${p.title}" was rejected on ${rej.rows[0].updated_at.toISOString().slice(0, 10)} (${rej.rows[0].reason ?? "no reason given"}). Set "evidenceChanged": true only if the evidence has changed materially.`);
     const r = await client.query(
-      `INSERT INTO proposals (project_id, area, kind, agent, title, why, risk, on_approval, guard, sources, evidence, expires_at, decide_with, card_type, fields, options, apply, action_class)
-       VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id, created_at`,
+      `INSERT INTO proposals (project_id, area, kind, agent, title, why, risk, on_approval, guard, sources, evidence, expires_at, decide_with, card_type, fields, options, apply, action_class, tier, ask, yes_label, no_label, due_on)
+       VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) RETURNING id, created_at`,
       [p.area ?? "ads", p.kind ?? "general", p.agent, p.title, p.why ?? null, p.risk ?? null, p.onApproval ?? null, p.guard ?? null,
-        JSON.stringify(p.sources ?? []), p.evidence === undefined ? null : JSON.stringify(p.evidence), p.expiresAt ?? null, p.decideWith ?? null, p.cardType ?? "approve", p.fields ? JSON.stringify(p.fields) : null, p.options ? JSON.stringify(p.options) : null, p.apply ? JSON.stringify(p.apply) : null, p.actionClass ?? (p.apply ? "record" : "outside")]);
+        JSON.stringify(p.sources ?? []), p.evidence === undefined ? null : JSON.stringify(p.evidence), p.expiresAt ?? null, p.decideWith ?? null, p.cardType ?? "approve", p.fields ? JSON.stringify(p.fields) : null, p.options ? JSON.stringify(p.options) : null, p.apply ? JSON.stringify(p.apply) : null, p.actionClass ?? (p.apply ? "record" : "outside"), p.tier, p.ask ?? null, p.yesLabel ?? null, p.noLabel ?? null, p.dueOn ?? null]);
     console.log(`ALFRED proposal ${r.rows[0].id} saved at ${r.rows[0].created_at.toISOString()}: "${p.title}"`);
   }
 } catch (e) {

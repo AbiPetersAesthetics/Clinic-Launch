@@ -4,9 +4,11 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { Copy } from "lucide-react";
-import { useBrief, useActivity, useProposals, dayTime, type BriefItem } from "@/lib/alfred";
+import { useQueryClient } from "@tanstack/react-query";
+import { useBrief, useActivity, decide, dayTime, type BriefItem } from "@/lib/alfred";
+import { QuestionStepper } from "@/components/question-stepper";
 import { Verdict } from "@/components/verdict";
-import { ProposalCard } from "@/components/proposal-card";
+import { ProposalCard, nextRun } from "@/components/proposal-card";
 import { BankInput } from "@/components/bank-input";
 import { Sources } from "@/components/fresh";
 import { Page, Section, Rows, RowItem, AlertCard, PhoneMore } from "@/components/page";
@@ -81,10 +83,10 @@ function AreaInsights({ areas }: { areas: any[] }) {
 export default function HomePage() {
   const { data, isLoading, error, refetch } = useBrief();
   const { data: act } = useActivity();
-  // The questions and approvals are counted from the Inbox itself, so Today and the Inbox agree; the
-  // brief's total also counts the warnings above.
-  const { data: props } = useProposals();
-  const [showAll, setShowAll] = useState(false);
+  const qc = useQueryClient();
+  // A link from the morning email opens straight at its question (/?q=<id>).
+  const [startId] = useState(() => { const n = Number(new URLSearchParams(window.location.search).get("q")); return Number.isFinite(n) && n > 0 ? n : null; });
+  const tick = async (id: number) => { try { await decide(id, "tick"); } finally { qc.invalidateQueries({ queryKey: ["alfred"] }); } };
   const date = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" });
 
   if (error) {
@@ -110,53 +112,45 @@ export default function HomePage() {
         {isLoading || !data ? <Skeleton className="h-28 w-full rounded-2xl" /> : <div className="rounded-2xl bg-ink px-5 py-5 sm:px-7 sm:py-6"><Verdict state={data.state} text={data.verdict} dark /></div>}
       </header>
 
+      {data && <QuestionStepper questions={data.questions ?? []} handled={data.handled} startId={startId} />}
+
       {data?.waiting && (data.waiting.approved + data.waiting.answered + data.waiting.asked) > 0 && (
-        <p className="text-[0.95rem] text-ink-2 -mt-3"><Link href="/inbox" className="underline">{[data.waiting.approved ? `${data.waiting.approved} ${data.waiting.approved === 1 ? "item" : "items"} approved and waiting for ALFRED to do` : null, data.waiting.answered ? `${data.waiting.answered} ${data.waiting.answered === 1 ? "change" : "changes"} you approved or answered being applied` : null, data.waiting.asked ? `${data.waiting.asked} ${data.waiting.asked === 1 ? "question" : "questions"} ALFRED is working out` : null].filter(Boolean).join("; ")}</Link></p>
+        <p className="text-[0.95rem] text-ink-2 -mt-3"><Link href="/inbox" className="underline">{[data.waiting.approved ? `${data.waiting.approved} ${data.waiting.approved === 1 ? "yes" : "yeses"} of yours will be done ${nextRun()}` : null, data.waiting.answered ? `${data.waiting.answered} ${data.waiting.answered === 1 ? "answer" : "answers"} of yours will be applied ${nextRun()}` : null, data.waiting.asked ? `${data.waiting.asked} ${data.waiting.asked === 1 ? "question" : "questions"} of yours will be answered ${nextRun()}` : null].filter(Boolean).join("; ")}</Link></p>
       )}
 
-      {data && <Section title="Where things stand" id="stand"><AreaInsights areas={data.areas} /></Section>}
+      {data && <Section title="Where things stand" id="stand" keepOpen><AreaInsights areas={data.areas} /></Section>}
 
       {data && data.dates.length > 0 && (
-        <Section title="This week" id="dates" note={`${data.dates.length} ${data.dates.length === 1 ? "date" : "dates"}`}>
+        <Section title="This week" id="dates" keepOpen note={`${data.dates.length} ${data.dates.length === 1 ? "date" : "dates"}`}>
           <PhoneMore items={data.dates} phone={3} wide={5} more={(n) => `Show ${n} more ${n === 1 ? "date" : "dates"}`} className="grid gap-3 min-w-0"
             render={(shown) => (
               <Rows>
                 {shown.map((d, i) => (
+                  d.reminderId ? (
+                    <RowItem key={i}>
+                      <span className="w-[6.5rem] shrink-0 text-[0.92rem] text-ink-2">{d.label}</span>
+                      <span className="min-w-0 flex-1 text-[1rem] text-ink">{d.what}</span>
+                      <button type="button" onClick={() => tick(d.reminderId!)} className="shrink-0 -my-1 min-h-[40px] px-3 rounded-full border border-line-strong text-[0.82rem] font-semibold text-ink hover:bg-wash">Done</button>
+                    </RowItem>
+                  ) : (
                   <RowItem key={i} href={d.href}>
                     <span className="w-[6.5rem] shrink-0 text-[0.92rem] text-ink-2">{d.label}</span>
                     <span className="min-w-0 text-[1rem] text-ink">{d.what}</span>
                   </RowItem>
+                  )
                 ))}
               </Rows>
             )} />
         </Section>
       )}
 
-      {/* Owner, 16 Nov 2026: Today must not open on a wall of question cards. Warnings show as cards;
-          questions and approvals are a short list of titles, opened one at a time in the Inbox. */}
-      {!isLoading && items.length > 0 && (() => {
-        const warnings = items.filter((it) => it.kind !== "proposal");
-        const asks = items.filter((it) => it.kind === "proposal") as Extract<BriefItem, { kind: "proposal" }>[];
-        const askCount = props?.open.length ?? asks.length;
-        return (
-          <>
-            {warnings.length > 0 && (
-              <Section title="Worth a look" id="needs" note={warnings.length > 1 ? `${warnings.length} warnings` : undefined}>
-                <PhoneMore items={warnings} phone={1} wide={3} more={(n) => `Show ${n} more ${n === 1 ? "warning" : "warnings"}`}
-                  render={(shown) => <div className="grid gap-3 md:grid-cols-2 items-start">{shown.map((it) => <div key={it.id} className="min-w-0"><BriefItemCard item={it} /></div>)}</div>} />
-              </Section>
-            )}
-            {asks.length > 0 && (
-              <Section title={`Waiting for a word from you (${askCount})`} id="asks" note={<Link href="/inbox" className="underline">open all</Link>}>
-                <Rows>
-                  {asks.slice(0, 3).map((it) => <RowItem key={it.id} href="/inbox"><span className="min-w-0 text-[1rem] text-ink">{it.proposal.title}</span></RowItem>)}
-                </Rows>
-                {askCount > 3 && <p className="text-[0.9rem] text-ink-2">and {askCount - 3} more in the Inbox. None of them stops anything running today.</p>}
-              </Section>
-            )}
-          </>
-        );
-      })()}
+      {/* Warnings only: questions are asked one at a time at the top (owner, 15 Dec 2026). */}
+      {!isLoading && items.length > 0 && (
+        <Section title="Worth a look" id="needs" keepOpen note={items.length > 1 ? `${items.length} warnings` : undefined}>
+          <PhoneMore items={items} phone={1} wide={3} more={(n) => `Show ${n} more ${n === 1 ? "warning" : "warnings"}`}
+            render={(shown) => <div className="grid gap-3 md:grid-cols-2 items-start">{shown.map((it) => <div key={it.id} className="min-w-0"><BriefItemCard item={it} /></div>)}</div>} />
+        </Section>
+      )}
 
       {data && (
         <p className="text-[0.85rem] text-ink-2 leading-relaxed">

@@ -22,16 +22,16 @@ export function PageHead({ eyebrow, title, back, children }: { eyebrow: string; 
 
 // A section registers with the page's section menu (lib/sections.tsx). On a page with three or more
 // it starts closed and opens from its title or the menu; with fewer it stays open as before.
-export function Section({ title, children, note, id }: { title: string; children: ReactNode; note?: ReactNode; id?: string }) {
+export function Section({ title, children, note, id, keepOpen = false }: { title: string; children: ReactNode; note?: ReactNode; id?: string; keepOpen?: boolean }) {
   const reg = useSections();
   const key = useId();
   const ref = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(keepOpen);
   useEffect(() => reg?.register({
     key, title, open, setOpen, el: () => ref.current,
     go: () => { setOpen(true); requestAnimationFrame(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })); },
   }), [title, open]); // eslint-disable-line react-hooks/exhaustive-deps
-  const folds = (reg?.localCount ?? 0) >= MIN_SECTIONS;
+  const folds = !keepOpen && (reg?.localCount ?? 0) >= MIN_SECTIONS;
   const shut = folds && !open;
   const head = <h2 id={id} className="eyebrow">{title}</h2>;
   return (

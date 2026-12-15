@@ -69,11 +69,16 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
   const paying = leads.filter((l) => l.treated === true);
   const spend = Number(p.spend?.total ?? 0);
   const cpb = booked ? spend / booked : null;
-  const cpp = paying.length ? spend / paying.length : null;
+  const cppRaw = paying.length ? spend / paying.length : null;
   const appts = leads.map((l) => l.apptIso).filter(Boolean).sort() as string[];
   const firstAppt = appts[0] ? dayMonth(appts[0]) : "the first consultation";
   const firstClose = appts[0] ? dayMonth(new Date(Date.parse(appts[0]) + 30 * 86400000).toISOString()) : "30 days after it";
   const since = p.windowFrom ? `since ${p.windowFrom}` : "";
+  // All the spend divided by the first one or two payers is not a cost per paying patient: most booked
+  // consultations have not been held yet (15 Dec 2026: £572.98 for one payer, 29 still to come). It is
+  // judged only once 30 days have passed since the first consultation, as the screen has always said.
+  const cpp = cppRaw != null && appts[0] && now.getTime() >= Date.parse(appts[0]) + 30 * 86400000 ? cppRaw : null;
+  const payingSoFar = paying.length ? ` ${paying.length} ${paying.length === 1 ? "lead has" : "leads have"} paid so far.` : "";
 
   // This week against last week: the last 7 UK days, then the 7 before them.
   const today = londonToday(now);
@@ -99,7 +104,7 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
     verdict = `No leads yet ${since}; ${gbp0(spend)} spent.`;
   } else {
     state = cpb != null && cpb <= T.costPerBooked ? "good" : "watch";
-    verdict = `${state === "good" ? "On track" : "Watch"}: ${cpb != null ? `${gbp(cpb)} per booked consultation (target under £${T.costPerBooked}), ${booked} of ${n} leads booked` : `${n} leads, none booked yet`}. Cost per paying patient is measured from about ${firstClose}.`;
+    verdict = `${state === "good" ? "On track" : "Watch"}: ${cpb != null ? `${gbp(cpb)} per booked consultation (target under £${T.costPerBooked}), ${booked} of ${n} leads booked` : `${n} leads, none booked yet`}. Cost per paying patient is judged from about ${firstClose}.${payingSoFar}`;
   }
 
   const alerts: Alert[] = [];

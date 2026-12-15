@@ -108,8 +108,10 @@ export function renderAdsBoard(p: Snapshot | null, section?: string, opts: { set
   const kLabel = set === "founding" ? "Founding ads: June Demand Test and Pre-Launch List Build, Jun to Nov 2026" : set === "both" ? "Founding and opening ads together, Jun 2026 to now" : `Opening ads, since ${p.windowFrom}`;
   const kcpl = kLeads ? kSpend / kLeads : 0;
   const kcpb = kBooked ? kSpend / kBooked : 0;
-  const kcpp = kPay.length ? kSpend / kPay.length : null;
-  const kroas = kPay.length ? kRev / kSpend : null;
+  // Not judged until 30 days after the first consultation (see adsSummary): one early payer is not a rate.
+  const kJudged = !opening || (!!appts[0] && Date.now() >= Date.parse(appts[0]) + 30 * 86400000);
+  const kcpp = kPay.length && kJudged ? kSpend / kPay.length : null;
+  const kroas = kPay.length && kJudged ? kRev / kSpend : null;
   const stage = bookedStages(kList);
   const held = kBooked - stage.toCome.length - stage.awaiting.length;
   const came = kList.filter((l) => l.attended === true).length;

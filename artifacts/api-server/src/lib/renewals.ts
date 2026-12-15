@@ -69,12 +69,12 @@ export async function raiseRenewalCards(projectId: number): Promise<number> {
     const unknown = items.filter((i) => i.kind === k.key && i.status === "unknown");
     if (!unknown.length || has.has(`renewal-${k.key}`)) continue;
     const fields = unknown.map((i) => ({ key: i.key, label: `${i.title}${i.who ? ` (${i.who})` : ""}`, type: "date" }));
-    const why = `${unknown.length === 1 ? "This renewal date is" : `These ${unknown.length} renewal dates are`} not known, so nothing can warn you before ${unknown.length === 1 ? "it lapses" : "they lapse"}. Type each date from the certificate, policy or confirmation email. Leave blank any you need to look up: ALFRED asks again for those. If one does not apply, mark it on the Compliance page.`;
-    await db.execute(sql`INSERT INTO proposals (project_id, area, kind, agent, title, why, on_approval, card_type, action_class, fields, apply, sources)
-      VALUES (${projectId}, 'clinic', ${`renewal-${k.key}`}, 'Compliance', ${k.ask}, ${why}, ${"Each date you type goes on the Compliance page at once, with Undo, and from then on shows in Today's dates when it comes up."}, 'answer', 'record', ${JSON.stringify(fields)}::jsonb, ${JSON.stringify({ type: "renewal-dates", kind: k.key })}::jsonb, '[]'::jsonb)`);
+    const why = `${unknown.length === 1 ? "This renewal date is" : `These ${unknown.length} renewal dates are`} not known, so nothing can warn you before ${unknown.length === 1 ? "it lapses" : "they lapse"}. ALFRED looks for each date in the policy documents and confirmation emails (owner, 15 Dec 2026: look it up, do not ask). Any it cannot find after a week becomes one short question.`;
+    await db.execute(sql`INSERT INTO proposals (project_id, area, kind, agent, title, why, on_approval, card_type, action_class, fields, apply, sources, tier)
+      VALUES (${projectId}, 'clinic', ${`renewal-${k.key}`}, 'Compliance', ${k.ask}, ${why}, ${"Each date goes on the Compliance page at once and from then on shows in Today's dates when it comes up."}, 'answer', 'record', ${JSON.stringify(fields)}::jsonb, ${JSON.stringify({ type: "renewal-dates", kind: k.key })}::jsonb, '[]'::jsonb, 'lookup')`);
     raised++;
   }
-  if (raised) await db.execute(sql`INSERT INTO activity (project_id, agent, status, summary, started_at, finished_at) VALUES (${projectId}, 'Compliance', 'ok', ${`Asked for ${raised} ${raised === 1 ? "set" : "sets"} of renewal dates that are not known yet (one card per kind, in the Inbox).`}, NOW(), NOW())`);
+  if (raised) await db.execute(sql`INSERT INTO activity (project_id, agent, status, summary, started_at, finished_at) VALUES (${projectId}, 'Compliance', 'ok', ${`${raised} ${raised === 1 ? "set" : "sets"} of renewal dates not known yet: listed for ALFRED to look up.`}, NOW(), NOW())`);
   return raised;
 }
 

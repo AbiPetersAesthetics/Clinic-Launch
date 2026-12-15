@@ -53,7 +53,17 @@ async function expireOld(projectId: number) {
 export async function openProposals(projectId: number): Promise<ProposalRow[]> {
   await ensureAgentTables();
   await expireOld(projectId);
-  return withChips(rowsOf<ProposalRow>(await db.execute(sql`SELECT * FROM proposals WHERE project_id = ${projectId} AND status = 'proposed' ORDER BY CASE area WHEN 'money' THEN 0 WHEN 'clinic' THEN 1 ELSE 2 END, expires_at NULLS LAST, created_at ASC`)));
+  return withChips(rowsOf<ProposalRow>(await db.execute(sql`SELECT * FROM proposals WHERE project_id = ${projectId} AND status = 'proposed' AND tier = 'decide' ORDER BY CASE area WHEN 'money' THEN 0 WHEN 'clinic' THEN 1 ELSE 2 END, expires_at NULLS LAST, created_at ASC`)));
+}
+
+// What is open but is not a question for David: reminders (a line under This week) and facts
+// ALFRED is finding out itself. Neither is ever counted as needing him.
+export async function sideProposals(projectId: number): Promise<{ reminders: ProposalRow[]; lookups: ProposalRow[] }> {
+  await ensureAgentTables();
+  const rows = withChips(rowsOf<ProposalRow>(await db.execute(sql`SELECT * FROM proposals WHERE project_id = ${projectId} AND status = 'proposed' AND tier IN ('remind', 'lookup') ORDER BY due_on NULLS LAST, created_at`)));
+  const day = (v: unknown) => (v == null ? null : v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10));
+  const tidy = rows.map((r) => ({ ...r, due_on: day(r.due_on) }));
+  return { reminders: tidy.filter((r) => r.tier === "remind"), lookups: tidy.filter((r) => r.tier === "lookup") };
 }
 
 export async function recentActivity(projectId: number, sinceIso?: string, limit = 50): Promise<ActivityRow[]> {
@@ -71,7 +81,8 @@ router.get("/projects/:projectId/proposals", async (req, res) => {
     const queued = withChips(rowsOf<ProposalRow>(await db.execute(sql`SELECT * FROM proposals WHERE project_id = ${projectId} AND status IN ('approved', 'answered', 'chosen', 'asked', 'awaiting') ORDER BY decided_at DESC`)));
     const snoozed = withChips(rowsOf<ProposalRow>(await db.execute(sql`SELECT * FROM proposals WHERE project_id = ${projectId} AND status = 'snoozed' ORDER BY snooze_until`)));
     const decided = withChips(rowsOf<ProposalRow>(await db.execute(sql`SELECT * FROM proposals WHERE project_id = ${projectId} AND status IN ('rejected', 'expired', 'done', 'cancelled', 'withdrawn', 'reverted') AND updated_at > NOW() - INTERVAL '30 days' ORDER BY updated_at DESC LIMIT 50`)));
-    res.json({ open, queued, snoozed, decided });
+    const side = await sideProposals(projectId);
+    res.json({ open, queued, snoozed, decided, reminders: side.reminders, lookups: side.lookups });
   } catch (err) {
     console.error("[proposals]", err);
     res.status(500).json({ error: "Could not read the proposals" });
@@ -158,6 +169,11 @@ router.post("/projects/:projectId/proposals/:id/decision", async (req, res) => {
         out = rowsOf(await db.execute(sql`UPDATE proposals SET status = 'awaiting', previous_status = status, decided_at = NOW(), updated_at = NOW() WHERE id = ${id} RETURNING *`));
         break;
       }
+      case "tick":
+        // A reminder ticked off: it leaves This week. Nothing else changes.
+        if (p.tier !== "remind" || !live) { res.status(409).json({ error: "Only an open reminder can be ticked off" }); return; }
+        out = rowsOf(await db.execute(sql`UPDATE proposals SET status = 'done', previous_status = status, result = 'Ticked off.', decided_at = NOW(), updated_at = NOW() WHERE id = ${id} RETURNING *`));
+        break;
       case "unqueue":
         // Taking an approved item back before it has been done.
         if (p.status !== "approved") { res.status(409).json({ error: "Only a queued item can be taken back" }); return; }
