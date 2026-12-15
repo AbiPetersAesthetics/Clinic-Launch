@@ -87,7 +87,7 @@ export function SectionsFrame({ children }: { children: ReactNode }) {
       {show && (
         <>
           <button type="button" onClick={() => setSheet(true)} aria-label="Sections on this page"
-            className="hidden fixed left-3 z-40 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-[2px] bg-ink text-white text-[0.68rem] font-semibold uppercase tracking-[0.16em]"
+            className="hidden fixed left-3 z-40 items-center gap-1.5 min-h-[44px] px-4 rounded-[2px] bg-ink text-white text-[0.68rem] font-semibold uppercase tracking-[0.16em]"
             style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}>
             <ListTree className="w-4 h-4" />Sections
           </button>
