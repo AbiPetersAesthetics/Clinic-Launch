@@ -4,6 +4,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { AnsClient } from "./ans.js";
 import { registerTools } from "./tools.js";
+import { registerExtraTools } from "./extra.js";
 
 const { ANS_EMAIL, ANS_PASSWORD, MCP_PATH_KEY, PORT = "8080" } = process.env;
 if (!ANS_EMAIL || !ANS_PASSWORD || !MCP_PATH_KEY || MCP_PATH_KEY.length < 32) {
@@ -30,6 +31,7 @@ app.all("/mcp/:key", async (req, res) => {
   if (req.method !== "POST") return res.status(405).set("Allow", "POST").end();
   const server = new McpServer({ name: "ans", version: "1.0.0" });
   registerTools(server, ans);
+  registerExtraTools(server);
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on("close", () => { transport.close(); server.close(); });
   try {
