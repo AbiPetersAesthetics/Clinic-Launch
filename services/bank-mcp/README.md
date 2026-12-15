@@ -1,6 +1,6 @@
 # Bank connector (bank-mcp)
 
-A private, read-only MCP server that gives Claude live balances and transactions for the clinic's bank and card accounts (Tide, the Virgin Money card and the Barclaycard), so ALFRED stops relying on typed bank and card figures that go stale after 7 and 31 days.
+A private, read-only MCP server that gives Claude live balances and transactions for every account the money runs through: Tide (business), Monzo (the joint account), Capital on Tap (business card) and the two credit cards (Virgin Money and Barclaycard), so ALFRED stops relying on typed bank and card figures that go stale after 7 and 31 days.
 
 It reads through Enable Banking (enablebanking.com), a regulated Open Banking provider. Its free "restricted mode" only reaches accounts the owner has linked to our own application, which is exactly this use. Runs on Google Cloud Run in London (europe-west2), in the same project as the ANS and Gmail connectors.
 
@@ -19,7 +19,7 @@ It reads through Enable Banking (enablebanking.com), a regulated Open Banking pr
 
 ## How it fits ALFRED
 
-The Money watch run (07:50) reads `get_balances` and proposes the Tide balance and card balances as an answer card on Today, with before and after shown; ALFRED's money facts still change one at a time on David's yes. `list_connections` feeds a relink card 14 days before consent lapses. Wiring that into the run book is a separate step.
+The Money watch run (07:50) reads `get_balances` and proposes the Tide and Monzo balances and the three card balances as an answer card on Today, with before and after shown; ALFRED's money facts still change one at a time on David's yes. `list_connections` feeds a relink card 14 days before consent lapses. Wiring that into the run book is a separate step.
 
 ## Security
 
@@ -32,7 +32,7 @@ The Money watch run (07:50) reads `get_balances` and proposes the Tide balance a
 ## Set up
 
 1. **Register at Enable Banking.** Sign up at enablebanking.com, open the control panel and add an application: environment Production, name "ALFRED bank feed". For the redirect URL, run step 2's first lines to see it (`https://bank-mcp-<project number>.europe-west2.run.app/linked`). The browser generates a key pair and downloads the private key as `<application id>.pem`. Keep it safe; it is not shown again.
-2. **Activate restricted mode.** In the application, choose to link your own accounts and link Tide (business), then the Barclaycard and the Virgin Money card (personal). Only linked accounts are ever readable.
+2. **Activate restricted mode.** In the application, choose to link your own accounts and link Tide and Capital on Tap (business), then Monzo, the Barclaycard and the Virgin Money card (personal). Only linked accounts are ever readable.
 3. **Deploy.** Open Cloud Shell in the `apa-gmail-mcp` project, upload the `.pem` file (the three-dot menu, Upload), then:
 
 ```
@@ -48,4 +48,4 @@ Every 180 days (sooner if a bank sets a shorter limit) consent ends; ALFRED rais
 
 ## Not yet checked
 
-Built and smoke-tested locally (key protection, signed return, tool list). It has not yet talked to Enable Banking: that needs the application from step 1. Enable Banking's coverage of Tide business accounts, Barclaycard and Virgin Money cards is to be confirmed with `find_bank` on the first run; if one is missing, the provider can be swapped (TrueLayer or Yapily) without changing the tools.
+Built and smoke-tested locally (key protection, signed return, tool list). It has not yet talked to Enable Banking: that needs the application from step 1. Enable Banking's coverage of Tide business, Monzo joint, Capital on Tap, Barclaycard and Virgin Money is to be confirmed (Capital on Tap is the least certain) with `find_bank` on the first run; if one is missing, the provider can be swapped (TrueLayer or Yapily) without changing the tools.
