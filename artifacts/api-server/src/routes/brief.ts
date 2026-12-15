@@ -91,8 +91,8 @@ export async function composeBrief(projectId: number) {
   if (op?.measured && !op.stale && op.week?.taken != null) {
     const t = op.scorecard[0];
     if (t?.value) parts.push(`Winchester ${t.note.startsWith("This week") ? "is taking" : "took"} ${t.value} a clinic day ${t.note.startsWith("This week") ? "this week" : "last week"} against £${TARGETS.takingsPerDay}`);
-    if (op.chaseTotal) parts.push(`${op.chaseTotal} ${op.chaseTotal === 1 ? "person" : "people"} to chase${op.chaseValue ? `, worth £${Math.round(op.chaseValue).toLocaleString("en-GB")} in plans` : ""}`);
-  } else if (op?.chaseTotal) parts.push(`${op.chaseTotal} ${op.chaseTotal === 1 ? "person" : "people"} to chase${op.chaseValue ? `, worth £${Math.round(op.chaseValue).toLocaleString("en-GB")} in plans` : ""}`);
+    const fu = op.followUps; if (fu?.inSchedule) parts.push(`${fu.inSchedule} plans worth £${Math.round(fu.value).toLocaleString("en-GB")} are in the follow-up schedule${fu.needsYou ? `, ${fu.needsYou} need you` : ""}`);
+  } else if (op?.followUps?.inSchedule) parts.push(`${op.followUps.inSchedule} plans are in the follow-up schedule${op.followUps.needsYou ? `, ${op.followUps.needsYou} need you` : ""}`);
   else if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);
   if (toOpen > 0) parts.push(`Winchester opens in ${toOpen} ${toOpen === 1 ? "day" : "days"}`);
   const lead = state === "good" ? "On track." : state === "watch" ? "Watch." : "Act.";

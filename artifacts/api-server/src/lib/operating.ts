@@ -162,9 +162,9 @@ function insights(ops: any, plans: any, reviews: any, months: any[], ahead: any[
   // Owner, 15 Dec 2026: plans are emailed to the patient separately, outside the plan app, so the
   // app's own "emailed" flag says nothing about whether a plan was sent. Never report one as unsent.
   const pw = plans?.clinics?.winchester;
-  if (pw?.open) out.push({ w: 90, key: "plans-open", tone: "watch", href: "#chase", headline: `${pw.open} Winchester plans worth ${gbp0(pw.openValue)} have no answer`, detail: `${pw.wentAhead} of ${pw.issued} plans have gone ahead so far, worth ${gbp0(pw.wentAheadValue)}. At Bedhampton ${plans.clinics.bedhampton?.noAnswer ?? 0} plans expired with nobody following them up: a message at day two and day ten stops that here.` });
+  if (pw?.open) out.push({ w: 90, key: "plans-open", tone: "watch", href: "#follow-ups", headline: `${pw.open} Winchester plans worth ${gbp0(pw.openValue)} have no answer`, detail: `${pw.wentAhead} of ${pw.issued} plans have gone ahead so far, worth ${gbp0(pw.wentAheadValue)}. Each is in the follow-up schedule, which messages them on day 3 if unopened, day 7 and day 25, then stops at day 30.` });
   const c = ops?.consultations;
-  if (c && c.held >= 5) { const led = c.held - c.nothingYet; const r = led / c.held; out.push({ w: r >= T.consultToTreatment ? 20 : 80, key: "conversion", tone: r >= T.consultToTreatment ? "good" : "act", href: "#chase", headline: `${c.nothingYet} of ${c.held} consultations since opening have nothing booked`, detail: `${c.treatedSameDay} were treated or bought on the day and ${c.bookedAhead} booked ahead: ${pct(r)} against a target of ${pct(T.consultToTreatment)}. Each of the ${c.nothingYet} is in People to chase.` }); }
+  if (c && c.held >= 5) { const led = c.held - c.nothingYet; const r = led / c.held; out.push({ w: r >= T.consultToTreatment ? 20 : 80, key: "conversion", tone: r >= T.consultToTreatment ? "good" : "act", href: "#follow-ups", headline: `${c.nothingYet} of ${c.held} consultations since opening have nothing booked`, detail: `${c.treatedSameDay} were treated or bought on the day and ${c.bookedAhead} booked ahead: ${pct(r)} against a target of ${pct(T.consultToTreatment)}. Those with a plan are in the follow-up schedule; any without a plan are listed under it.` }); }
   const tw = week(ops, "This week")?.winchester;
   if (tw && n(tw.treatments) != null && n(tw.consultations) != null && tw.treatments + tw.consultations > 0) { const share = tw.consultations / (tw.treatments + tw.consultations); if (share >= 0.6) out.push({ w: 70, key: "mix", tone: "watch", href: "/clinic/diary", headline: `${pct(share)} of this week's Winchester appointments are free consultations`, detail: `${tw.consultations} consultations and ${tw.treatments} treatments over ${tw.clinicDays} clinic days. Paid treatment time is ${(Math.round((tw.treatments / Math.max(1, tw.clinicDays)) * 10) / 10)} a day against ${T.treatmentsPerDay}. Capping consultations at three a day leaves room to treat on the day.` }); }
   const a = ops?.attendance?.winchester;
@@ -222,6 +222,54 @@ async function track(projectId: number, today: string) {
   });
 }
 
+// The plan follow-up schedule (the cloud task "Patients: treatment plans, follow-ups, missing notes",
+// Part B, owner 11 to 15 Dec 2026). Days count from the day the plan was issued; touches go at the
+// 12:30 run, Tuesday to Saturday, so a step due on a Sunday or Monday goes on the Tuesday. Any booking,
+// sale or recorded outcome stops it, and it ends for good at day 30. A plan's real sends come from the
+// plans snapshot (touches, read from the accounts@ sent mail) when the refresh has read them; until
+// then the steps are what the schedule says should have gone.
+export const FOLLOW_UP_STEPS = [
+  { key: "plan", day: 0, label: "Plan emailed" },
+  { key: "unopened", day: 3, label: "Did it reach you", onlyIfUnopened: true },
+  { key: "questions", day: 7, label: "Any questions" },
+  { key: "closing", day: 25, label: "Link closes soon" },
+] as const;
+const runDay = (ymd: string) => { let d = ymd; for (let i = 0; i < 3; i++) { const w = new Date(d + "T12:00:00Z").getUTCDay(); if (w >= 2 && w <= 6) return d; d = new Date(Date.parse(d + "T12:00:00Z") + 86400000).toISOString().slice(0, 10); } return d; };
+const plusDays = (ymd: string, k: number) => new Date(Date.parse(ymd + "T12:00:00Z") + k * 86400000).toISOString().slice(0, 10);
+
+function followUpSchedule(planRows: any[], opsRows: any[], planNames: Set<string>, today: string) {
+  const people = planRows.map((r) => {
+    const issued = String(r.date ?? today), opened = (n(r.views) ?? 0) > 0;
+    const steps = FOLLOW_UP_STEPS.filter((s) => !("onlyIfUnopened" in s) || !opened || (r.touches ?? []).some((t: any) => t.stage === s.key));
+    const touches: any[] = Array.isArray(r.touches) ? r.touches : [];
+    const measured = Array.isArray(r.touches);
+    const rows = steps.map((s) => {
+      const due = runDay(plusDays(issued, s.day));
+      const t = touches.find((x) => x.stage === s.key);
+      return { key: s.key, label: s.label, due, sent: t ? String(t.at) : measured ? null : due <= today ? due : null, state: t ? "sent" : due <= today ? (measured ? "missed" : "due") : "ahead" };
+    });
+    const done = rows.filter((x) => x.state === "sent" || x.state === "due").length;
+    const next = rows.find((x) => x.state === "ahead") ?? null;
+    const ends = plusDays(issued, 30);
+    const finished = today > ends;
+    return {
+      id: String(r.id), who: String(r.who ?? "Someone"), clinic: String(r.clinic ?? ""), issued, value: n(r.value), opened, views: n(r.views) ?? 0, href: r.href ?? null,
+      measured, replied: !!r.replied, steps: rows, sent: done, of: rows.length, next, ends, finished,
+      needsYou: finished ? "The schedule has finished with no answer." : r.replied ? "They replied: the schedule never answers a reply." : rows.some((x) => x.state === "missed") ? "A follow-up that was due was not sent." : null,
+    };
+  });
+  // Consultations with nothing booked and no plan in the app: the schedule never reaches these.
+  const noPlan = opsRows.filter((o) => !planNames.has(`${o.who}|${o.clinic}`)).map((o) => ({ id: String(o.id), who: String(o.who), clinic: String(o.clinic), date: String(o.date), href: o.href ?? null }));
+  const at = (k: string) => people.filter((p) => !p.finished && p.next?.key === k).length;
+  return {
+    steps: FOLLOW_UP_STEPS.map((s) => ({ key: s.key, day: s.day, label: s.label })),
+    people: people.sort((a, b) => Number(!!b.needsYou) - Number(!!a.needsYou) || (b.value ?? 0) - (a.value ?? 0)),
+    inSchedule: people.filter((p) => !p.finished).length, needsYou: people.filter((p) => p.needsYou).length,
+    value: people.reduce((t, p) => t + (p.value ?? 0), 0), measured: people.some((p) => p.measured),
+    waiting: { unopened: at("unopened"), questions: at("questions"), closing: at("closing") }, noPlan,
+  };
+}
+
 export async function operating(projectId: number, cpb: number | null = null) {
   const now = new Date(), today = londonToday(now);
   const [ops0, plans, reviews, revenue, m, J, tr] = await Promise.all([latestBoard(projectId, "ops"), latestBoard(projectId, "plans"), latestBoard(projectId, "reviews"), latestBoard(projectId, "revenue"), marks(projectId), buildCashModel(projectId, { months: 24 }).catch(() => null), track(projectId, today).catch(() => [])]);
@@ -247,6 +295,7 @@ export async function operating(projectId: number, cpb: number | null = null) {
   const quiet = (r: ChaseRow) => r.last && (r.last.action !== "contacted" || daysSince(londonToday(new Date(r.last.at)), today) < QUIET_DAYS);
   const chase = chaseAll.filter((r) => !quiet(r)).sort((x, y) => (y.value ?? 0) - (x.value ?? 0) || y.days - x.days);
   const waitingOnThem = chaseAll.filter((r) => r.last?.action === "contacted" && quiet(r)).length;
+  const followUps = followUpSchedule(planRows, opsRows, planNames, today);
 
   const days: any[] = (ops?.days ?? []).filter((d: any) => d.date >= today).slice(0, 5);
   const ahead = (ops?.weeks ?? []).filter((w: any) => w.label !== "Last week").map((w: any) => {
@@ -262,6 +311,7 @@ export async function operating(projectId: number, cpb: number | null = null) {
     measured: !!ops, stale: sources[0].state === "stale",
     scorecard: scorecard(ops, reviews, cpb),
     week: tw ? { taken: n(tw.taken), booked: n(tw.booked), clinicDays: n(tw.clinicDays), clinicDaysSoFar: n(tw.clinicDaysSoFar) } : null,
+    followUps,
     chase, chaseTotal: chase.length, chaseValue: chase.reduce((t, r) => t + (r.value ?? 0), 0), waitingOnThem,
     outcomes: m.outcomes, reasons: LOST_REASONS,
     plans: plans?.clinics ?? null,

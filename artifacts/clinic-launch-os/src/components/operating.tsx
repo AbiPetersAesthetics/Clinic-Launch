@@ -260,3 +260,73 @@ function Track({ rows, clinic }: { rows: any[]; clinic: string }) {
     </div>
   );
 }
+
+// The plan follow-up schedule, person by person (owner, 15 Dec 2026: "we have an automated follow up
+// schedule ... it would be useful to know how many follow ups they have had, of what they will get").
+// ALFRED sends nothing and asks nothing here: the cloud plans task does the sending. Only people the
+// schedule cannot help are marked as needing you.
+const DOTSTEP: Record<string, string> = { sent: "bg-ink border-ink", due: "bg-ink border-ink", missed: "bg-act border-act", ahead: "bg-card border-line-strong" };
+export function FollowUps({ op }: { op: any }) {
+  const f = op.followUps;
+  const [open, setOpen] = useState<string | null>(null);
+  if (!f) return null;
+  const people: any[] = f.people ?? [];
+  const short = (ymd: string) => day(ymd, { weekday: "short", day: "numeric", month: "short" });
+  return (
+    <Section title="Follow-ups" id="follow-ups" keepOpen note={people.length ? `${f.inSchedule} in the schedule, ${gbp0(f.value)}` : undefined}>
+      <p className="text-[0.95rem] text-ink leading-relaxed max-w-[62ch]">
+        {f.needsYou ? <><b className="font-semibold">{f.needsYou} need{f.needsYou === 1 ? "s" : ""} you.</b> </> : <>Nobody needs you: the schedule is handling everyone. </>}
+        Each plan gets the plan email, a nudge on day 3 if it is not opened, a note on day 7 and one on day 25, then it stops at day 30. A booking, a sale or an outcome stops it sooner.
+      </p>
+      {people.length > 0 && (
+        <PhoneMore items={people} phone={5} wide={10} more={(n) => `Show ${n} more`} className="grid gap-2 min-w-0"
+          render={(shown) => (
+            <ul className="divide-y divide-border -my-1">
+              {shown.map((p: any) => (
+                <li key={p.id} className="py-3 grid gap-1.5 min-w-0">
+                  <button type="button" onClick={() => setOpen(open === p.id ? null : p.id)} aria-expanded={open === p.id} className="text-left grid gap-1.5 min-w-0">
+                    <span className="flex items-baseline gap-2 min-w-0">
+                      <b className="text-[1.02rem] font-semibold text-ink">{p.who}</b>
+                      <span className="text-[0.8rem] text-ink-2">{p.clinic}</span>
+                      {p.value != null && <span className="ml-auto tabular text-[1rem] font-semibold text-ink">{gbp0(p.value)}</span>}
+                    </span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex items-center gap-1" aria-hidden>
+                        {p.steps.map((s: any) => <span key={s.key} className={`w-2.5 h-2.5 rounded-full border ${DOTSTEP[s.state]}`} />)}
+                      </span>
+                      <span className="text-[0.88rem] text-ink-2 leading-snug">
+                        {p.sent} of {p.of} sent{p.finished ? ", finished" : p.next ? `. Next: ${p.next.label.toLowerCase()}, ${short(p.next.due)}` : ""}{p.opened ? `. Opened ${p.views === 1 ? "once" : `${p.views} times`}` : ". Not opened"}
+                      </span>
+                    </span>
+                    {p.needsYou && <span className="text-[0.88rem] font-semibold text-act">{p.needsYou}</span>}
+                  </button>
+                  {open === p.id && (
+                    <div className="grid gap-1 pl-1">
+                      {p.steps.map((s: any) => (
+                        <span key={s.key} className="text-[0.86rem] text-ink-2">
+                          <b className="font-semibold text-ink">{s.label}</b>: {s.state === "sent" ? `sent ${short(s.sent)}` : s.state === "due" ? `due ${short(s.due)}${p.measured ? "" : ", assumed sent"}` : s.state === "missed" ? `was due ${short(s.due)}, not sent` : `goes ${short(s.due)}`}
+                        </span>
+                      ))}
+                      <span className="text-[0.86rem] text-ink-2">Issued {short(p.issued)}; the schedule ends {short(p.ends)}.</span>
+                      {p.href && <a href={p.href} target="_blank" rel="noreferrer" className="underline text-[0.86rem] text-ink-2 min-h-[36px] inline-flex items-center">Open the plan</a>}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )} />
+      )}
+      {!f.measured && people.length > 0 && <p className="text-[0.82rem] text-ink-2">Counts follow the schedule's dates until the morning refresh reads what was actually sent from the accounts inbox.</p>}
+      {f.noPlan?.length > 0 && (
+        <div className="grid gap-1.5 pt-2 border-t border-border">
+          <span className="text-[0.82rem] font-semibold text-ink">Consultations with no plan written ({f.noPlan.length})</span>
+          <span className="text-[0.82rem] text-ink-2">The schedule only follows up plans, so these get nothing until a plan is written in ANS notes.</span>
+          <ul className="grid gap-1">
+            {f.noPlan.map((o: any) => <li key={o.id} className="text-[0.9rem] text-ink">{o.who} <span className="text-ink-2">{o.clinic}, seen {short(o.date)}</span></li>)}
+          </ul>
+        </div>
+      )}
+      <Sources chips={[op.sources[1]]} />
+    </Section>
+  );
+}

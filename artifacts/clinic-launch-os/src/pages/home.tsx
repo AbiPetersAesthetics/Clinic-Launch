@@ -7,7 +7,7 @@ import { Copy } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBrief, useActivity, decide, dayTime, type BriefItem } from "@/lib/alfred";
 import { QuestionStepper } from "@/components/question-stepper";
-import { Scorecard, Chase, ClinicDays, Insights, Revenue } from "@/components/operating";
+import { Scorecard, FollowUps, ClinicDays, Insights, Revenue } from "@/components/operating";
 import { Verdict } from "@/components/verdict";
 import { ProposalCard, nextRun } from "@/components/proposal-card";
 import { BankInput } from "@/components/bank-input";
@@ -122,7 +122,7 @@ export default function HomePage() {
       {data?.operating && <Insights op={data.operating} />}
       {data?.operating && <Revenue op={data.operating} />}
       {data?.operating && <Scorecard op={data.operating} />}
-      {data?.operating && <Chase op={data.operating} />}
+      {data?.operating && <FollowUps op={data.operating} />}
       {data?.operating && <ClinicDays op={data.operating} />}
 
       {data && <Section title="Where things stand" id="stand" keepOpen><AreaInsights areas={data.areas} /></Section>}
