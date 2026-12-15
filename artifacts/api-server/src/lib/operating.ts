@@ -158,8 +158,8 @@ export interface Insight { key: string; tone: "act" | "watch" | "good"; headline
 function insights(ops: any, plans: any, reviews: any, months: any[], ahead: any[], chase: ChaseRow[]): Insight[] {
   const out: (Insight & { w: number })[] = [];
   const T = TARGETS;
-  const notSent = (plans?.chase ?? []).filter((p: any) => p.emailed === false);
-  if (notSent.length) { const v = notSent.reduce((t: number, p: any) => t + (n(p.value) ?? 0), 0); out.push({ w: 100, key: "plans-unsent", tone: "act", href: "#chase", headline: `${notSent.length} treatment plans worth ${gbp0(v)} were never emailed`, detail: "They were issued in the plan app but the patient was not sent the link. Sending them is the quickest money on this screen." }); }
+  // Owner, 15 Dec 2026: plans are emailed to the patient separately, outside the plan app, so the
+  // app's own "emailed" flag says nothing about whether a plan was sent. Never report one as unsent.
   const pw = plans?.clinics?.winchester;
   if (pw?.open) out.push({ w: 90, key: "plans-open", tone: "watch", href: "#chase", headline: `${pw.open} Winchester plans worth ${gbp0(pw.openValue)} have no answer`, detail: `${pw.wentAhead} of ${pw.issued} plans have gone ahead so far, worth ${gbp0(pw.wentAheadValue)}. At Bedhampton ${plans.clinics.bedhampton?.noAnswer ?? 0} plans expired with nobody following them up: a message at day two and day ten stops that here.` });
   const c = ops?.consultations;
@@ -241,7 +241,7 @@ export async function operating(projectId: number, cpb: number | null = null) {
   const raw = [...planRows, ...opsRows.filter((o) => !planNames.has(`${o.who}|${o.clinic}`))];
   const chaseAll: ChaseRow[] = raw.map((r) => ({
     id: String(r.id), who: String(r.who ?? "Someone"), kind: String(r.kind ?? ""), clinic: String(r.clinic ?? ""), date: String(r.date ?? today),
-    days: daysSince(String(r.date ?? today), today), what: String(r.what ?? ""), value: n(r.value), href: r.href ?? null, last: m.latest.get(String(r.id)) ?? null,
+    days: daysSince(String(r.date ?? today), today), what: String(r.what ?? "").replace(/, (not )?emailed/i, ""), value: n(r.value), href: r.href ?? null, last: m.latest.get(String(r.id)) ?? null,
   }));
   const quiet = (r: ChaseRow) => r.last && (r.last.action !== "contacted" || daysSince(londonToday(new Date(r.last.at)), today) < QUIET_DAYS);
   const chase = chaseAll.filter((r) => !quiet(r)).sort((x, y) => (y.value ?? 0) - (x.value ?? 0) || y.days - x.days);
