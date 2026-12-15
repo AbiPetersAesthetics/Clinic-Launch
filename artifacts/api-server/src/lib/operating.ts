@@ -242,7 +242,8 @@ function followUpSchedule(planRows: any[], opsRows: any[], planNames: Set<string
     const issued = String(r.date ?? today), opened = (n(r.views) ?? 0) > 0;
     const steps = FOLLOW_UP_STEPS.filter((s) => !("onlyIfUnopened" in s) || !opened || (r.touches ?? []).some((t: any) => t.stage === s.key));
     const touches: any[] = Array.isArray(r.touches) ? r.touches : [];
-    const measured = Array.isArray(r.touches);
+    // Read from the sent mail only when a thread was found; a plan sent outside accounts@ stays on the schedule's dates.
+    const measured = Array.isArray(r.touches) && r.touches.length > 0;
     const rows = steps.map((s) => {
       const due = runDay(plusDays(issued, s.day));
       const t = touches.find((x) => x.stage === s.key);
