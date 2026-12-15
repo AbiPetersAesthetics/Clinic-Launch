@@ -27,24 +27,24 @@ Nothing here emails a patient: patient emails go through Gmail, under each task'
 ## Security
 
 - Connector URL: `https://<service>.run.app/mcp/<key>`. The key is 64 random characters in Secret Manager (`plans-mcp-key`). Any other path returns 404.
-- App token: `plans-agent-token` in Secret Manager, and the same value as `PLANS_AGENT_TOKEN` on the plan app's Vercel project. The app accepts it only on `/api/` routes, never for a page, never for DELETE (`treatment-plan-app/lib/auth/agent.ts` and `middleware.ts`).
+- App token: `plans-agent-token`, only in Secret Manager. The plan app's Vercel project holds only its SHA-256 fingerprint, `PLANS_AGENT_TOKEN_SHA256`, which cannot be used to sign in. The app accepts it only on `/api/` routes, never for a page, never for DELETE (`treatment-plan-app/lib/auth/agent.ts` and `middleware.ts`).
 - The app's database key never leaves Vercel. The connector holds no patient data and logs no request or response bodies.
 - Patient data stays in London and is only returned to Claude.
 
 ## Set up
 
-1. Merge the plan app change (abi-peters-skin-clinic, `treatment-plan-app`) so Vercel deploys it. Without `PLANS_AGENT_TOKEN` set it does nothing.
+1. Merge the plan app change (abi-peters-skin-clinic, `treatment-plan-app`) so Vercel deploys it. Without `PLANS_AGENT_TOKEN_SHA256` set it does nothing.
 2. Cloud Shell, in the `apa-gmail-mcp` project:
    ```
    git clone https://github.com/AbiPetersAesthetics/clinic-launch.git && cd clinic-launch/services/plans-mcp && bash setup.sh
    ```
-3. `bash show-token.sh`, then in Vercel: the treatment plan project > Settings > Environment Variables > add `PLANS_AGENT_TOKEN` (Production, mark Sensitive), paste, save, and redeploy the project.
+3. `bash show-token-hash.sh`, then in Vercel: the treatment plan project > Settings > Environment Variables > add `PLANS_AGENT_TOKEN_SHA256` (Production) with that value, save, and redeploy the project. `bash test.sh` checks the chain.
 4. `bash show-url.sh`, then in Claude: Settings > Connectors > Add custom connector. Name it "Plans", paste the URL. Keep it private: it is the key.
 5. Test: ask Claude to "list plans from the last 3 days with the Plans connector".
 
 ## Rotate
 
-- App token: `openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add plans-agent-token --data-file=-`, `bash setup.sh` to redeploy, then `bash show-token.sh` and replace `PLANS_AGENT_TOKEN` on Vercel and redeploy the app.
+- App token: `openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add plans-agent-token --data-file=-`, `bash setup.sh` to redeploy, then `bash show-token-hash.sh` and replace `PLANS_AGENT_TOKEN_SHA256` on Vercel and redeploy the app.
 - Connector key: `openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add plans-mcp-key --data-file=-`, `bash setup.sh`, then update the URL in Claude.
 
 ## Redeploy
@@ -53,8 +53,8 @@ Nothing here emails a patient: patient emails go through Gmail, under each task'
 
 ## Switch off
 
-`gcloud run services delete plans-mcp --region europe-west2`, remove `PLANS_AGENT_TOKEN` from Vercel and redeploy the app, and remove the connector in Claude. The scheduled tasks fall back to Chrome.
+`gcloud run services delete plans-mcp --region europe-west2`, remove `PLANS_AGENT_TOKEN_SHA256` from Vercel and redeploy the app, and remove the connector in Claude. The scheduled tasks fall back to Chrome.
 
 ## When it says the token was refused
 
-The two copies of the token differ, or the app was not redeployed after `PLANS_AGENT_TOKEN` was set. Run `bash show-token.sh`, compare with Vercel, redeploy the app.
+The fingerprint on Vercel does not match the token, or the app was not redeployed after it was set. Run `bash show-token-hash.sh`, compare with Vercel, redeploy the app.

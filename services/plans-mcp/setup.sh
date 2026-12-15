@@ -26,8 +26,8 @@ gcloud run deploy plans-mcp --source . --allow-unauthenticated --max-instances 2
 
 echo
 if [ "$NEW_TOKEN" = yes ]; then
-  echo "NEXT: the plan app needs the same token. Run  bash show-token.sh  and paste it into Vercel"
-  echo "(treatment plan project > Settings > Environment Variables > PLANS_AGENT_TOKEN, Production, Sensitive),"
-  echo "then redeploy that project. Until then the connector's calls are refused."
+  echo "NEXT: the plan app needs the token's fingerprint. Run  bash show-token-hash.sh  and add it in Vercel"
+  echo "(treatment plan project > Settings > Environment Variables > PLANS_AGENT_TOKEN_SHA256, Production),"
+  echo "then redeploy that project. Until then the connector's calls are refused. Then: bash test.sh"
 fi
 echo "Connector URL for Claude (contains the secret key, keep it private):  bash show-url.sh"

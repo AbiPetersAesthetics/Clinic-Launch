@@ -1,5 +1,5 @@
 // Treatment plan app client. Calls the app's own JSON API under /treatment-plan/api/ with the
-// connector's bearer token (PLANS_AGENT_TOKEN, also set on the plan app's Vercel project). The app
+// connector's bearer token (PLANS_AGENT_TOKEN, from Secret Manager; the plan app holds only its SHA-256). The app
 // only accepts that token on /api/ routes and refuses DELETE with it. Never logs the token or
 // any response body (both can hold patient details).
 
@@ -32,7 +32,7 @@ export class PlansClient {
     let data: any = null;
     try { data = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
     if (res.status === 401) {
-      throw new PlansError("The plan app refused the connector's token. PLANS_AGENT_TOKEN on Vercel and in Secret Manager must match (see README).");
+      throw new PlansError("The plan app refused the connector's token. PLANS_AGENT_TOKEN_SHA256 on Vercel must be the fingerprint of the token in Secret Manager (see README, bash show-token-hash.sh).");
     }
     if (res.status >= 300 && res.status < 400) {
       throw new PlansError(`The plan app redirected the request (${res.status}). Check PLANS_BASE_URL.`);
