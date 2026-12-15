@@ -89,10 +89,13 @@ export class Qbo {
       body: body ? JSON.stringify(body) : undefined,
     });
     if (res.status === 401 && !retried) { this.access = ""; return this.call(method, path, params, body, true); }
+    const tid = res.headers.get("intuit_tid") || "";
     const j: any = await res.json().catch(() => ({}));
     if (!res.ok || j.Fault) {
       const e = j.Fault?.Error?.[0];
-      throw new QboError(`QuickBooks ${res.status}: ${e ? `${e.Message}. ${e.Detail || ""}` : "request failed"}`.trim());
+      // intuit_tid lets Intuit support trace the request. It holds no customer data.
+      console.error(`qbo error status=${res.status} intuit_tid=${tid}`);
+      throw new QboError(`QuickBooks ${res.status}: ${e ? `${e.Message}. ${e.Detail || ""}` : "request failed"} (intuit_tid ${tid || "none"})`.trim());
     }
     return j;
   }
