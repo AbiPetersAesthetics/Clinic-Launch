@@ -7,7 +7,7 @@ import { Copy } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBrief, useActivity, decide, dayTime, type BriefItem } from "@/lib/alfred";
 import { QuestionStepper } from "@/components/question-stepper";
-import { Health, Scorecard, FollowUps, ClinicDays, Insights, Revenue } from "@/components/operating";
+import { Health, DoNext, Scorecard, FollowUps, ClinicDays, Insights, Revenue } from "@/components/operating";
 import { Verdict } from "@/components/verdict";
 import { ProposalCard, nextRun } from "@/components/proposal-card";
 import { BankInput } from "@/components/bank-input";
@@ -119,14 +119,10 @@ export default function HomePage() {
         <p className="text-[0.95rem] text-ink-2 -mt-3"><Link href="/inbox" className="underline">{[data.waiting.approved ? `${data.waiting.approved} ${data.waiting.approved === 1 ? "yes" : "yeses"} of yours will be done ${nextRun()}` : null, data.waiting.answered ? `${data.waiting.answered} ${data.waiting.answered === 1 ? "answer" : "answers"} of yours will be applied ${nextRun()}` : null, data.waiting.asked ? `${data.waiting.asked} ${data.waiting.asked === 1 ? "question" : "questions"} of yours will be answered ${nextRun()}` : null].filter(Boolean).join("; ")}</Link></p>
       )}
 
+      {data?.health && <DoNext areas={data.health} needsYou={data.operating?.followUps?.needsYou} />}
       {data?.health && <Health areas={data.health} />}
-      {data?.operating && <Insights op={data.operating} />}
       {data?.operating && <Revenue op={data.operating} />}
-      {data?.operating && <Scorecard op={data.operating} />}
       {data?.operating && <FollowUps op={data.operating} />}
-      {data?.operating && <ClinicDays op={data.operating} />}
-
-      {data && <Section title="Where things stand" id="stand" keepOpen><AreaInsights areas={data.areas} /></Section>}
 
       {data && data.dates.length > 0 && (
         <Section title="This week" id="dates" keepOpen note={`${data.dates.length} ${data.dates.length === 1 ? "date" : "dates"}`}>
@@ -159,6 +155,11 @@ export default function HomePage() {
             render={(shown) => <div className="grid gap-3 md:grid-cols-2 items-start">{shown.map((it) => <div key={it.id} className="min-w-0"><BriefItemCard item={it} /></div>)}</div>} />
         </Section>
       )}
+
+      {data?.operating && <Insights op={data.operating} />}
+      {data?.operating && <Scorecard op={data.operating} />}
+      {data?.operating && <ClinicDays op={data.operating} />}
+      {data && <Section title="Where things stand" id="stand"><AreaInsights areas={data.areas} /></Section>}
 
       {data && (
         <p className="text-[0.85rem] text-ink-2 leading-relaxed">

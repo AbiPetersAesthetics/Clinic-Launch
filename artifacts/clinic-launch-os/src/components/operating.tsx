@@ -2,7 +2,7 @@
 // Three blocks, all from the server's brief: the week against target, the people to chase, and the
 // clinic day. People are first name and initial only; a tick is saved so the next refresh does not
 // bring them back. Nothing here sends a message: the copy button puts a draft on the clipboard.
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PROJECT_ID } from "@/lib/alfred";
 import { Section, PhoneMore } from "@/components/page";
@@ -24,7 +24,7 @@ async function mark(body: Record<string, unknown>) {
 export function Scorecard({ op }: { op: any }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <Section title="This week against target" id="week" keepOpen note="Winchester">
+    <Section title="This week against target" id="week" note="Winchester">
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
         {op.scorecard.map((s: any) => (
           <button key={s.key} type="button" onClick={() => setOpen(open === s.key ? null : s.key)} aria-expanded={open === s.key}
@@ -122,7 +122,7 @@ export function ClinicDays({ op }: { op: any }) {
   if (!days.length && !ahead.length) return null;
   const label = (d: string) => d === op.today ? "Today" : day(d);
   return (
-    <Section title="The clinic" id="clinic-days" keepOpen>
+    <Section title="The clinic" id="clinic-days">
       {days.length > 0 && (
         <ul className="divide-y divide-border -my-1">
           {days.slice(0, 3).map((d) => (
@@ -152,7 +152,7 @@ export function Insights({ op }: { op: any }) {
   const rows: any[] = op.insights ?? [];
   if (!rows.length) return null;
   return (
-    <Section title="What ALFRED sees" id="sees" keepOpen>
+    <Section title="What ALFRED sees" id="sees">
       <PhoneMore items={rows} phone={3} wide={6} more={(n) => `Show ${n} more`} className="grid gap-2 min-w-0"
         render={(shown) => (
           <ul className="divide-y divide-border -my-1">
@@ -409,6 +409,7 @@ function Detail({ a, link }: { a: any; link: boolean }) {
 export function Health({ areas, only, title = "How the business is doing" }: { areas: any[] | undefined; only?: string[]; title?: string }) {
   const list = (areas ?? []).filter((a) => !only || only.includes(a.key));
   const [sel, setSel] = useState<string | null>(only ? list[0]?.key ?? null : null);
+  useEffect(() => { if (only) return; const h = (e: Event) => setSel((e as CustomEvent).detail); window.addEventListener("alfred-health", h); return () => window.removeEventListener("alfred-health", h); }, [only]);
   if (!list.length) return null;
   const scored = list.filter((a) => a.score != null);
   const overall = scored.length ? Math.round((scored.reduce((t, a) => t + a.score, 0) / scored.length) * 10) / 10 : null;
@@ -420,6 +421,48 @@ export function Health({ areas, only, title = "How the business is doing" }: { a
       </div>
       {chosen ? <Detail a={chosen} link={!only} /> : <p className="text-[0.88rem] text-ink-2">Tap an area for what is working, what is not and what to do next.</p>}
       <p className="text-[0.78rem] text-ink-muted leading-relaxed">Scored from today's figures each time this page loads, against the targets: green 7.5 and over, amber 5 to 7.4, red under 5. Half way to a target scores about 3.5, so a low score means a real gap.</p>
+    </Section>
+  );
+}
+
+// The few things worth doing next, across every area (owner, 15 Dec 2026: "keep improving usability
+// and usefulness"). Taken from each area's own "what to do next", weakest area first: the first action
+// of every area that is not green, then the second action of any red area, five at most. Done hides
+// an action on this device for seven days; it records nothing and sends nothing.
+const DONE_KEY = "alfred-done-actions";
+const readDone = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(DONE_KEY) || "{}") || {}; } catch { return {}; } };
+export function DoNext({ areas, needsYou }: { areas: any[] | undefined; needsYou?: number }) {
+  const [done, setDone] = useState<Record<string, number>>(readDone);
+  const list = (areas ?? []).filter((a) => a.score != null && a.level !== "good").sort((x, y) => x.score - y.score);
+  const picks: { id: string; area: any; act: any }[] = [];
+  for (const a of list) if (a.actions[0]) picks.push({ id: `${a.key}:${a.actions[0].do}`, area: a, act: a.actions[0] });
+  for (const a of list.filter((x) => x.level === "act")) if (a.actions[1]) picks.push({ id: `${a.key}:${a.actions[1].do}`, area: a, act: a.actions[1] });
+  const now = Date.now();
+  const shown = picks.filter((p) => !(done[p.id] && now - done[p.id] < 7 * 86400000)).slice(0, 5);
+  const mark = (id: string) => { const next = { ...done, [id]: Date.now() }; setDone(next); try { localStorage.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* private mode */ } };
+  if (!list.length) return null;
+  return (
+    <Section title="Do next" id="do-next" keepOpen note={shown.length ? `${shown.length} ${shown.length === 1 ? "thing" : "things"}` : undefined}>
+      {shown.length ? (
+        <ol className="grid divide-y divide-border -my-1">
+          {shown.map((p, i) => {
+            const t = HTONE[p.area.level] ?? HTONE.none;
+            return (
+              <li key={p.id} className="py-3 grid grid-cols-[1.5rem_1fr_auto] gap-x-2 items-start min-w-0">
+                <span className="tabular text-[1rem] font-semibold text-ink-2 pt-px">{i + 1}.</span>
+                <span className="grid gap-1 min-w-0">
+                  <span className="text-[1rem] font-semibold text-ink leading-snug">{p.act.do}</span>
+                  <span className="text-[0.88rem] text-ink-2 leading-snug">{p.act.why}</span>
+                  <a href={`#health`} onClick={(e) => { e.preventDefault(); document.getElementById("health")?.scrollIntoView({ behavior: "smooth", block: "start" }); window.dispatchEvent(new CustomEvent("alfred-health", { detail: p.area.key })); }}
+                    className={`justify-self-start text-[0.8rem] font-semibold ${t.text} underline underline-offset-2 min-h-[32px] inline-flex items-center`}>{p.area.title}, {p.area.score.toFixed(1)} out of 10</a>
+                </span>
+                <button type="button" onClick={() => mark(p.id)} className="min-h-[40px] px-3 rounded-full border border-line-strong text-[0.82rem] font-semibold text-ink hover:bg-wash">Done</button>
+              </li>
+            );
+          })}
+        </ol>
+      ) : <p className="text-[0.95rem] text-ink-2">Everything suggested this week is marked done. New actions appear as the figures move.</p>}
+      {needsYou ? <p className="text-[0.85rem] text-ink-2">Plus {needsYou} patient {needsYou === 1 ? "reply" : "replies"} waiting under <a href="#follow-ups" className="underline">Follow-ups</a>.</p> : null}
     </Section>
   );
 }
