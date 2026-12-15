@@ -32,7 +32,12 @@ interface Snapshot {
   metaCampaigns?: { asOf: string; campaigns: MetaCamp[] };
   monthly?: { built: string; principles: string[]; months: Month[] };
   checks?: { asOf: string; metaLeadsVsGhl?: string; bookingsTriple?: string; openLeads?: string; uncertain?: string[] };
+  older?: Older;
 }
+// The older Winchester campaigns (June demand test, pre-launch list build), traced into the
+// Winchester diary. ads/meta/pathway/older-campaigns.json, merged by push-ads-pathway.mjs.
+interface OlderPatient { name: string; campaign: string; evidence?: string; match?: string; alsoNewLead?: boolean; apptIso?: string; appt?: string; attended?: boolean | string | null; paid?: boolean | null; paidValue?: number; paidIso?: string | null }
+interface Older { asOf: string; method?: string; campaigns: { id: string; name: string; spend: number; metaLeads: number }[]; patients: OlderPatient[]; uncertain?: string[] }
 
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const gbp = (n: number) => `£${(Math.round(n * 100) / 100).toFixed(2)}`;
@@ -98,6 +103,7 @@ export function renderAdsBoard(p: Snapshot | null, section?: string): string {
   ].join("");
 
   // Funnel
+  const stage = bookedStages(p.leads);
   const o = p.outcomes;
   const frow = (label: string, n: number | null, rate: string) => {
     const w = n == null ? 100 : leads ? Math.max(2, (100 * n) / leads) : 0;
@@ -106,8 +112,8 @@ export function renderAdsBoard(p: Snapshot | null, section?: string): string {
   const funnel = [
     frow("Leads", leads, ""),
     frow("Booked consultation", booked, `${pct(leadToBooked)} of leads, mostly within three minutes of the form`),
-    frow("Attended", o ? o.attended : null, o ? `${booked ? pct(o.attended / booked) : ""} of booked` : `read from ANS the morning after each consultation; first one ${firstAppt}`),
-    frow("Paying patient", o ? o.treated : null, o ? `${o.pending} still inside their 60 days` : notYet),
+    frow("Attended", o ? o.attended : null, o ? `${o.attended} of the ${booked - stage.toCome.length - stage.awaiting.length} consultations held so far; ${stage.toCome.length} more still to come` : `read from ANS the morning after each consultation; first one ${firstAppt}`),
+    frow("Paying patient", o ? o.treated : null, o ? `${stage.toCome.length} still to have their consultation, ${stage.cameNotPaid.length} came and have not paid yet${stage.awaiting.length ? `, ${stage.awaiting.length} seen and awaiting the result` : ""}` : notYet),
   ].join("");
 
   // Diary and budget
@@ -255,6 +261,8 @@ export function renderAdsBoard(p: Snapshot | null, section?: string): string {
     funnel: `        <div class="card"><span class="q">The funnel we judge on</span><h2>From a form to a paying patient</h2><div class="funnel">${funnel}</div>
           <p style="color:var(--muted);font-size:12px">Follow-up: ${p.followUp.sent} of ${leads} leads had the email and WhatsApp, ${p.followUp.replies} replies. ${esc(p.summary)}</p></div>
 `,
+    stages: renderStages(stage, booked),
+    older: renderOlder(p.older, p.spend.total, leads, booked, paying.length),
     diary: `        <div class="card"><span class="q">Spend follows the diary</span><h2>Diary fill and this week's budget</h2>${diary}</div>
 `,
     leads: `      <div class="card"><span class="q">Since ${esc(p.windowFrom)}</span><h2>Every lead, from form to diary</h2>
@@ -324,7 +332,7 @@ export function renderAdsBoard(p: Snapshot | null, section?: string): string {
 </script>`;
   const two = (a: string, b: string) => `<div class="row">${a}${b}</div>`;
   const SECTIONS: Record<string, string> = {
-    ads: `${S.kpis}${S.funnel}${S.ads}`,
+    ads: `${S.kpis}${S.funnel}${S.stages}${S.older}${S.ads}`,
     leads: S.leads,
     plan: `${S.calendar}${S.monthly}${two(S.creative, S.diary)}`,
     simulator: `<div class="grid">${S.rail}<div class="main">${S.funnel}${S.diary}</div></div>`,
@@ -333,8 +341,101 @@ export function renderAdsBoard(p: Snapshot | null, section?: string): string {
   };
   const body = section && SECTIONS[section] !== undefined
     ? `<div class="board">${H}${SECTIONS[section]}</div>${SCRIPT}`
-    : `<div class="board">${H}<div class="grid">${S.rail}<div class="main">${renderNow(p, T)}${S.kpis}${two(S.funnel, S.diary)}${S.leads}${S.ads}${S.calendar}${S.monthly}<div class="row2">${S.creative}${S.sched}</div>${S.note}</div></div></div>${SCRIPT}`;
+    : `<div class="board">${H}<div class="grid">${S.rail}<div class="main">${renderNow(p, T)}${S.kpis}${two(S.funnel, S.diary)}${S.stages}${S.older}${S.leads}${S.ads}${S.calendar}${S.monthly}<div class="row2">${S.creative}${S.sched}</div>${S.note}</div></div></div>${SCRIPT}`;
   return page(body);
+}
+
+// ---------- Where every booked lead is now ----------
+// Owner, 15 Dec 2026: "have none of my ads actually converted yet?" and whether that is because the
+// consultations have not happened yet or because people came and have not come back. Every booked
+// lead sits in exactly one stage, worked out from the lead itself, never from a stored total.
+type Stages = { paid: Lead[]; cameNotPaid: Lead[]; cameDidNot: Lead[]; noShow: Lead[]; awaiting: Lead[]; toCome: Lead[] };
+function bookedStages(leads: Lead[], now = Date.now()): Stages {
+  const s: Stages = { paid: [], cameNotPaid: [], cameDidNot: [], noShow: [], awaiting: [], toCome: [] };
+  for (const l of leads.filter((x) => x.status === "booked")) {
+    if (l.treated === true) s.paid.push(l);
+    else if (l.attended === true) (l.treated === false ? s.cameDidNot : s.cameNotPaid).push(l);
+    else if (l.attended === false || l.attended === "cancelled") s.noShow.push(l);
+    else if (l.apptIso && Date.parse(l.apptIso) <= now) s.awaiting.push(l);
+    else s.toCome.push(l);
+  }
+  const byAppt = (a: Lead, b: Lead) => (a.apptIso ?? "").localeCompare(b.apptIso ?? "");
+  Object.values(s).forEach((arr) => arr.sort(byAppt));
+  return s;
+}
+
+function renderStages(s: Stages, booked: number): string {
+  if (!booked) return "";
+  const DAY = 86400000;
+  const day = (iso?: string) => iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }) : "";
+  const since = (iso?: string) => iso ? Math.floor((Date.now() - Date.parse(iso)) / DAY) : 0;
+  const names = (ls: Lead[], f: (l: Lead) => string) => ls.map((l) => `<span class="chip">${esc(l.name.replace(/ \(.*\)$/, ""))} <em>${esc(f(l))}</em></span>`).join("");
+  // Consultations still to come, by month, so the wait is visible.
+  const byMonth = new Map<string, number>();
+  for (const l of s.toCome) { const k = l.apptIso ? new Date(l.apptIso).toLocaleDateString("en-GB", { month: "long", timeZone: "Europe/London" }) : "No date"; byMonth.set(k, (byMonth.get(k) ?? 0) + 1); }
+  const monthText = [...byMonth.entries()].map(([m, n]) => `${n} in ${m}`).join(", ");
+  const rows: { key: keyof Stages; label: string; colour: string; pend?: boolean; why: string; chips: string }[] = [
+    { key: "paid", label: "Paying patient", colour: "var(--good)", why: "Came to the consultation and paid for a treatment or skincare.", chips: names(s.paid, (l) => `${l.valueToDate || l.firstValue ? gbp0(l.valueToDate ?? l.firstValue ?? 0) : ""}`) },
+    { key: "cameNotPaid", label: "Came, not paid yet", colour: "var(--sage-deep)", why: "Had the consultation and a plan, no paid visit yet. They count as paying if they pay within 60 days of the consultation.", chips: names(s.cameNotPaid, (l) => `seen ${day(l.apptIso)}, ${Math.max(0, 60 - since(l.apptIso))} days left`) },
+    { key: "cameDidNot", label: "Came, did not pay", colour: "var(--watch)", why: "60 days passed after the consultation with no paid visit.", chips: names(s.cameDidNot, (l) => `seen ${day(l.apptIso)}`) },
+    { key: "noShow", label: "No-show or cancelled", colour: "var(--bad)", why: "Booked but did not come, and no new date.", chips: names(s.noShow, (l) => `${l.attended === "cancelled" ? "cancelled" : "missed"} ${day(l.apptIso)}`) },
+    { key: "awaiting", label: "Seen, result due", colour: "var(--slate)", why: "The consultation date has passed; ANS is read for the result at 08:00 the next morning.", chips: names(s.awaiting, (l) => day(l.apptIso)) },
+    { key: "toCome", label: "Consultation still to come", colour: "var(--line)", pend: true, why: s.toCome.length ? `Not had their consultation yet: ${monthText}. Next on ${day(s.toCome[0].apptIso)}.` : "None waiting.", chips: "" },
+  ];
+  const bar = rows.filter((r) => s[r.key].length).map((r) => `<span title="${esc(r.label)}: ${s[r.key].length}" style="width:${((100 * s[r.key].length) / booked).toFixed(2)}%;background:${r.pend ? "repeating-linear-gradient(45deg, var(--line), var(--line) 5px, var(--panel) 5px, var(--panel) 10px)" : r.colour}"></span>`).join("");
+  const list = rows.map((r) => `<li><i style="background:${r.pend ? "var(--line)" : r.colour}"></i><span><strong>${esc(r.label)}</strong><span class="why">${esc(r.why)}</span>${r.chips ? `<span class="chips">${r.chips}</span>` : ""}</span><b>${s[r.key].length}</b></li>`).join("");
+  const seen = s.paid.length + s.cameNotPaid.length + s.cameDidNot.length + s.noShow.length + s.awaiting.length;
+  const head = `Of ${booked} booked consultations, ${s.toCome.length} have not happened yet. ${seen} have had their date: ${s.paid.length} paid, ${s.cameNotPaid.length} came and have not paid yet${s.cameDidNot.length ? `, ${s.cameDidNot.length} came and did not pay` : ""}, ${s.noShow.length} did not come${s.awaiting.length ? `, ${s.awaiting.length} awaiting the result` : ""}.`;
+  return `      <div class="card"><span class="q">Why so few paying patients yet</span><h2>Where every booked lead is now</h2>
+        <p>${esc(head)}</p>
+        <div class="stbar" role="img" aria-label="${esc(head)}">${bar}</div>
+        <ul class="stlist">${list}</ul>
+        <p class="muted-s">Worked out from each lead on every refresh. Names are first name and initial only.</p>
+      </div>
+<style>.stbar{display:flex;height:22px;border-radius:4px;overflow:hidden;gap:2px;margin:6px 0 10px}.stbar span{display:block;min-width:4px}
+.stlist{list-style:none;margin:0;padding:0;display:grid;font-size:13px}.stlist li{display:grid;grid-template-columns:12px minmax(0,1fr) 40px;gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line)}.stlist li:last-child{border-bottom:0}
+.stlist li>i{width:12px;height:12px;border-radius:3px;margin-top:3px}.stlist li>b{text-align:right;font-variant-numeric:tabular-nums;font-size:15px}.stlist .why{display:block;color:var(--muted);font-size:12px}
+.stlist .chips,.oldchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.stlist .chip,.oldchips .chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}.stlist .chip em,.oldchips .chip em{font-style:normal;color:var(--muted)}</style>
+`;
+}
+
+function renderOlder(o: Older | undefined, newSpend: number, newLeads: number, newBooked: number, newPaying: number): string {
+  if (!o) return "";
+  const pts = o.patients.filter((x) => !x.alsoNewLead);
+  const spend = o.campaigns.reduce((s, c) => s + c.spend, 0);
+  const metaLeads = o.campaigns.reduce((s, c) => s + c.metaLeads, 0);
+  const paid = pts.filter((x) => x.paid === true);
+  const came = pts.filter((x) => x.attended === true);
+  const noShow = pts.filter((x) => x.attended === false || x.attended === "cancelled");
+  const toCome = pts.filter((x) => x.attended == null);
+  const pounds = paid.reduce((s, x) => s + (x.paidValue ?? 0), 0);
+  const day = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" }) : "";
+  const row = (label: string, a: string, b: string) => `<tr><td class="v">${esc(label)}</td><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
+  const per = (n: number, d: number) => (d ? gbp0(n / d) : "n/a");
+  const camp = o.campaigns.map((c) => {
+    const k = /demand/i.test(c.name) ? "demand" : "prelaunch";
+    const ps = pts.filter((x) => x.campaign === k);
+    return `<li><span><strong>${esc(c.name)}</strong><span class="why">${gbp0(c.spend)}, ${c.metaLeads} leads, ${gbp(c.spend / c.metaLeads)} each</span></span><b>${ps.length} in the diary, ${ps.filter((x) => x.paid === true).length} paying</b></li>`;
+  }).join("");
+  const chips = pts.map((x) => `<span class="chip">${esc(x.name)} <em>${esc(x.paid === true ? `paid ${gbp0(x.paidValue ?? 0)}` : x.attended === true ? `came ${day(x.apptIso)}, not paid yet` : x.attended === false ? `missed ${day(x.apptIso)}` : x.attended === "cancelled" ? "cancelled" : `due ${day(x.apptIso)}`)}</em></span>`).join("");
+  const also = o.patients.filter((x) => x.alsoNewLead).length;
+  return `      <div class="card"><span class="q">Winchester's older campaigns</span><h2>The June and July list builders, traced into the Winchester diary</h2>
+        <div class="table-wrap"><table class="wow"><thead><tr><th>Measure</th><th>Older (Jun to Nov)</th><th>New (from Nov)</th></tr></thead><tbody>
+          ${row("Spent", gbp0(spend), gbp0(newSpend))}
+          ${row("Leads", String(metaLeads), String(newLeads))}
+          ${row("In the Winchester diary", String(pts.length), String(newBooked))}
+          ${row("Came to the consultation", String(came.length), "")}
+          ${row("Paying patients", String(paid.length), String(newPaying))}
+          ${row("Cost per paying patient", per(spend, paid.length), per(newSpend, newPaying))}
+          ${row("Paid so far", gbp0(pounds), "")}
+          ${row("Still to come", String(toCome.length), "")}
+          ${row("No-show or cancelled", String(noShow.length), "")}
+        </tbody></table></div>
+        <ul class="steps">${camp}</ul>
+        ${chips ? `<div class="oldchips">${chips}</div>` : ""}
+        <p class="muted-s">Read ${esc(new Date(o.asOf).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" }))}. ${esc(o.method ?? "")} These leads were built as a waiting list months before opening, so they were never meant to pay for themselves at once.${also ? ` ${also} of them also sent a new form and are counted in the new figures, not here.` : ""}${o.uncertain?.length ? ` <span class="pill warn">Needs checking: ${esc(o.uncertain.join("; "))}</span>` : ""}</p>
+      </div>
+`;
 }
 
 // ---------- The next 12 months, on real dates ----------
@@ -360,7 +461,9 @@ function renderTimeline(plan: Plan, meta?: { asOf: string; campaigns: MetaCamp[]
   // Running, ready or scheduled, or forecast: read from Meta, never typed in (owner, 18 Nov 2026).
   type St = "running" | "ready" | "forecast" | "done";
   const mc = meta?.campaigns ?? [];
-  const linked = (c: Campaign) => (c.meta ?? []).map((id) => mc.find((x) => x.id === id)).filter(Boolean) as MetaCamp[];
+  // meta is a list of Meta campaign ids; the vouchers campaign wrote it as { campaignIds: [...] }.
+  const metaIds = (c: Campaign): string[] => Array.isArray(c.meta) ? c.meta : ((c.meta as unknown as { campaignIds?: string[] } | undefined)?.campaignIds ?? []);
+  const linked = (c: Campaign) => metaIds(c).map((id) => mc.find((x) => x.id === id)).filter(Boolean) as MetaCamp[];
   const stateOf = (c: Campaign): St => {
     if (c.end && c.end.slice(0, 10) < today) return "done";
     const L = linked(c);

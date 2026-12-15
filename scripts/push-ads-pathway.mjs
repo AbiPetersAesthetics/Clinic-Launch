@@ -26,6 +26,10 @@ if (existsSync(ideasFile)) data.ideas = JSON.parse(readFileSync(ideasFile, "utf8
 const monthlyFile = path.join(path.dirname(file), "..", "monthly-plan.json");
 if (existsSync(monthlyFile)) data.monthly = JSON.parse(readFileSync(monthlyFile, "utf8"));
 
+// The older Winchester campaigns traced into the diary, ads/meta/pathway/older-campaigns.json.
+const olderFile = path.join(path.dirname(file), "older-campaigns.json");
+if (existsSync(olderFile)) data.older = JSON.parse(readFileSync(olderFile, "utf8"));
+
 const client = new Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 await client.query(`CREATE TABLE IF NOT EXISTS ads_pathway_snapshots (
