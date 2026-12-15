@@ -200,4 +200,58 @@ export function registerTools(server: McpServer, ans: AnsClient) {
       } catch (e) { return fail(e); }
     },
   );
+
+  // ---------- Full access ----------
+  // Everything the portal can do, for whatever the typed tools above do not cover. Reads run
+  // straight away. Anything that changes data shows a preview unless confirm is true.
+
+  server.tool(
+    "ans_read",
+    "Read any ANS portal page or JSON feed by path, for example /clients/123, /appointments/456, /reports/overview or /settings/gift-vouchers. HTML is returned as readable text with links and form fields listed; JSON is returned as is.",
+    { path: z.string().startsWith("/"), raw_html: z.boolean().optional() },
+    async ({ path, raw_html }) => {
+      try {
+        const body = await ans.request(path, { accept: "html" });
+        const t = body.trim();
+        if (t.startsWith("{") || t.startsWith("[")) return ok(JSON.parse(t));
+        if (raw_html) return { content: [{ type: "text" as const, text: t.slice(0, 200000) }] };
+        const $ = cheerio.load(t);
+        $("script,style,noscript,svg").remove();
+        const forms = $("form").map((_, f) => ({
+          method: ($(f).attr("method") || "get").toUpperCase(),
+          action: $(f).attr("action"),
+          fields: $(f).find("[name]").map((_, e) => ({ name: $(e).attr("name"), value: $(e).attr("type") === "password" || $(e).attr("name") === "_token" ? undefined : ($(e).val() ?? $(e).text()) })).get(),
+        })).get().filter((f: any) => !/logout/.test(f.action || ""));
+        const props = $("*").toArray().flatMap((el: any) => Object.entries(el.attribs || {}).filter(([k, v]) => k.startsWith(":") && /^[\[{]/.test(String(v).trim())).map(([k, v]) => ({ component: el.name, prop: k, data: (() => { try { return JSON.parse(String(v)); } catch { return null; } })() })));
+        const links = [...new Set($("a[href]").map((_, a) => $(a).attr("href")).get().filter((h: string) => h.includes("aestheticnursesoftware.com") || h.startsWith("/")))].slice(0, 200);
+        const text = $("body").text().replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, 60000);
+        return ok({ text, forms, props, links });
+      } catch (e) { return fail(e); }
+    },
+  );
+
+  server.tool(
+    "ans_write",
+    "Send any change to ANS: a form post (Laravel style, use _method for PUT, PATCH or DELETE) or a JSON request, to any portal path. Find the path and fields first with ans_read. With confirm false (the default) it only describes the change; set confirm true only after the user has agreed to that exact change.",
+    {
+      method: z.enum(["POST", "PUT", "PATCH", "DELETE"]),
+      path: z.string().startsWith("/"),
+      form: z.record(z.union([z.string(), z.array(z.string())])).optional(),
+      json: z.unknown().optional(),
+      summary: z.string().describe("Plain English description of the change, shown back to the user"),
+      confirm: z.boolean().default(false),
+    },
+    async ({ method, path, form, json, summary, confirm }) => {
+      try {
+        if (!form && json === undefined && method !== "DELETE") throw new AnsError("Give form fields or a JSON body.");
+        if (!confirm) return ok({ preview: summary, method, path, fields: form ? Object.keys(form) : undefined, saved: false });
+        const f = form ? { ...form } : undefined;
+        if (f && method !== "POST") f._method = method;
+        const res = await ans.request(path, f ? { method: "POST", form: f } : { method, json: json ?? {} });
+        let detail: unknown = res.slice(0, 2000);
+        try { detail = JSON.parse(res); } catch { /* HTML response */ }
+        return ok({ saved: true, change: summary, response: detail });
+      } catch (e) { return fail(e); }
+    },
+  );
 }

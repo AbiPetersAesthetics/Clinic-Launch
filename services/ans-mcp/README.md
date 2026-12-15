@@ -1,6 +1,6 @@
 # ANS connector (ans-mcp)
 
-A private MCP server that lets Claude read our Aesthetic Nurse Software (ANS) account and, when asked and confirmed, add availability exceptions. ANS has no API, so it signs in with a dedicated staff login and uses the same requests the portal's own pages make. `endpoints.md` maps them.
+A private MCP server that gives Claude full access to our Aesthetic Nurse Software (ANS) account: it can read anything and, once the change is confirmed, change anything. ANS has no API, so it signs in with a dedicated staff login and uses the same requests the portal's own pages make. `endpoints.md` maps them.
 
 Runs on Google Cloud Run in London (europe-west2), same pattern as the Gmail connectors.
 
@@ -17,8 +17,10 @@ Runs on Google Cloud Run in London (europe-west2), same pattern as the Gmail con
 | `get_stock` | Retail stock levels. |
 | `get_payments` | Totals from the first page of Payments, grouped by type, method and status. No names. |
 | `add_availability_exception` | Open on a date or close for a range. Shows a preview unless `confirm: true`. |
+| `ans_read` | Any portal page or feed by path: patient records, appointments, notes, reports, vouchers, settings. Returns readable text, form fields, embedded data and links. |
+| `ans_write` | Any change by path: form posts (PUT, PATCH, DELETE via `_method`) or JSON. Preview unless `confirm: true`. |
 
-Not in version 1: treatment price changes, time blocks, adding products, and anything that deletes, refunds or reads clinical notes, consent forms or photos.
+Full access (owner, 15 Dec 2026). Every change goes through a preview first, and Claude asks before confirming. Refunds, deletions and messages to patients are always asked about individually. Prescriptions stay with the prescriber.
 
 ## Security
 
@@ -29,7 +31,7 @@ Not in version 1: treatment price changes, time blocks, adding products, and any
 
 ## Set up (Cloud Shell)
 
-1. In ANS: Settings > Staff Logins > add a login called "Claude Connector" with the lowest role that can see the diary, treatments, products, stock, payments and availability.
+1. In ANS: Settings > Staff Logins > add a login called "Claude Connector" with full (admin) access, so every page is reachable. Do not reuse your own login.
 2. Open Cloud Shell in the same Google Cloud project as the Gmail connectors, then:
 
 ```

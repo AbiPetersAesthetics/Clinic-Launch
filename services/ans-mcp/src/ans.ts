@@ -67,7 +67,7 @@ export class AnsClient {
   }
 
   // GET or POST, signing in first or again when the session has expired.
-  async request(path: string, opts: { method?: string; json?: unknown; accept?: "json" | "html" } = {}, retried = false): Promise<string> {
+  async request(path: string, opts: { method?: string; json?: unknown; form?: Record<string, string | string[]>; accept?: "json" | "html" } = {}, retried = false): Promise<string> {
     if (!this.cookies.size) await this.login();
     const headers: Record<string, string> = { "X-Requested-With": "XMLHttpRequest", Accept: opts.accept === "html" ? "text/html" : "application/json" };
     let body: string | undefined;
@@ -77,6 +77,14 @@ export class AnsClient {
       const x = this.cookies.get("XSRF-TOKEN");
       if (x) headers["X-XSRF-TOKEN"] = decodeURIComponent(x);
       body = JSON.stringify(opts.json);
+    } else if (opts.form) {
+      // Laravel form posts: _token in the body, PUT/PATCH/DELETE sent as POST with _method.
+      const f = new URLSearchParams();
+      for (const [k, v] of Object.entries(opts.form)) for (const x of [v].flat()) f.append(k, x);
+      if (!f.has("_token")) f.set("_token", this.csrf);
+      headers["Content-Type"] = "application/x-www-form-urlencoded";
+      headers["X-CSRF-TOKEN"] = this.csrf;
+      body = f.toString();
     }
     const res = await this.raw(path, { method: opts.method || (body ? "POST" : "GET"), headers, body });
     const loc = res.headers.get("location") || "";
