@@ -331,45 +331,95 @@ export function FollowUps({ op }: { op: any }) {
   );
 }
 
-// How each part of the business is doing, one traffic light per area (owner, 15 Dec 2026). Worked
-// out by the server from the live figures every time the brief is built (lib/areas.ts). On Today
-// it is a row of lights that opens out; on an area's own page it shows that area's assessments open.
-const LIGHT: Record<string, string> = { good: "bg-good", watch: "bg-watch", act: "bg-act", none: "bg-ink-muted" };
-const LIGHT_WORD: Record<string, string> = { good: "Green", watch: "Amber", act: "Red", none: "Grey" };
-function HealthRow({ a, open, onToggle, href }: { a: any; open: boolean; onToggle: () => void; href: boolean }) {
+// How each part of the business is doing (owner, 15 Dec 2026: a score for each area on Today that
+// opens out, an in-depth improvement summary for each, and what has changed). Worked out by the
+// server from the live figures every time the brief is built (lib/areas.ts): a score out of 10, what
+// is working, what is not, what to do next and what has moved since the last check a week earlier.
+const HTONE: Record<string, { bar: string; edge: string; text: string; word: string }> = {
+  good: { bar: "bg-good", edge: "border-l-good", text: "text-good", word: "Green" }, watch: { bar: "bg-watch", edge: "border-l-watch", text: "text-watch", word: "Amber" },
+  act: { bar: "bg-act", edge: "border-l-act", text: "text-act", word: "Red" }, none: { bar: "bg-line-strong", edge: "border-l-line-strong", text: "text-ink-muted", word: "Not measured" },
+};
+const shortDay = (ymd: string) => new Date(ymd + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+function Trend({ a }: { a: any }) {
+  if (a.score == null) return <span className="text-[0.78rem] text-ink-muted">Not measured yet</span>;
+  if (a.since?.score == null) return <span className="text-[0.78rem] text-ink-muted">First reading</span>;
+  const d = Math.round((a.score - a.since.score) * 10) / 10;
+  return <span className={`text-[0.78rem] font-semibold tabular ${d > 0 ? "text-good" : d < 0 ? "text-act" : "text-ink-muted"}`}>{d > 0 ? "Up" : d < 0 ? "Down" : "No change"}{d ? ` ${Math.abs(d).toFixed(1)}` : ""} since {shortDay(a.since.date)}</span>;
+}
+function Tile({ a, selected, onClick }: { a: any; selected: boolean; onClick: () => void }) {
+  const t = HTONE[a.level] ?? HTONE.none;
   return (
-    <li className="py-2.5 grid gap-1.5 min-w-0">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center gap-3 text-left min-h-[44px] min-w-0">
-        <span aria-label={LIGHT_WORD[a.level]} role="img" className={`w-3.5 h-3.5 rounded-full shrink-0 ${LIGHT[a.level] ?? LIGHT.none}`} />
-        <span className="grid min-w-0">
-          <span className="text-[1.02rem] font-semibold text-ink">{a.title} <span className="font-normal text-ink-2">· {a.word}</span></span>
-          <span className="text-[0.9rem] text-ink-2 leading-snug">{a.headline}</span>
-        </span>
-        <span aria-hidden className="ml-auto text-ink-muted text-[0.9rem]">{open ? "Hide" : "Show"}</span>
-      </button>
-      {open && (
-        <div className="grid gap-1.5 pl-[1.6rem]">
-          <ul className="grid gap-1 list-disc pl-4">
-            {a.points.map((p: string, i: number) => <li key={i} className="text-[0.92rem] text-ink leading-snug">{p}</li>)}
-          </ul>
-          {href && <a href={a.href} className="underline text-[0.88rem] text-ink-2 min-h-[36px] inline-flex items-center">Open {a.title}</a>}
-        </div>
+    <button type="button" onClick={onClick} aria-pressed={selected}
+      className={`text-left rounded-xl border bg-card px-3.5 py-3 grid gap-1.5 min-w-0 transition-shadow ${selected ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-border hover:border-line-strong"}`}>
+      <span className="text-[0.72rem] font-bold uppercase tracking-[0.12em] text-ink-2 truncate">{a.title}</span>
+      <span className="flex items-baseline gap-1">
+        <span className="text-[1.9rem] leading-none font-semibold tabular text-ink">{a.score == null ? "--" : a.score.toFixed(1)}</span>
+        <span className="text-[0.8rem] text-ink-muted">/10</span>
+      </span>
+      <span className="h-1.5 rounded-full bg-line overflow-hidden" aria-hidden><span className={`block h-full rounded-full ${t.bar}`} style={{ width: `${Math.max(4, (a.score ?? 0) * 10)}%` }} /></span>
+      <span className={`text-[0.86rem] font-semibold leading-tight ${t.text}`}><span className="sr-only">{t.word}: </span>{a.word}</span>
+      <Trend a={a} />
+    </button>
+  );
+}
+function Detail({ a, link }: { a: any; link: boolean }) {
+  const t = HTONE[a.level] ?? HTONE.none;
+  return (
+    <article className={`rounded-xl border border-border bg-card border-l-4 ${t.edge} px-4 py-4 sm:px-6 sm:py-5 grid gap-4 min-w-0`} aria-labelledby={`hd-${a.key}`}>
+      <header className="grid gap-1">
+        <h3 id={`hd-${a.key}`} className="text-[1.15rem] font-semibold text-ink">{a.title} <span className="tabular text-ink-2 font-normal">{a.score == null ? "" : `${a.score.toFixed(1)} out of 10`}</span></h3>
+        <p className="text-[1.02rem] text-ink leading-relaxed max-w-[68ch]">{a.headline}</p>
+      </header>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-1.5 content-start min-w-0">
+          <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-good">What is working</h4>
+          {a.working.length ? <ul className="grid gap-1.5">{a.working.map((x: string, i: number) => <li key={i} className="text-[0.93rem] text-ink leading-snug pl-3 border-l-2 border-good/40">{x}</li>)}</ul> : <p className="text-[0.9rem] text-ink-muted">Nothing on target yet.</p>}
+        </section>
+        <section className="grid gap-1.5 content-start min-w-0">
+          <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-act">What is not</h4>
+          {a.notWorking.length ? <ul className="grid gap-1.5">{a.notWorking.map((x: string, i: number) => <li key={i} className="text-[0.93rem] text-ink leading-snug pl-3 border-l-2 border-act/40">{x}</li>)}</ul> : <p className="text-[0.9rem] text-ink-muted">Nothing off target.</p>}
+        </section>
+      </div>
+      {a.actions.length > 0 && (
+        <section className="grid gap-2 border-t border-border pt-3">
+          <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-ink">What to do next</h4>
+          <ol className="grid gap-2.5">
+            {a.actions.map((x: any, i: number) => (
+              <li key={i} className="grid grid-cols-[1.6rem_1fr] gap-x-2 min-w-0">
+                <span className="tabular text-[0.95rem] font-semibold text-ink-2">{i + 1}.</span>
+                <span className="grid gap-0.5 min-w-0"><span className="text-[0.95rem] font-semibold text-ink leading-snug">{x.do}</span><span className="text-[0.88rem] text-ink-2 leading-snug">{x.why}</span></span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
-    </li>
+      <section className="grid gap-1 border-t border-border pt-3">
+        <h4 className="text-[0.75rem] font-bold uppercase tracking-[0.12em] text-ink">Since the last check</h4>
+        {a.since?.date ? (
+          <>
+            <p className="text-[0.9rem] text-ink-2">Compared with {shortDay(a.since.date)}: score {a.since.score == null ? "not measured" : a.since.score.toFixed(1)} then, {a.score == null ? "not measured" : a.score.toFixed(1)} now.</p>
+            {a.since.changes.length ? <ul className="grid gap-1">{a.since.changes.map((c: string, i: number) => <li key={i} className="text-[0.9rem] text-ink">{c}</li>)}</ul> : <p className="text-[0.9rem] text-ink-muted">The measures behind it have not moved.</p>}
+          </>
+        ) : <p className="text-[0.9rem] text-ink-muted">First reading today. From tomorrow this shows what has moved, measured against a week earlier.</p>}
+      </section>
+      {link && <a href={a.href} className="justify-self-start underline underline-offset-2 text-[0.9rem] text-ink-2 min-h-[40px] inline-flex items-center">Open the {a.title.toLowerCase()} page</a>}
+    </article>
   );
 }
 export function Health({ areas, only, title = "How the business is doing" }: { areas: any[] | undefined; only?: string[]; title?: string }) {
   const list = (areas ?? []).filter((a) => !only || only.includes(a.key));
-  const [open, setOpen] = useState<string | null>(only ? list[0]?.key ?? null : null);
+  const [sel, setSel] = useState<string | null>(only ? list[0]?.key ?? null : null);
   if (!list.length) return null;
-  const count = (l: string) => list.filter((a) => a.level === l).length;
+  const scored = list.filter((a) => a.score != null);
+  const overall = scored.length ? Math.round((scored.reduce((t, a) => t + a.score, 0) / scored.length) * 10) / 10 : null;
+  const chosen = list.find((a) => a.key === sel) ?? null;
   return (
-    <Section title={title} id={only ? `health-${only.join("-")}` : "health"} keepOpen
-      note={only ? undefined : [count("good") && `${count("good")} green`, count("watch") && `${count("watch")} amber`, count("act") && `${count("act")} red`].filter(Boolean).join(", ")}>
-      <ul className="divide-y divide-border -my-1">
-        {list.map((a) => <HealthRow key={a.key} a={a} open={open === a.key} onToggle={() => setOpen(open === a.key ? null : a.key)} href={!only} />)}
-      </ul>
-      <p className="text-[0.8rem] text-ink-muted">Worked out from today's figures each time this page loads. Green on target, amber mixed, red losing money or patients now.</p>
+    <Section title={title} id={only ? `health-${only.join("-")}` : "health"} keepOpen note={!only && overall != null ? `overall ${overall.toFixed(1)} out of 10` : undefined}>
+      <div className={`grid gap-2 ${list.length > 2 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
+        {list.map((a) => <Tile key={a.key} a={a} selected={sel === a.key} onClick={() => setSel(sel === a.key ? null : a.key)} />)}
+      </div>
+      {chosen ? <Detail a={chosen} link={!only} /> : <p className="text-[0.88rem] text-ink-2">Tap an area for what is working, what is not and what to do next.</p>}
+      <p className="text-[0.78rem] text-ink-muted leading-relaxed">Scored from today's figures each time this page loads, against the targets: green 7.5 and over, amber 5 to 7.4, red under 5. Half way to a target scores about 3.5, so a low score means a real gap.</p>
     </Section>
   );
 }

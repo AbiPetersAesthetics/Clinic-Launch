@@ -259,7 +259,7 @@ export function moneySummary(J: any | null, cards: CardLite[], now = new Date(),
   if (state !== "stale" && alerts.some((a) => a.level === "act")) state = "act";
 
   const kpis: Kpi[] = [
-    bank ? { label: "Bank", value: gbp0(bank.balanceGbp), compare: `Tide, typed for ${dayMonth(bank.asAt)}`, source: bankChip } : { label: "Bank", value: null, notMeasured: { reason: "type today's balance on Money" }, source: bankChip },
+    bank ? { label: "Bank", value: gbp0(bank.balanceGbp), compare: `all accounts and Stripe, typed for ${dayMonth(bank.asAt)}`, source: bankChip } : { label: "Bank", value: null, notMeasured: { reason: "type today's balance on Money" }, source: bankChip },
     low ? { label: "Lowest month-end ahead", value: gbp0(low.bank), compare: `${low.month}, from the plan${bankChip.state === "stale" ? " (built on a stale bank figure)" : ""}`, source: bankChip, tone: low.bank < 0 ? "act" : low.bank < floor ? "watch" : undefined } : { label: "Lowest month-end", value: null, notMeasured: { reason: "the plan has no months ahead" } },
     (() => {
       const wk = clinic?.takings?.rows?.[0], mo = (clinic?.takings?.rows ?? []).find((r: any) => /so far/i.test(r.period));

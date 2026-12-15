@@ -116,7 +116,7 @@ export async function composeBrief(projectId: number) {
     items: items.slice(0, 5), more: Math.max(0, items.length - 5), total: open.length,
     questions: open,
     operating: op,
-    health: op ? areas(op, money, ads) : [],
+    health: op ? await areas(projectId, op, money, ads, op.today) : [],
     handled: { reminders: side.reminders.length, lookups: side.lookups.length },
     vitals,
     runs: { line: runsLine(runs, missedOthers), count: runs.length, since: new Date(now.getTime() - 24 * 3600000).toISOString() },
