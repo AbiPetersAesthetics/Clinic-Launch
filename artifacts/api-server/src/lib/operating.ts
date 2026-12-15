@@ -8,6 +8,7 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { latestBoard } from "./board-data";
 import { freshness, dayMonth, type Chip } from "./freshness";
+import { buildCashModel } from "../routes/cash-model";
 
 // The 10 Dec 2026 review's weekly numbers. Winchester stands alone at about £14,700 a month, which is
 // about £900 a clinic day over sixteen clinic days. Change a target here and every screen follows.
@@ -149,9 +150,54 @@ export function scorecard(ops: any | null, reviews: any | null, cpb: number | nu
   return out;
 }
 
+export interface Insight { key: string; tone: "act" | "watch" | "good"; headline: string; detail: string; href: string }
+
+// What ALFRED sees (owner, 15 Dec 2026: "We would benefit from growth insights", "useful like
+// Iron Man's"). Plain rules over measured figures, biggest money first, each saying what to do. Never
+// an AI pass, so a line cannot invent a number.
+function insights(ops: any, plans: any, reviews: any, months: any[], ahead: any[], chase: ChaseRow[]): Insight[] {
+  const out: (Insight & { w: number })[] = [];
+  const T = TARGETS;
+  const notSent = (plans?.chase ?? []).filter((p: any) => p.emailed === false);
+  if (notSent.length) { const v = notSent.reduce((t: number, p: any) => t + (n(p.value) ?? 0), 0); out.push({ w: 100, key: "plans-unsent", tone: "act", href: "#chase", headline: `${notSent.length} treatment plans worth ${gbp0(v)} were never emailed`, detail: "They were issued in the plan app but the patient was not sent the link. Sending them is the quickest money on this screen." }); }
+  const pw = plans?.clinics?.winchester;
+  if (pw?.open) out.push({ w: 90, key: "plans-open", tone: "watch", href: "#chase", headline: `${pw.open} Winchester plans worth ${gbp0(pw.openValue)} have no answer`, detail: `${pw.wentAhead} of ${pw.issued} plans have gone ahead so far, worth ${gbp0(pw.wentAheadValue)}. At Bedhampton ${plans.clinics.bedhampton?.noAnswer ?? 0} plans expired with nobody following them up: a message at day two and day ten stops that here.` });
+  const c = ops?.consultations;
+  if (c && c.held >= 5) { const led = c.held - c.nothingYet; const r = led / c.held; out.push({ w: r >= T.consultToTreatment ? 20 : 80, key: "conversion", tone: r >= T.consultToTreatment ? "good" : "act", href: "#chase", headline: `${c.nothingYet} of ${c.held} consultations since opening have nothing booked`, detail: `${c.treatedSameDay} were treated or bought on the day and ${c.bookedAhead} booked ahead: ${pct(r)} against a target of ${pct(T.consultToTreatment)}. Each of the ${c.nothingYet} is in People to chase.` }); }
+  const tw = week(ops, "This week")?.winchester;
+  if (tw && n(tw.treatments) != null && n(tw.consultations) != null && tw.treatments + tw.consultations > 0) { const share = tw.consultations / (tw.treatments + tw.consultations); if (share >= 0.6) out.push({ w: 70, key: "mix", tone: "watch", href: "/clinic/diary", headline: `${pct(share)} of this week's Winchester appointments are free consultations`, detail: `${tw.consultations} consultations and ${tw.treatments} treatments over ${tw.clinicDays} clinic days. Paid treatment time is ${(Math.round((tw.treatments / Math.max(1, tw.clinicDays)) * 10) / 10)} a day against ${T.treatmentsPerDay}. Capping consultations at three a day leaves room to treat on the day.` }); }
+  const a = ops?.attendance?.winchester;
+  if (a) { const tot = a.attended + a.cancelled + a.noShows, gone = Math.max(0, a.cancelled - (a.rebooked ?? 0)) + a.noShows; if (tot >= 10 && gone / tot > T.lost) out.push({ w: 60, key: "lost", tone: "watch", href: "/clinic/diary", headline: `${gone} of ${tot} Winchester bookings were lost`, detail: `${Math.max(0, a.cancelled - (a.rebooked ?? 0))} cancelled without rebooking and ${a.noShows} did not show, ${dayMonth(ops.attendance.from)} to ${dayMonth(ops.attendance.to)}. A reminder the day before, or a small deposit on consultations, is the usual fix.` }); }
+  const thin = ahead.find((w: any) => w.label !== "This week" && w.winchester && w.winchester.fill < 0.6);
+  if (thin) out.push({ w: 50, key: "gap", tone: "watch", href: "/clinic/diary", headline: `The week of ${dayMonth(thin.from)} is ${pct(thin.winchester.fill)} booked at Winchester`, detail: `${Math.round(thin.winchester.openMins / 60)} hours are still open. It is the first week ahead under 60% full, so it is the one to point the ads and the follow-ups at.` });
+  const [, cur, next] = months;
+  for (const [mo, when, wgt] of [[cur, "this month", 65], [next, "next month", 55]] as const) {
+    const w = mo?.winchester; if (!w || w.plan == null || (w.taken == null && w.booked == null)) continue;
+    const have = (w.taken ?? 0) + (w.booked ?? 0), gap = w.plan - have;
+    out.push({ w: gap > 0 ? wgt : 15, key: `rev-${mo.month}`, tone: gap > 0 ? "watch" : "good", href: "/money/takings", headline: gap > 0 ? `Winchester is ${gbp0(gap)} short of the plan for ${mo.label}` : `Winchester is ${gbp0(-gap)} ahead of the plan for ${mo.label}`, detail: `${gbp0(w.taken ?? 0)} taken and ${gbp0(w.booked ?? 0)} booked ${when}, against ${gbp0(w.plan)} in the plan. As invoiced, with VAT.` });
+  }
+  const mine = (reviews?.profiles ?? []).filter((p: any) => p.ours);
+  const un = mine.reduce((t: number, p: any) => t + (n(p.unanswered) ?? 0), 0);
+  if (un >= 5) out.push({ w: 25, key: "replies", tone: "watch", href: "/patients/reviews", headline: `${un} Google reviews have no reply`, detail: mine.map((p: any) => `${p.clinic}: ${p.unanswered ?? 0}`).join(", ") + ". Replies are drafted by the Tuesday run and posted after your yes." });
+  const px = ops?.patients?.winchester;
+  if (px?.new) out.push({ w: 10, key: "new", tone: "good", href: "/patients", headline: `${px.new} new patients at Winchester this month`, detail: `${px.returning} returning. Month to date, from the ANS diary.` });
+  void chase;
+  return out.sort((x, y) => y.w - x.w).map(({ w, ...i }) => i);
+}
+
 export async function operating(projectId: number, cpb: number | null = null) {
   const now = new Date(), today = londonToday(now);
-  const [ops, plans, reviews, m] = await Promise.all([latestBoard(projectId, "ops"), latestBoard(projectId, "plans"), latestBoard(projectId, "reviews"), marks(projectId)]);
+  const [ops0, plans, reviews, revenue, m, J] = await Promise.all([latestBoard(projectId, "ops"), latestBoard(projectId, "plans"), latestBoard(projectId, "reviews"), latestBoard(projectId, "revenue"), marks(projectId), buildCashModel(projectId, { months: 24 }).catch(() => null)]);
+  // Money for each week comes from the invoice read (revenue), the rest of the week from the diary (ops).
+  const ops = ops0 ? { ...ops0, weeks: (ops0.weeks ?? []).map((w: any) => { const r = (revenue?.weeks ?? []).find((x: any) => x.from === w.from); const side = (k: string) => (r?.[k] && n(r[k].taken) != null ? { ...w[k], taken: r[k].taken, booked: r[k].booked ?? 0 } : w[k]); return { ...w, winchester: side("winchester"), bedhampton: side("bedhampton") }; }) } : null;
+  const planOf = (month: string) => ((J as any)?.rows ?? []).find((r: any) => r.month === month) ?? null;
+  const months = (revenue?.months ?? []).map((mo: any) => {
+    const p = planOf(mo.month);
+    const side = (k: "winchester" | "bedhampton", pk: "winc" | "bedh") => ({ taken: n(mo[k]?.taken), booked: n(mo[k]?.booked), retail: n(mo[k]?.retail), treatments: n(mo[k]?.treatments), plan: p ? Math.round(p[pk]?.gross ?? 0) : null });
+    const w = side("winchester", "winc"), b = side("bedhampton", "bedh");
+    const sum = (x: number | null, y: number | null) => (x == null && y == null ? null : (x ?? 0) + (y ?? 0));
+    return { month: mo.month, label: mo.label, when: mo.month < today.slice(0, 7) ? "last" : mo.month === today.slice(0, 7) ? "this" : "next", winchester: w, bedhampton: b, total: { taken: sum(w.taken, b.taken), booked: sum(w.booked, b.booked), plan: p ? Math.round(p.total?.gross ?? 0) : null } };
+  });
 
   // Who to chase: plans with no answer first (they carry a value), then consultations with nothing booked.
   const planRows: any[] = plans?.chase ?? [], opsRows: any[] = ops?.chase ?? [];
@@ -172,6 +218,7 @@ export async function operating(projectId: number, cpb: number | null = null) {
   });
 
   const sources: Chip[] = [freshness("ops", ops?.updatedIso ?? null, { now }), freshness("plans", plans?.updatedIso ?? null, { now }), freshness("reviews", reviews?.updatedIso ?? null, { now })];
+  const revenueChip = freshness("ansTakings", revenue?.updatedIso ?? null, { now });
   const tw = week(ops, "This week")?.winchester ?? null;
   return {
     asOf: now.toISOString(), today, targets: TARGETS, sources,
@@ -183,6 +230,8 @@ export async function operating(projectId: number, cpb: number | null = null) {
     plans: plans?.clinics ?? null,
     consultations: ops?.consultations ?? null, attendance: ops?.attendance ?? null, patients: ops?.patients ?? null,
     days, ahead,
-    notes: [ops?.notes, plans?.notes, reviews?.notes].filter(Boolean),
+    revenue: months.length ? { months, source: revenueChip, notes: revenue?.notes ?? "" } : null,
+    insights: insights(ops, plans, reviews, months, ahead, chase),
+    notes: [ops?.notes, plans?.notes, reviews?.notes, revenue?.notes].filter(Boolean),
   };
 }

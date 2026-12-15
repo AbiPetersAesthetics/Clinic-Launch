@@ -144,3 +144,79 @@ export function ClinicDays({ op }: { op: any }) {
     </Section>
   );
 }
+
+const TONE: Record<string, string> = { act: "bg-act", watch: "bg-watch", good: "bg-good" };
+
+// What ALFRED sees: the few things that matter most, each a plain sentence with what to do.
+export function Insights({ op }: { op: any }) {
+  const rows: any[] = op.insights ?? [];
+  if (!rows.length) return null;
+  return (
+    <Section title="What ALFRED sees" id="sees" keepOpen>
+      <PhoneMore items={rows} phone={3} wide={6} more={(n) => `Show ${n} more`} className="grid gap-2 min-w-0"
+        render={(shown) => (
+          <ul className="divide-y divide-border -my-1">
+            {shown.map((i: any) => (
+              <li key={i.key} className="py-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 min-w-0">
+                <span className={`mt-[0.5rem] w-2.5 h-2.5 rounded-full ${TONE[i.tone]}`} />
+                <a href={i.href} className="font-semibold text-[1.02rem] leading-snug text-ink">{i.headline}</a>
+                <span />
+                <p className="text-[0.92rem] text-ink-2 leading-relaxed max-w-[62ch]">{i.detail}</p>
+              </li>
+            ))}
+          </ul>
+        )} />
+    </Section>
+  );
+}
+
+function MonthBar({ m, side }: { m: any; side: any }) {
+  const have = (side.taken ?? 0) + (side.booked ?? 0);
+  const max = Math.max(have, side.plan ?? 0, 1);
+  const none = side.taken == null && side.booked == null;
+  return (
+    <div className="grid gap-1 min-w-0">
+      <div className="flex items-baseline gap-2">
+        <b className="font-sans tabular text-[1.35rem] font-extrabold tracking-[-0.02em] text-ink">{none ? "n/a" : gbp0(have)}</b>
+        <span className="text-[0.82rem] text-ink-2">{none ? "not read yet" : m.when === "last" ? "taken" : `${gbp0(side.taken ?? 0)} taken, ${gbp0(side.booked ?? 0)} booked`}</span>
+      </div>
+      <div className="relative h-3.5 rounded-full bg-wash overflow-hidden" role="img" aria-label={`${m.label}: ${gbp0(side.taken ?? 0)} taken, ${gbp0(side.booked ?? 0)} booked${side.plan != null ? `, plan ${gbp0(side.plan)}` : ""}`}>
+        <span className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${(100 * (side.taken ?? 0)) / max}%` }} />
+        <span className="absolute inset-y-0 bg-slate" style={{ left: `${(100 * (side.taken ?? 0)) / max}%`, width: `${(100 * (side.booked ?? 0)) / max}%` }} />
+        {side.plan != null && side.plan > 0 && <span className="absolute inset-y-0 w-0.5 bg-act" style={{ left: `calc(${(100 * side.plan) / max}% - 2px)` }} />}
+      </div>
+      {side.plan != null && <span className="text-[0.78rem] text-ink-2">Plan {gbp0(side.plan)}{!none ? (have >= side.plan ? `, ${gbp0(have - side.plan)} ahead` : `, ${gbp0(side.plan - have)} to go`) : ""}</span>}
+    </div>
+  );
+}
+
+// Last month, this month and next month, taken and booked, for each clinic.
+export function Revenue({ op }: { op: any }) {
+  const [clinic, setClinic] = useState<"winchester" | "bedhampton" | "total">("winchester");
+  const r = op.revenue;
+  if (!r) return (
+    <Section title="Revenue" id="revenue" keepOpen>
+      <p className="text-ink-2">Last month, this month and next month, taken and booked for each clinic, appear here after the next read of ANS invoices.</p>
+    </Section>
+  );
+  const names = { winchester: "Winchester", bedhampton: "Bedhampton", total: "Both clinics" } as const;
+  return (
+    <Section title="Revenue" id="revenue" keepOpen note={names[clinic]}>
+      <div className="flex flex-wrap gap-2">
+        {(Object.keys(names) as (keyof typeof names)[]).map((k) => (
+          <button key={k} type="button" onClick={() => setClinic(k)} aria-pressed={clinic === k} className={`min-h-[36px] px-3.5 rounded-full text-[0.8rem] font-semibold border ${clinic === k ? "bg-ink text-white border-ink" : "border-line-strong text-ink"}`}>{names[k]}</button>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {r.months.map((m: any) => (
+          <div key={m.month} className="grid gap-1.5 min-w-0">
+            <span className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-2">{m.label}{m.when === "this" ? ", so far" : m.when === "next" ? ", booked" : ""}</span>
+            <MonthBar m={m} side={m[clinic]} />
+          </div>
+        ))}
+      </div>
+      <p className="text-[0.82rem] text-ink-2">Dark is taken, grey is booked, the red line is the plan. As invoiced in ANS, with VAT.</p>
+      <Sources chips={[r.source]} />
+    </Section>
+  );
+}
