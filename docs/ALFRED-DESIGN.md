@@ -39,7 +39,7 @@ other screen follows them. Charts are in `components/charts.tsx`.
 
 ## Type
 
-The clinic's own type, as in its artifacts and price list (owner, 15 Dec 2026): Cormorant Garamond for page titles, section titles, verdicts and big figures; Inter for everything else. Colour is the brand palette only: navy #1F2A44, slate #445B72, sage #A7C0B6, ground #EFF3F8, rules #D5DDE7. No shadows, 10px corners, labels in sentence case rather than tracked capitals.
+The treatment plan app's look (owner approved, 15 Dec 2026): Source Serif 4 at regular weight for page titles, section titles, verdicts and big figures; Mulish for everything else; white ground; brand palette only (navy #1F2A44, slate #445B72, sage #A7C0B6); square 2px corners; hairline rules; small tracked capital labels; square navy buttons. Flat: no boxes inside boxes, no navy panels, no progress bars, no floating buttons, no shadows. Sections are ruled, lists and scores are ruled rows.
 
 | Role | Size (phone / desktop) | Weight | Notes |
 |---|---|---|---|
