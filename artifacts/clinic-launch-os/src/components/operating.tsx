@@ -330,3 +330,46 @@ export function FollowUps({ op }: { op: any }) {
     </Section>
   );
 }
+
+// How each part of the business is doing, one traffic light per area (owner, 15 Dec 2026). Worked
+// out by the server from the live figures every time the brief is built (lib/areas.ts). On Today
+// it is a row of lights that opens out; on an area's own page it shows that area's assessments open.
+const LIGHT: Record<string, string> = { good: "bg-good", watch: "bg-watch", act: "bg-act", none: "bg-ink-muted" };
+const LIGHT_WORD: Record<string, string> = { good: "Green", watch: "Amber", act: "Red", none: "Grey" };
+function HealthRow({ a, open, onToggle, href }: { a: any; open: boolean; onToggle: () => void; href: boolean }) {
+  return (
+    <li className="py-2.5 grid gap-1.5 min-w-0">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center gap-3 text-left min-h-[44px] min-w-0">
+        <span aria-label={LIGHT_WORD[a.level]} role="img" className={`w-3.5 h-3.5 rounded-full shrink-0 ${LIGHT[a.level] ?? LIGHT.none}`} />
+        <span className="grid min-w-0">
+          <span className="text-[1.02rem] font-semibold text-ink">{a.title} <span className="font-normal text-ink-2">· {a.word}</span></span>
+          <span className="text-[0.9rem] text-ink-2 leading-snug">{a.headline}</span>
+        </span>
+        <span aria-hidden className="ml-auto text-ink-muted text-[0.9rem]">{open ? "Hide" : "Show"}</span>
+      </button>
+      {open && (
+        <div className="grid gap-1.5 pl-[1.6rem]">
+          <ul className="grid gap-1 list-disc pl-4">
+            {a.points.map((p: string, i: number) => <li key={i} className="text-[0.92rem] text-ink leading-snug">{p}</li>)}
+          </ul>
+          {href && <a href={a.href} className="underline text-[0.88rem] text-ink-2 min-h-[36px] inline-flex items-center">Open {a.title}</a>}
+        </div>
+      )}
+    </li>
+  );
+}
+export function Health({ areas, only, title = "How the business is doing" }: { areas: any[] | undefined; only?: string[]; title?: string }) {
+  const list = (areas ?? []).filter((a) => !only || only.includes(a.key));
+  const [open, setOpen] = useState<string | null>(only ? list[0]?.key ?? null : null);
+  if (!list.length) return null;
+  const count = (l: string) => list.filter((a) => a.level === l).length;
+  return (
+    <Section title={title} id={only ? `health-${only.join("-")}` : "health"} keepOpen
+      note={only ? undefined : [count("good") && `${count("good")} green`, count("watch") && `${count("watch")} amber`, count("act") && `${count("act")} red`].filter(Boolean).join(", ")}>
+      <ul className="divide-y divide-border -my-1">
+        {list.map((a) => <HealthRow key={a.key} a={a} open={open === a.key} onToggle={() => setOpen(open === a.key ? null : a.key)} href={!only} />)}
+      </ul>
+      <p className="text-[0.8rem] text-ink-muted">Worked out from today's figures each time this page loads. Green on target, amber mixed, red losing money or patients now.</p>
+    </Section>
+  );
+}

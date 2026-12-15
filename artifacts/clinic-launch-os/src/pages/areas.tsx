@@ -6,7 +6,8 @@ import { BoardShell } from "@/components/board-shell";
 import { BankInput, AccountsView } from "@/components/bank-input";
 import { AREAS } from "@/components/shell/nav";
 import { AreaLinks, Fold, Section } from "@/components/page";
-import { useSummary, useCashModel, dayMonth } from "@/lib/alfred";
+import { useSummary, useCashModel, dayMonth, useBrief } from "@/lib/alfred";
+import { Health } from "@/components/operating";
 import { OutlookChart } from "@/components/outlook-chart";
 import { SplitBar, InOutColumns, Ring, DiaryColumns } from "@/components/viz";
 import { Funnel } from "@/components/charts";
@@ -15,8 +16,10 @@ const money0 = (n: number) => `£${Math.round(n).toLocaleString("en-GB")}`;
 
 function AreaPage({ area, board, next, children, lead }: { area: string; board: string; next?: ReactNode; children?: ReactNode; lead?: ReactNode }) {
   const a = AREAS.find((x) => x.key === area)!;
+  const { data: brief } = useBrief();
+  const HEALTH: Record<string, string[]> = { money: ["money", "revenue"], patients: ["patients", "reputation"], clinic: ["clinic"] };
   return (
-    <BoardShell board={board} eyebrow={a.label} title={a.label} next={next} lead={lead}
+    <BoardShell board={board} eyebrow={a.label} title={a.label} next={next} lead={<>{HEALTH[area] && <Health areas={brief?.health} only={HEALTH[area]} title="How this area is doing" />}{lead}</>}
       after={<Section title={`In ${a.label}`}><AreaLinks links={a.pages.map((p) => ({ href: p.href, label: p.label, note: p.note }))} /></Section>}>
       {children}
     </BoardShell>

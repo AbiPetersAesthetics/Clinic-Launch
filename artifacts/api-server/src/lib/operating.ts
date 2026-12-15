@@ -322,6 +322,7 @@ export async function operating(projectId: number, cpb: number | null = null) {
     days, ahead,
     revenue: months.length ? { months, source: revenueChip, notes: revenue?.notes ?? "" } : null,
     track: tr,
+    reviews: (() => { const mine = (reviews?.profiles ?? []).filter((p: any) => p.ours); const pick = (re: RegExp) => { const x = mine.find((p: any) => re.test(String(p.clinic ?? p.name))); return x ? { reviews: n(x.reviews), rating: n(x.rating), last7: n(x.last7Days), unanswered: n(x.unanswered) } : null; }; return mine.length ? { winchester: pick(/winchester/i), bedhampton: pick(/bedhampton/i) } : null; })(),
     insights: insights(ops, plans, reviews, months, ahead, chase),
     notes: [ops?.notes, plans?.notes, reviews?.notes, revenue?.notes].filter(Boolean),
   };

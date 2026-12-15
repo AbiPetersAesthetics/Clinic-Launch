@@ -13,6 +13,7 @@ import { moneyConsistency } from "../lib/consistency";
 import { raiseRenewalCards } from "../lib/renewals";
 import { operating, markChase, TARGETS } from "../lib/operating";
 import type { Summary, Alert, Kpi } from "../boards/summaries";
+import { areas } from "../lib/areas";
 import type { ProposalRow, ActivityRow } from "../lib/agent-tables";
 
 const router = Router();
@@ -115,6 +116,7 @@ export async function composeBrief(projectId: number) {
     items: items.slice(0, 5), more: Math.max(0, items.length - 5), total: open.length,
     questions: open,
     operating: op,
+    health: op ? areas(op, money, ads) : [],
     handled: { reminders: side.reminders.length, lookups: side.lookups.length },
     vitals,
     runs: { line: runsLine(runs, missedOthers), count: runs.length, since: new Date(now.getTime() - 24 * 3600000).toISOString() },

@@ -7,7 +7,7 @@ import { Copy } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBrief, useActivity, decide, dayTime, type BriefItem } from "@/lib/alfred";
 import { QuestionStepper } from "@/components/question-stepper";
-import { Scorecard, FollowUps, ClinicDays, Insights, Revenue } from "@/components/operating";
+import { Health, Scorecard, FollowUps, ClinicDays, Insights, Revenue } from "@/components/operating";
 import { Verdict } from "@/components/verdict";
 import { ProposalCard, nextRun } from "@/components/proposal-card";
 import { BankInput } from "@/components/bank-input";
@@ -119,6 +119,7 @@ export default function HomePage() {
         <p className="text-[0.95rem] text-ink-2 -mt-3"><Link href="/inbox" className="underline">{[data.waiting.approved ? `${data.waiting.approved} ${data.waiting.approved === 1 ? "yes" : "yeses"} of yours will be done ${nextRun()}` : null, data.waiting.answered ? `${data.waiting.answered} ${data.waiting.answered === 1 ? "answer" : "answers"} of yours will be applied ${nextRun()}` : null, data.waiting.asked ? `${data.waiting.asked} ${data.waiting.asked === 1 ? "question" : "questions"} of yours will be answered ${nextRun()}` : null].filter(Boolean).join("; ")}</Link></p>
       )}
 
+      {data?.health && <Health areas={data.health} />}
       {data?.operating && <Insights op={data.operating} />}
       {data?.operating && <Revenue op={data.operating} />}
       {data?.operating && <Scorecard op={data.operating} />}

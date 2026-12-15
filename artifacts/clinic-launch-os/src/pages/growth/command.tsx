@@ -12,6 +12,8 @@ import { Timeline } from "@/components/charts";
 import { LeadDays, Flow, Bench, type LeadDay } from "@/components/viz";
 import { AREAS } from "@/components/shell/nav";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Health } from "@/components/operating";
+import { useBrief } from "@/lib/alfred";
 
 const gbp = (n: number, dp = 0) => `£${n.toLocaleString("en-GB", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
 
@@ -25,6 +27,7 @@ const BENCH = {
 
 export default function GrowthCommand() {
   const { data: s, isLoading, error } = useSummary("growth");
+  const { data: brief } = useBrief();
   const { data: path } = usePage("pathway");
   const v = s?.extra?.viz;
   const x = s?.extra;
@@ -50,6 +53,7 @@ export default function GrowthCommand() {
         {error ? <p className="text-act">The summary could not be built: {String((error as Error).message)}</p>
           : isLoading || !s ? <Skeleton className="h-20 w-full max-w-xl rounded-xl" />
           : <div className="rounded-2xl bg-ink px-5 py-5 sm:px-7 sm:py-6"><Verdict state={s.state} text={s.verdict} dark /></div>}
+        <Health areas={brief?.health} only={["marketing"]} title="How marketing is doing" />
         {s && <div className="flex flex-wrap gap-x-4">{s.sources.map((c) => <span key={c.source} className="text-[0.8rem] text-ink-muted">{c.text}</span>)}</div>}
       </PageHead>
 
