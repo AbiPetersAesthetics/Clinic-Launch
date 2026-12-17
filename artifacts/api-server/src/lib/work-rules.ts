@@ -86,7 +86,14 @@ export const FLAG_TYPES: Record<string, string> = {
   held: "Plan held", notes: "Plan notes needed", goahead: "Go-ahead to answer", reply: "Patient replied",
   order: "Skincare to order", call: "Call the patient", problem: "Problem", info: "For information",
 };
-export interface Flag { key: string; kind: string; ref: string; who: string | null; clinic: string | null; type: string; typeLabel: string; text: string; forWhom: "Abi" | "David"; since: string | null; urgent: boolean; source: string; run: string }
+// Who a flag is for (owner, 17 Dec 2026: some work is for Abi and David together).
+export type Whom = "Abi" | "David" | "Both";
+export function whom(v: unknown): Whom {
+  const s = String(v ?? "").toLowerCase();
+  if (s === "both" || (s.includes("abi") && s.includes("david"))) return "Both";
+  return s === "david" ? "David" : "Abi";
+}
+export interface Flag { key: string; kind: string; ref: string; who: string | null; clinic: string | null; type: string; typeLabel: string; text: string; forWhom: Whom; since: string | null; urgent: boolean; source: string; run: string }
 
 // Tidy one run's flags: known kind, first name and initial only, no dashes, never contact details.
 export function tidyFlags(raw: unknown, source: { key: string; run: string }): Flag[] {
@@ -99,7 +106,7 @@ export function tidyFlags(raw: unknown, source: { key: string; run: string }): F
     if (!text) continue;
     text = text.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email removed]").replace(/(\+44|\b0)\s?\d[\d\s]{8,12}\d/g, "[number removed]");
     const type = FLAG_TYPES[String(f?.type)] ? String(f.type) : "info";
-    out.push({ key: clean(f?.key, 200) || `${kind}:${ref}:${type}`, kind, ref, who: tidyWho(f?.who), clinic: clean(f?.clinic, 40) || null, type, typeLabel: FLAG_TYPES[type], text, forWhom: f?.forWhom === "David" ? "David" : "Abi", since: f?.since ? String(f.since).slice(0, 16) : null, urgent: Boolean(f?.urgent), source: source.key, run: source.run });
+    out.push({ key: clean(f?.key, 200) || `${kind}:${ref}:${type}`, kind, ref, who: tidyWho(f?.who), clinic: clean(f?.clinic, 40) || null, type, typeLabel: FLAG_TYPES[type], text, forWhom: whom(f?.forWhom), since: f?.since ? String(f.since).slice(0, 16) : null, urgent: Boolean(f?.urgent), source: source.key, run: source.run });
   }
   return out;
 }

@@ -1,5 +1,5 @@
 // The front page of the work (owner, 17 Dec 2026): everything a run needs a person for, split into
-// what needs Abi and what needs David, in place of the "Plan held", "ACTION" and go-ahead emails.
+// what needs Abi, what needs David and what needs both (one shared list on both screens), in place of the "Plan held", "ACTION" and go-ahead emails.
 // Tap a line to see it in full and write to Claude about it; the run that raised it picks the note
 // up at its next run and replies under it. ALFRED itself never messages a patient.
 import { useState } from "react";
@@ -9,11 +9,11 @@ import { NotesThread } from "@/components/notes";
 
 interface FlagRow {
   key: string; kind: string; ref: string; who: string | null; clinic: string | null; type: string; typeLabel: string;
-  text: string; forWhom: "Abi" | "David"; since: string | null; urgent: boolean; run: string; next: string;
+  text: string; forWhom: "Abi" | "David" | "Both"; since: string | null; urgent: boolean; run: string; next: string;
   notesOpen: number; lastNote: { body: string; author: string; status: string; reply: string | null; replied_by: string | null } | null;
 }
 interface Dash {
-  forAbi: FlagRow[]; forDavid: FlagRow[];
+  both?: FlagRow[]; forAbi: FlagRow[]; forDavid: FlagRow[];
   sources: { key: string; run: string; pushedIso: string | null; stale: boolean }[];
   lists: { kind: string; label: string; href: string; total: number; needLook: number; updatedIso: string | null }[];
   notes: { waiting: number; needYou: number };
@@ -48,7 +48,7 @@ function Line({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
       {open && (
         <div className="mt-3">
           <NotesThread kind={f.kind} itemRef={f.ref} label={`${f.typeLabel}: ${f.who ?? f.ref}`} run={f.run} next={f.next} author={author}
-            placeholder={author === "Abi" ? "Tell Claude what to do. For example: send it. Or: change it to two sessions, then send. Or: no plan needed." : "Tell the run what to do. It acts within its rules and replies here."} />
+            placeholder="Tell Claude what to do. For example: send it. Or: change it to two sessions, then send. Or: no plan needed." />
         </div>
       )}
     </li>
@@ -64,22 +64,28 @@ function Group({ title, rows, author, empty }: { title: string; rows: FlagRow[];
   );
 }
 
-// who = "David": both groups, notes written as David (Today). who = "Abi": Abi's group only (her screen).
+// One shared list on both screens (owner, 17 Dec 2026: there is work for Abi, for David and for both).
+// who only decides whose name goes on a message written from this screen, and which group is "you".
 export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
   const { data, isError } = useWorkDashboard();
   if (isError) return <p className="text-[0.9rem] text-act">The work list could not load. Try again in a minute.</p>;
   if (!data) return null;
   const neverReported = data.sources.filter((s) => !s.pushedIso);
   const stale = data.sources.filter((s) => s.pushedIso && s.stale);
+  const other = who === "Abi" ? "David" : "Abi";
+  const groups = [
+    { title: "For both of you", rows: data.both ?? [], empty: "Nothing for both of you." },
+    { title: "For you", rows: who === "Abi" ? data.forAbi : data.forDavid, empty: "Nothing needs you." },
+    { title: `For ${other}`, rows: who === "Abi" ? data.forDavid : data.forAbi, empty: `Nothing needs ${other}.` },
+  ];
   return (
     <section className="space-y-5 border-t border-rule pt-6" id="work" aria-labelledby="work-h">
       <div className="space-y-1">
-        <h2 id="work-h" className="section-title">{who === "Abi" ? "For you" : "The work"}</h2>
-        <p className="text-[0.9rem] text-ink-2 max-w-[60ch]">What the runs need a person for. Tap one to see it and write to Claude; the run that raised it picks your message up at its next run and replies here.</p>
+        <h2 id="work-h" className="section-title">The work</h2>
+        <p className="text-[0.9rem] text-ink-2 max-w-[60ch]">What the runs need a person for: the same list on Abi's screen and yours. Tap one to see it and write to Claude; the run that raised it picks your message up at its next run and replies here.</p>
       </div>
-      <Group title={who === "Abi" ? "Needs you" : "For Abi"} rows={data.forAbi} author={who === "Abi" ? "Abi" : "David"} empty="Nothing needs Abi." />
-      {who === "David" && <Group title="For you" rows={data.forDavid} author="David" empty="Nothing needs you." />}
-      {who === "David" && (
+      {groups.map((g) => <Group key={g.title} title={g.title} rows={g.rows} author={who} empty={g.empty} />)}
+      {(
         <ul className="grid grid-cols-1 sm:grid-cols-3 gap-x-6">
           {data.lists.map((l) => (
             <li key={l.kind} className="border-t border-rule py-3">

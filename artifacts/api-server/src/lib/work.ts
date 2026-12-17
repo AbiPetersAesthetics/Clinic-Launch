@@ -169,5 +169,5 @@ export async function workDashboard(projectId: number) {
     lists.push({ kind, label: w.label, href: KINDS[kind].href, total: w.items.length, needLook: w.items.filter((i: any) => i.tone === "act" || i.tone === "watch").length, updatedIso: w.updatedIso });
   }
   const s = await notesSummary(projectId);
-  return { forAbi: withNotes.filter((f) => f.forWhom === "Abi"), forDavid: withNotes.filter((f) => f.forWhom === "David"), sources, lists, notes: { waiting: s.waiting, needYou: s.needYou } };
+  return { items: withNotes, both: withNotes.filter((f) => f.forWhom === "Both"), forAbi: withNotes.filter((f) => f.forWhom === "Abi"), forDavid: withNotes.filter((f) => f.forWhom === "David"), sources, lists, notes: { waiting: s.waiting, needYou: s.needYou } };
 }
