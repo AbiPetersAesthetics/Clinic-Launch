@@ -37,7 +37,7 @@ function State({ f }: { f: FlagRow }) {
 
 function Line({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
   const [open, setOpen] = useState(false);
-  const head = [f.typeLabel, [f.who, f.clinic].filter(Boolean).join(", "), f.since ? `since ${shortDate(f.since)}` : null].filter(Boolean).join(". ");
+  const head = [f.forWhom === "Both" ? "For Abi and David" : `For ${f.forWhom}`, f.typeLabel, [f.who, f.clinic].filter(Boolean).join(", "), f.since ? `since ${shortDate(f.since)}` : null].filter(Boolean).join(". ");
   return (
     <li className={`border-t border-t-rule border-l-2 ${f.urgent ? "border-l-act" : f.notesOpen ? "border-l-slate" : "border-l-watch"} pl-3 py-3`}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left space-y-1">
@@ -58,7 +58,7 @@ function Line({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
 function Group({ title, rows, author, empty }: { title: string; rows: FlagRow[]; author: "David" | "Abi"; empty: string }) {
   return (
     <div className="space-y-1">
-      <h3 className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-ink">{title} {rows.length ? <span className="text-slate">{rows.length}</span> : null}</h3>
+      {title && <h3 className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-ink">{title} {rows.length ? <span className="text-slate">{rows.length}</span> : null}</h3>}
       {rows.length ? <ul>{rows.map((f) => <Line key={f.key} f={f} author={author} />)}</ul> : <p className="text-[0.9rem] text-ink-2 border-t border-rule pt-3">{empty}</p>}
     </div>
   );
@@ -72,19 +72,16 @@ export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
   if (!data) return null;
   const neverReported = data.sources.filter((s) => !s.pushedIso);
   const stale = data.sources.filter((s) => s.pushedIso && s.stale);
-  const other = who === "Abi" ? "David" : "Abi";
-  const groups = [
-    { title: "For both of you", rows: data.both ?? [], empty: "Nothing for both of you." },
-    { title: "For you", rows: who === "Abi" ? data.forAbi : data.forDavid, empty: "Nothing needs you." },
-    { title: `For ${other}`, rows: who === "Abi" ? data.forDavid : data.forAbi, empty: `Nothing needs ${other}.` },
-  ];
+  // Owner, 17 Dec 2026: who it is for matters less than seeing it. One list, worst first; each line
+  // says who it is mainly for.
+  const all = [...(data.both ?? []), ...data.forAbi, ...data.forDavid].sort((x, y) => Number(y.urgent) - Number(x.urgent) || String(x.since ?? "").localeCompare(String(y.since ?? "")));
   return (
     <section className="space-y-5 border-t border-rule pt-6" id="work" aria-labelledby="work-h">
       <div className="space-y-1">
-        <h2 id="work-h" className="section-title">The work</h2>
-        <p className="text-[0.9rem] text-ink-2 max-w-[60ch]">What the runs need a person for: the same list on Abi's screen and yours. Tap one to see it and write to Claude; the run that raised it picks your message up at its next run and replies here.</p>
+        <h2 id="work-h" className="section-title">Needs a person {all.length ? <span className="text-slate">{all.length}</span> : null}</h2>
+        <p className="text-[0.9rem] text-ink-2 max-w-[60ch]">Plans held, patients waiting for a reply and anything else the runs could not finish. The same list on Abi's screen and yours. Tap one to see it and tell Claude what to do; the run that raised it picks your message up at its next run and replies here.</p>
       </div>
-      {groups.map((g) => <Group key={g.title} title={g.title} rows={g.rows} author={who} empty={g.empty} />)}
+      <Group title="" rows={all} author={who} empty="Nothing needs a person right now." />
       {(
         <ul className="grid grid-cols-1 sm:grid-cols-3 gap-x-6">
           {data.lists.map((l) => (
