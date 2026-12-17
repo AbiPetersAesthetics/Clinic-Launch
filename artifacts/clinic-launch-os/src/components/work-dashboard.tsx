@@ -35,18 +35,32 @@ function State({ f }: { f: FlagRow }) {
   return <p className="text-[0.88rem] text-good">{n.replied_by ?? "Done"}: {n.reply ?? "done"}</p>;
 }
 
+const firstSentence = (t: string) => { const m = t.match(/^.*?[.?!](\s|$)/); return m ? m[0].trim() : t; };
+const WHO: Record<string, string> = { Abi: "Abi", David: "David", Both: "Abi and David" };
+
 function Line({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
   const [open, setOpen] = useState(false);
-  const head = [f.forWhom === "Both" ? "For Abi and David" : `For ${f.forWhom}`, f.typeLabel, [f.who, f.clinic].filter(Boolean).join(", "), f.since ? `since ${shortDate(f.since)}` : null].filter(Boolean).join(". ");
+  const lead = firstSentence(f.text);
   return (
-    <li className={`border-t border-t-rule border-l-2 ${f.urgent ? "border-l-act" : f.notesOpen ? "border-l-slate" : "border-l-watch"} pl-3 py-3`}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left space-y-1">
-        <span className={`block text-[0.7rem] font-semibold uppercase tracking-[0.14em] ${f.urgent ? "text-act" : "text-slate"}`}>{f.urgent ? `Urgent. ${head}` : head}</span>
-        <span className="block text-[0.98rem] text-ink">{f.text}</span>
+    <li className={`border-t border-rule ${f.urgent ? "border-l-2 border-l-act pl-3" : ""}`}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left py-4 space-y-1.5">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0">
+            <span className="font-serif text-[1.15rem] text-ink">{f.who ?? f.typeLabel}</span>
+            {f.clinic && <span className="ml-2 text-[0.8rem] text-ink-2">{f.clinic}</span>}
+          </span>
+          <span className="shrink-0 text-[0.75rem] text-ink-2">{f.since ? shortDate(f.since) : ""}</span>
+        </span>
+        <span className="flex flex-wrap gap-x-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em]">
+          {f.urgent && <span className="text-act">Urgent</span>}
+          <span className="text-slate">{f.typeLabel}</span>
+          <span className="text-ink-2">For {WHO[f.forWhom] ?? f.forWhom}</span>
+        </span>
+        <span className={`block text-[0.95rem] text-ink-2 ${open ? "" : "line-clamp-2"}`}>{open ? f.text : lead}</span>
         <State f={f} />
       </button>
       {open && (
-        <div className="mt-3">
+        <div className="pb-4">
           <NotesThread kind={f.kind} itemRef={f.ref} label={`${f.typeLabel}: ${f.who ?? f.ref}`} run={f.run} next={f.next} author={author}
             placeholder="Tell Claude what to do. For example: send it. Or: change it to two sessions, then send. Or: no plan needed." />
         </div>
@@ -55,11 +69,18 @@ function Line({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
   );
 }
 
+const SECTIONS: { title: string; types: string[] }[] = [
+  { title: "Patients waiting for a reply", types: ["message", "reply", "call", "goahead"] },
+  { title: "Plans not sent", types: ["held", "notes"] },
+  { title: "Skincare", types: ["order"] },
+  { title: "To check", types: ["check", "problem", "info"] },
+];
+
 function Group({ title, rows, author, empty }: { title: string; rows: FlagRow[]; author: "David" | "Abi"; empty: string }) {
   return (
-    <div className="space-y-1">
-      {title && <h3 className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-ink">{title} {rows.length ? <span className="text-slate">{rows.length}</span> : null}</h3>}
-      {rows.length ? <ul>{rows.map((f) => <Line key={f.key} f={f} author={author} />)}</ul> : <p className="text-[0.9rem] text-ink-2 border-t border-rule pt-3">{empty}</p>}
+    <div>
+      {title && <h3 className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-ink pb-1">{title} {rows.length ? <span className="text-slate">{rows.length}</span> : null}</h3>}
+      {rows.length ? <ul className="border-b border-rule">{rows.map((f) => <Line key={f.key} f={f} author={author} />)}</ul> : <p className="text-[0.9rem] text-ink-2 border-t border-rule pt-3">{empty}</p>}
     </div>
   );
 }
@@ -79,9 +100,16 @@ export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
     <section className="space-y-5 border-t border-rule pt-6" id="work" aria-labelledby="work-h">
       <div className="space-y-1">
         <h2 id="work-h" className="section-title">Needs a person {all.length ? <span className="text-slate">{all.length}</span> : null}</h2>
-        <p className="text-[0.9rem] text-ink-2 max-w-[60ch]">Plans held, patients waiting for a reply and anything else the runs could not finish. The same list on Abi's screen and yours. Tap one to see it and tell Claude what to do; the run that raised it picks your message up at its next run and replies here.</p>
+        <p className="text-[0.9rem] text-ink-2 max-w-[60ch]">The same list on Abi's screen and yours, updated every hour. Tap a name to read it in full and tell Claude what to do.</p>
       </div>
-      <Group title="" rows={all} author={who} empty="Nothing needs a person right now." />
+      {all.length === 0 && <p className="text-[0.9rem] text-ink-2 border-t border-rule pt-3">Nothing needs a person right now.</p>}
+      {all.length > 0 && (
+        <div className="space-y-8">
+          {SECTIONS.map((sec) => ({ ...sec, rows: all.filter((f) => sec.types.includes(f.type) || (sec.title === "To check" && !SECTIONS.some((x) => x.types.includes(f.type)))) }))
+            .filter((sec) => sec.rows.length > 0)
+            .map((sec) => <Group key={sec.title} title={sec.title} rows={sec.rows} author={who} empty="" />)}
+        </div>
+      )}
       {(
         <ul className="grid grid-cols-1 sm:grid-cols-3 gap-x-6">
           {data.lists.map((l) => (

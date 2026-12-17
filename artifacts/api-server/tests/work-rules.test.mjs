@@ -50,13 +50,13 @@ test("U23", "arrived 14 days: act", () => assert.equal(flags("orders", { paid: t
 
 // Next run, in London time
 const at = (iso) => new Date(iso);
-test("U24", "plans note at 13:00 Thursday: today 18:30", () => assert.equal(nextRun(KINDS.plans, at("2026-12-17T13:00:00Z")), "today 18:30"));
-test("U25", "plans note at 19:00 Thursday: tomorrow 12:30", () => assert.equal(nextRun(KINDS.plans, at("2026-12-17T19:00:00Z")), "tomorrow 12:30"));
-test("U26", "plans note at 19:00 Saturday: skips Sunday and Monday", () => assert.match(nextRun(KINDS.plans, at("2026-12-19T19:00:00Z")), /^Tue 22 Dec 12:30$/));
-test("U27", "orders note on Sunday morning: Tuesday 09:05", () => assert.match(nextRun(KINDS.orders, at("2026-12-20T10:00:00Z")), /^Tue 22 Dec 09:05$/));
+test("U24", "plans note at 13:00 Thursday: today 13:30 (hourly from 17 Dec)", () => assert.equal(nextRun(KINDS.plans, at("2026-12-17T13:00:00Z")), "today 13:30"));
+test("U25", "plans note at 21:00 Thursday: tomorrow 08:30", () => assert.equal(nextRun(KINDS.plans, at("2026-12-17T21:00:00Z")), "tomorrow 08:30"));
+test("U26", "plans note at 19:00 Saturday: runs at weekends now, today 19:30", () => assert.equal(nextRun(KINDS.plans, at("2026-12-19T19:00:00Z")), "today 19:30"));
+test("U27", "orders note on Sunday morning: today 10:05", () => assert.equal(nextRun(KINDS.orders, at("2026-12-20T10:00:00Z")), "today 10:05"));
 test("U28", "orders note at 09:30 Wednesday: today 10:05", () => assert.equal(nextRun(KINDS.orders, at("2026-12-16T09:30:00Z")), "today 10:05"));
 test("U29", "general note after 07:55: tomorrow 07:55", () => assert.equal(nextRun(KINDS.general, at("2026-12-17T09:00:00Z")), "tomorrow 07:55"));
-test("U30", "summer time: 11:45 UTC in June is 12:45 London, so 18:30 next", () => assert.equal(nextRun(KINDS.plans, at("2027-06-15T11:45:00Z")), "today 18:30"));
+test("U30", "summer time: 11:45 UTC in June is 12:45 London, so 13:30 next", () => assert.equal(nextRun(KINDS.plans, at("2027-06-15T11:45:00Z")), "today 13:30"));
 
 // Note text
 test("U31", "em and en dashes become commas", () => assert.equal(clean("Call her \u2014 then book \u2013 done"), "Call her, then book, done"));

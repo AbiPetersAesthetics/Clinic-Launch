@@ -4,10 +4,10 @@ export interface KindInfo { kind: string; label: string; run: string; slots: num
 
 // Which run answers notes on which list. Slots are London hours.
 export const KINDS: Record<string, KindInfo> = {
-  plans: { kind: "plans", label: "Treatment plans", run: "Treatment plans run", slots: [12.5, 18.5], weekdays: [2, 3, 4, 5, 6], when: "12:30 and 18:30, Tuesday to Saturday", href: "/patients/plans" },
-  orders: { kind: "orders", label: "Skincare orders", run: "Go-ahead responder", slots: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((h) => h + 5 / 60), weekdays: [2, 3, 4, 5, 6], when: "hourly 09:05 to 19:05, Tuesday to Saturday", href: "/clinic/orders" },
-  consults: { kind: "consults", label: "Consultations with no plan", run: "Treatment plans run", slots: [12.5, 18.5], weekdays: [2, 3, 4, 5, 6], when: "12:30 and 18:30, Tuesday to Saturday", href: "/patients/plans" },
-  goahead: { kind: "goahead", label: "Go-aheads", run: "Go-ahead responder", slots: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((h) => h + 5 / 60), weekdays: [2, 3, 4, 5, 6], when: "hourly 09:05 to 19:05, Tuesday to Saturday", href: "/" },
+  plans: { kind: "plans", label: "Treatment plans", run: "Treatment plans run", slots: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => h + 0.5), when: "hourly 08:30 to 20:30, every day", href: "/patients/plans" },
+  orders: { kind: "orders", label: "Skincare orders", run: "Go-ahead responder", slots: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => h + 5 / 60), when: "hourly 08:05 to 20:05, every day", href: "/clinic/orders" },
+  consults: { kind: "consults", label: "Consultations with no plan", run: "Treatment plans run", slots: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => h + 0.5), when: "hourly 08:30 to 20:30, every day", href: "/patients/plans" },
+  goahead: { kind: "goahead", label: "Go-aheads", run: "Go-ahead responder", slots: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => h + 5 / 60), when: "hourly 08:05 to 20:05, every day", href: "/" },
   messages: { kind: "messages", label: "Patient messages", run: "Diary replies", slots: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => h + 7 / 60), when: "hourly 08:07 to 20:07, every day", href: "/" },
   general: { kind: "general", label: "General", run: "Morning brief", slots: [7 + 55 / 60], when: "daily 07:55", href: "/notes" },
 };
