@@ -134,6 +134,7 @@ function build(op: any, money: any, growth: any): Omit<Area, "since">[] {
     const low = (money?.kpis ?? []).find((k: any) => /lowest month-end/i.test(k.label)), bank = (money?.kpis ?? []).find((k: any) => k.label === "Bank");
     const lowV = num(low?.value), stale = money?.state === "stale";
     const asAt = String(bank?.source?.asOf ?? "").slice(0, 10);
+    const isMonday = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short" }).format(new Date()) === "Mon";
     const bankAge = /^\d{4}-\d{2}-\d{2}$/.test(asAt) ? Math.floor((Date.now() - Date.parse(asAt + "T12:00:00Z")) / 86400000) : null;
     let score = lowV == null ? null : Math.round(Math.min(10, (lowV / 20000) * 10) * 10) / 10;
     if (score != null && lowV != null && lowV < 10000) score = Math.min(score, 4);
@@ -144,7 +145,7 @@ function build(op: any, money: any, growth: any): Omit<Area, "since">[] {
       working: clean([bank && `In the bank: ${bank.value} (${bank.compare}).`, lowV != null && lowV >= 10000 && `No month-end falls below the £10,000 floor; the lowest is ${low.value}, ${low.compare}.`]),
       notWorking: clean([lowV != null && lowV < 15000 && `Little margin: the lowest month-end is ${low.value}, ${gbp0(lowV - 10000)} above the floor.`, stale && "The bank figure is more than 7 days old, so the forecast is not reliable."]),
       actions: clean<Action>([
-        bankAge != null && bankAge >= 5 && { do: "Send this week's bank balances (all Tide accounts, the pots and Stripe).", why: `The figure is ${bankAge} days old; after 7 ALFRED stops trusting the forecast.` },
+        bankAge != null && (bankAge >= 5 || (isMonday && bankAge >= 1)) && { do: "Send this week's bank balances (all Tide accounts, the pots and Stripe).", why: isMonday && bankAge < 5 ? `Monday is bank day: a fresh figure keeps the forecast honest (the last one is ${bankAge} day${bankAge === 1 ? "" : "s"} old).` : `The figure is ${bankAge} days old; after 7 ALFRED stops trusting the forecast.` },
         { do: "Decide on James's loan at the end of February.", why: "The forecast draws it on 1 March; if January and February beat the plan it may not be needed.", later: true },
         { do: "Keep spending to what is planned until January's takings are in.", why: "December's low is after the CBS invoice and the rent.", later: true },
       ]),

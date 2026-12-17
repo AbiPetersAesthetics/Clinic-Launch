@@ -103,7 +103,7 @@
   --background: 0 0% 100%;
   --foreground: 222 37% 19%;
 
-  --border: 222 15% 88%;
+  --border: 220 20% 91%;
 
   --card: 0 0% 100%;
   --card-foreground: 222 37% 19%;
@@ -272,6 +272,10 @@
 /* Square corners and hairline rules everywhere, as the plan app (radius 2px). */
 .rounded-\[10px\], .rounded-xl, .rounded-lg { border-radius: 2px !important; }
 .border-rule { border-color: rgba(31, 42, 68, 0.10) !important; }
+/* No shadows anywhere, as the plan app: flat surfaces divided by hairlines (focus rings are kept). */
+*, ::before, ::after { --tw-shadow: 0 0 #0000 !important; --tw-shadow-colored: 0 0 #0000 !important; }
+/* Corners square on every card, panel, input and menu. */
+.rounded-md, .rounded-2xl, .rounded-3xl { border-radius: 2px !important; }
 /* Buttons as the plan app: square, small tracked capitals, navy outline. */
 :is(button, a).rounded-full.border {
   border-radius: 2px !important;

@@ -118,23 +118,23 @@ function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <form onSubmit={submit} className="w-full max-w-sm bg-card border border-border rounded-lg shadow-sm p-8">
-        <p className="font-serif text-2xl text-foreground leading-none">Abi Peters</p>
-        <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground mt-1.5">Skin Clinic · ALFRED</p>
-        <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mt-8">Password</label>
+    <div className="min-h-screen bg-white flex items-start justify-center px-5 pt-[14vh]">
+      <form onSubmit={submit} className="w-full max-w-sm">
+        <p className="eyebrow">Abi Peters Skin Clinic</p>
+        <p className="font-serif text-[2.1rem] text-ink leading-tight mt-2">ALFRED</p>
+        <label className="block text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-muted mt-8">Password</label>
         <input
           type="password"
           autoFocus
           value={password}
           onChange={e => setPassword(e.target.value)}
-          className="mt-1.5 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+          className="mt-1.5 w-full rounded-[2px] border border-input bg-white px-3 py-3 text-base outline-none focus:ring-2 focus:ring-ring"
         />
         {error && <p className="text-sm text-destructive mt-2">{error}</p>}
         <button
           type="submit"
           disabled={busy || !password}
-          className="mt-4 w-full rounded-md bg-primary text-primary-foreground py-2 text-sm font-semibold disabled:opacity-50"
+          className="mt-4 w-full rounded-[2px] bg-ink text-white py-3.5 text-[0.74rem] font-semibold uppercase tracking-[0.16em] disabled:opacity-50"
         >
           {busy ? "Signing in…" : "Sign in"}
         </button>
