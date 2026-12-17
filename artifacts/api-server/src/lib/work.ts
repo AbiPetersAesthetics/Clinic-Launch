@@ -14,7 +14,7 @@ import { sql } from "drizzle-orm";
 import { rowsOf } from "./agent-tables";
 import { latestBoardRow } from "./board-data";
 
-import { KINDS, nextRun, flags, clean, tidyWho, type KindInfo } from "./work-rules";
+import { KINDS, nextRun, flags, clean, tidyWho, tidyFlags, FLAG_SOURCES, type KindInfo, type Flag } from "./work-rules";
 export { KINDS, nextRun };
 export type { KindInfo };
 
@@ -128,11 +128,46 @@ export async function workList(projectId: number, kind: string) {
     items = (p?.chase ?? []).map((c: any) => ({ ref: String(c.id).replace(/^plan-/, ""), who: c.who, clinic: c.clinic, issued: c.date, value: c.value, status: "open", views: c.views, touches: c.touches, replied: c.replied, lastFrom: c.lastFrom, href: c.href }));
   }
   const notes = rowsOf<NoteRow>(await db.execute(sql`SELECT * FROM item_notes WHERE project_id = ${projectId} AND kind = ${kind} ORDER BY created_at ASC`));
+  const flagsByRef = new Map<string, Flag[]>();
+  for (const f of (await currentFlags(projectId)).flags) flagsByRef.set(f.ref, [...(flagsByRef.get(f.ref) ?? []), f]);
   const byRef = new Map<string, NoteRow[]>();
   for (const n of notes) byRef.set(n.ref, [...(byRef.get(n.ref) ?? []), n]);
   const out = items.map((i) => {
     const ns = byRef.get(String(i.ref)) ?? [];
-    return { ...i, who: tidyWho(i.who), ...flags(kind, i), notes: ns.length, notesOpen: ns.filter((n) => n.status === "open").length, lastNote: ns.length ? ns[ns.length - 1] : null };
+    return { ...i, who: tidyWho(i.who), ...flags(kind, i), attention: flagsByRef.get(String(i.ref)) ?? [], notes: ns.length, notesOpen: ns.filter((n) => n.status === "open").length, lastNote: ns.length ? ns[ns.length - 1] : null };
   });
   return { kind, label: info.label, run: info.run, when: info.when, next: nextRun(info), updatedIso: snap?.updatedIso ?? snap?.pushedIso ?? null, source: snap?.source ?? null, items: out, notesWithoutItem: [...byRef.keys()].filter((r) => !items.some((i) => String(i.ref) === r)).length };
+}
+
+// The latest flags from every run, with how old each push is.
+export async function currentFlags(projectId: number) {
+  const flags: Flag[] = [];
+  const sources: { key: string; run: string; pushedIso: string | null; stale: boolean }[] = [];
+  for (const src of FLAG_SOURCES) {
+    const r = rowsOf<{ data: any; created_at: string }>(await db.execute(sql`SELECT data, created_at FROM board_snapshots WHERE project_id = ${projectId} AND key = ${src.key} ORDER BY id DESC LIMIT 1`))[0];
+    const pushedIso = r ? new Date(r.created_at).toISOString() : null;
+    sources.push({ key: src.key, run: src.run, pushedIso, stale: !pushedIso || Date.now() - Date.parse(pushedIso) > src.staleHours * 3600000 });
+    if (r) flags.push(...tidyFlags(r.data, src));
+  }
+  return { flags, sources };
+}
+
+// The front page: what each person needs to do, the notes on it, and how fresh each list is.
+export async function workDashboard(projectId: number) {
+  await ensureWork();
+  await ingestReplies(projectId).catch(() => 0);
+  const { flags, sources } = await currentFlags(projectId);
+  const notes = rowsOf<NoteRow>(await db.execute(sql`SELECT * FROM item_notes WHERE project_id = ${projectId} AND status <> 'closed' ORDER BY created_at ASC`));
+  const withNotes = flags.map((f) => {
+    const ns = notes.filter((n) => n.kind === f.kind && n.ref === f.ref);
+    const last = ns[ns.length - 1];
+    return { ...f, notesOpen: ns.filter((n) => n.status === "open").length, lastNote: last ? { body: last.body, author: last.author, status: last.status, reply: last.reply, replied_by: last.replied_by } : null, next: nextRun(KINDS[f.kind] ?? KINDS.general) };
+  }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || String(a.since ?? "").localeCompare(String(b.since ?? "")));
+  const lists = [];
+  for (const kind of ["plans", "orders"]) {
+    const w = await workList(projectId, kind);
+    lists.push({ kind, label: w.label, href: KINDS[kind].href, total: w.items.length, needLook: w.items.filter((i: any) => i.tone === "act" || i.tone === "watch").length, updatedIso: w.updatedIso });
+  }
+  const s = await notesSummary(projectId);
+  return { forAbi: withNotes.filter((f) => f.forWhom === "Abi"), forDavid: withNotes.filter((f) => f.forWhom === "David"), sources, lists, notes: { waiting: s.waiting, needYou: s.needYou } };
 }

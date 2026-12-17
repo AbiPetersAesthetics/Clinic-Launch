@@ -17,6 +17,7 @@ import { Insight, Bullet, Funnel, BalanceLine } from "@/components/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BuildLine } from "@/pages/build";
 import { TodayNotes } from "@/components/notes";
+import { WorkDashboard } from "@/components/work-dashboard";
 
 function greeting() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date()));
@@ -120,6 +121,7 @@ export default function HomePage() {
         <p className="text-[0.95rem] text-ink-2 -mt-3"><Link href="/inbox" className="underline">{[data.waiting.approved ? `${data.waiting.approved} ${data.waiting.approved === 1 ? "yes" : "yeses"} of yours will be done ${nextRun()}` : null, data.waiting.answered ? `${data.waiting.answered} ${data.waiting.answered === 1 ? "answer" : "answers"} of yours will be applied ${nextRun()}` : null, data.waiting.asked ? `${data.waiting.asked} ${data.waiting.asked === 1 ? "question" : "questions"} of yours will be answered ${nextRun()}` : null].filter(Boolean).join("; ")}</Link></p>
       )}
 
+      {data && <WorkDashboard who="David" />}
       {data?.health && <DoNext areas={data.health} needsYou={data.operating?.followUps?.needsYou} />}
       {data && <TodayNotes />}
       {data?.health && <Health areas={data.health} />}

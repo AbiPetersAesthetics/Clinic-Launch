@@ -80,12 +80,24 @@ await test("O2", "a note with a reply cannot be deleted", async () => { await ap
 await test("O3", "a note with no reply can be deleted", async () => { await api("POST", `/notes/${n4.id}`, { action: "delete" }); assert.ok(!(await noteById(n4.id))); });
 await test("O4", "an unknown action is refused", async () => assert.equal((await api("POST", `/notes/${n3.id}`, { action: "explode" })).status, 400));
 
+// Front page: flags from the runs, and Abi writing to Claude about one
+await db.query("INSERT INTO board_snapshots (project_id, key, data) VALUES (1, 'flags-plans', $1)", [{ flags: [
+  { key: "R1TEST-held", kind: "plans", ref: "R1TESTPLAN", who: "test person", clinic: "Winchester", type: "held", text: "R1 TEST held: note unclear", forWhom: "Abi", since: "2026-12-16" },
+  { key: "R1TEST-prob", kind: "plans", ref: "R1TESTPLAN2", who: "Other P", type: "problem", text: "R1 TEST problem for David, call 07700 900123", forWhom: "David", urgent: true } ] }]);
+let dash;
+await test("F1", "the dashboard splits flags into Abi and David", async () => { const r = await api("GET", "/work-dashboard"); assert.equal(r.status, 200); dash = r.body; assert.ok(dash.forAbi.some((f) => f.key === "R1TEST-held")); assert.ok(dash.forDavid.some((f) => f.key === "R1TEST-prob")); });
+await test("F2", "urgent flags come first and phone numbers are removed", async () => { const f = dash.forDavid.find((x) => x.key === "R1TEST-prob"); assert.equal(dash.forDavid[0].urgent, true); assert.ok(!/07700/.test(f.text), f.text); });
+await test("F3", "each flag names the run that answers it and when", async () => { const f = dash.forAbi.find((x) => x.key === "R1TEST-held"); assert.equal(f.run, "Treatment plans run"); assert.ok(f.next); assert.equal(f.who, "Test P"); });
+await test("F4", "Abi's message on a flag reaches open-notes for that run, as Abi", async () => { const r = await add({ kind: "plans", ref: "R1TESTPLAN", label: "Plan held: Test P", body: "R1 TEST send it", author: "Abi" }); const o = (await openNotes()).find((n) => n.id === r.body.note.id); assert.equal(o.by, "Abi"); assert.equal(o.forRun, "Treatment plans run"); assert.equal(o.ref, "R1TESTPLAN"); const d = (await api("GET", "/work-dashboard")).body; assert.equal(d.forAbi.find((x) => x.key === "R1TEST-held").notesOpen, 1); });
+await test("F5", "the dashboard reports how fresh each run's flags are", async () => { assert.ok(dash.sources.find((s) => s.key === "flags-plans").pushedIso); assert.ok(dash.sources.some((s) => s.key === "flags-goahead")); assert.ok(dash.lists.length === 2); });
+await db.query("DELETE FROM board_snapshots WHERE project_id = 1 AND key = 'flags-plans' AND data::text LIKE '%R1 TEST%'");
+
 // Sign-in on the live site
-await test("S1", "live lists refuse a visitor who is not signed in", async () => { for (const p of ["/work/plans", "/work/orders", "/notes", "/notes-summary"]) { const r = await fetch(LIVE + "/api/projects/1" + p); assert.equal(r.status, 401, `${p} gave ${r.status}`); } });
+await test("S1", "live lists refuse a visitor who is not signed in", async () => { for (const p of ["/work/plans", "/work/orders", "/notes", "/notes-summary", "/work-dashboard"]) { const r = await fetch(LIVE + "/api/projects/1" + p); assert.equal(r.status, 401, `${p} gave ${r.status}`); } });
 await test("S2", "live refuses a note from a visitor who is not signed in", async () => { const r = await fetch(LIVE + "/api/projects/1/notes", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: "R1 TEST intruder" }) }); assert.equal(r.status, 401); });
 
 // Clean up: remove every test note, then rewrite open-notes by adding and deleting one more.
-await db.query("DELETE FROM item_notes WHERE project_id = 1 AND (body LIKE 'R1 TEST%' OR ref = 'R1TEST')");
+await db.query("DELETE FROM item_notes WHERE project_id = 1 AND (body LIKE 'R1 TEST%' OR ref LIKE 'R1TEST%')");
 await db.query("DELETE FROM board_snapshots WHERE project_id = 1 AND key = 'note-replies' AND data::text LIKE '%R1 TEST%'");
 const tidy = await api("POST", "/notes", { kind: "general", body: "R1 TEST tidy" });
 if (tidy.body?.note?.id) { await db.query("DELETE FROM item_notes WHERE id = $1", [tidy.body.note.id]); await api("POST", `/notes/${tidy.body.note.id}`, { action: "delete" }); }

@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 const tmp = mkdtempSync(join(tmpdir(), "work-rules-"));
 const out = join(tmp, "work-rules.mjs");
 execSync(`npx esbuild src/lib/work-rules.ts --bundle --platform=node --format=esm --outfile="${out}"`, { stdio: "inherit" });
-const { flags, nextRun, KINDS, clean, tidyWho } = await import(pathToFileURL(out).href);
+const { flags, nextRun, KINDS, clean, tidyWho, tidyFlags } = await import(pathToFileURL(out).href);
 
 let passed = 0, failed = 0;
 const test = (id, name, fn) => {
@@ -68,6 +68,14 @@ test("U34", "a lower case initial is capitalised", () => assert.equal(tidyWho("O
 test("U35", "a full name is cut to first name and initial", () => assert.equal(tidyWho("jane mary smith"), "Jane S"));
 test("U36", "a first name alone stays as it is", () => assert.equal(tidyWho("Bev"), "Bev"));
 test("U37", "no name gives null", () => { assert.equal(tidyWho(""), null); assert.equal(tidyWho(null), null); });
+
+// Flags from the runs
+const SRC = { key: "flags-plans", run: "Treatment plans run" };
+test("U38", "a held plan flag is tidied and kept", () => { const [f] = tidyFlags({ flags: [{ kind: "plans", ref: "abc", who: "sian swyny", clinic: "Winchester", type: "held", text: "Note says two sessions or three", forWhom: "Abi", since: "2026-12-16T10:00:00Z" }] }, SRC); assert.equal(f.who, "Sian S"); assert.equal(f.typeLabel, "Plan held"); assert.equal(f.run, "Treatment plans run"); assert.equal(f.forWhom, "Abi"); });
+test("U39", "emails and phone numbers are stripped from flag text", () => { const [f] = tidyFlags({ flags: [{ kind: "goahead", ref: "x", type: "call", text: "Call her on 07849 989869 or jane@example.com" }] }, SRC); assert.ok(!/07849|@/.test(f.text), f.text); });
+test("U40", "unknown kind and type fall back safely; forWhom defaults to Abi", () => { const [f] = tidyFlags({ flags: [{ kind: "zzz", ref: "x", type: "zzz", text: "hello" }] }, SRC); assert.equal(f.kind, "general"); assert.equal(f.type, "info"); assert.equal(f.forWhom, "Abi"); });
+test("U41", "a flag with no text is dropped; a bad snapshot gives none", () => { assert.equal(tidyFlags({ flags: [{ kind: "plans", ref: "x" }] }, SRC).length, 0); assert.equal(tidyFlags(null, SRC).length, 0); assert.equal(tidyFlags({ flags: "no" }, SRC).length, 0); });
+test("U42", "go-ahead flags are answered by the go-ahead responder", () => assert.equal(KINDS.goahead.run, "Go-ahead responder"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -46,18 +46,18 @@ export function NoteLine({ n, onAction }: { n: Note; onAction?: (id: number, a: 
   );
 }
 
-export function NotesThread({ kind, itemRef, label, run, next }: { kind: string; itemRef: string; label: string; run?: string; next?: string }) {
+export function NotesThread({ kind, itemRef, label, run, next, author = "David", placeholder }: { kind: string; itemRef: string; label: string; run?: string; next?: string; author?: "David" | "Abi"; placeholder?: string }) {
   const qc = useQueryClient();
   const { data } = useNotes(kind, itemRef);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["alfred", "notes"] }); qc.invalidateQueries({ queryKey: ["alfred", "work"] }); qc.invalidateQueries({ queryKey: ["alfred", "notes-summary"] }); };
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["alfred", "work-dashboard"] }); qc.invalidateQueries({ queryKey: ["alfred", "notes"] }); qc.invalidateQueries({ queryKey: ["alfred", "work"] }); qc.invalidateQueries({ queryKey: ["alfred", "notes-summary"] }); };
   const save = async () => {
     if (!text.trim()) return;
     setBusy(true); setErr(null);
     try {
-      await j(`/api/projects/${PROJECT_ID}/notes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, ref: itemRef, label, body: text }) });
+      await j(`/api/projects/${PROJECT_ID}/notes`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, ref: itemRef, label, body: text, author }) });
       setText(""); refresh();
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
@@ -67,14 +67,14 @@ export function NotesThread({ kind, itemRef, label, run, next }: { kind: string;
     <div className="space-y-3">
       {notes.length > 0 && <ul>{notes.map((n) => <NoteLine key={n.id} n={n} onAction={act} />)}</ul>}
       <label className="block">
-        <span className="eyebrow">Note for the next run</span>
+        <span className="eyebrow">{author === "Abi" ? "Message for Claude, picked up at the next run" : "Note for the next run"}</span>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000}
-          placeholder="For example: she said she will decide in January, so pause the follow-ups and ask again on 6 Jan."
+          placeholder={placeholder ?? "For example: she said she will decide in January, so pause the follow-ups and ask again on 6 Jan."}
           className="mt-2 w-full border border-rule rounded-[2px] bg-white px-3 py-2 text-[0.95rem] text-ink placeholder:text-ink-muted focus:outline-none focus:border-slate" />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={busy || !text.trim()} onClick={save}
-          className="min-h-[40px] px-4 rounded-[2px] bg-ink text-white text-[0.72rem] font-semibold uppercase tracking-[0.14em] disabled:opacity-40">{busy ? "Saving" : "Leave note"}</button>
+          className="min-h-[40px] px-4 rounded-[2px] bg-ink text-white text-[0.72rem] font-semibold uppercase tracking-[0.14em] disabled:opacity-40">{busy ? "Saving" : author === "Abi" ? "Send to Claude" : "Leave note"}</button>
         {run && <span className="text-[0.85rem] text-ink-2">Picked up by the {run}{next ? `, next ${next}` : ""}. It replies here.</span>}
       </div>
       {err && <p className="text-[0.85rem] text-act">{err}</p>}

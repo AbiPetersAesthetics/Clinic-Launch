@@ -7,6 +7,7 @@ export const KINDS: Record<string, KindInfo> = {
   plans: { kind: "plans", label: "Treatment plans", run: "Treatment plans run", slots: [12.5, 18.5], weekdays: [2, 3, 4, 5, 6], when: "12:30 and 18:30, Tuesday to Saturday", href: "/patients/plans" },
   orders: { kind: "orders", label: "Skincare orders", run: "Go-ahead responder", slots: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((h) => h + 5 / 60), weekdays: [2, 3, 4, 5, 6], when: "hourly 09:05 to 19:05, Tuesday to Saturday", href: "/clinic/orders" },
   consults: { kind: "consults", label: "Consultations with no plan", run: "Treatment plans run", slots: [12.5, 18.5], weekdays: [2, 3, 4, 5, 6], when: "12:30 and 18:30, Tuesday to Saturday", href: "/patients/plans" },
+  goahead: { kind: "goahead", label: "Go-aheads", run: "Go-ahead responder", slots: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((h) => h + 5 / 60), weekdays: [2, 3, 4, 5, 6], when: "hourly 09:05 to 19:05, Tuesday to Saturday", href: "/" },
   general: { kind: "general", label: "General", run: "Morning brief", slots: [7 + 55 / 60], when: "daily 07:55", href: "/notes" },
 };
 
@@ -72,4 +73,33 @@ export function tidyWho(who: unknown): string | null {
   const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
   const first = cap(parts[0]);
   return parts.length > 1 ? `${first} ${parts[parts.length - 1].charAt(0).toUpperCase()}` : first;
+}
+
+// Flags: what a run needs a person for (a held plan, notes needed, a go-ahead with no time picked,
+// skincare to order). Each run pushes its whole current set as a snapshot "flags-<source>"; the
+// latest push replaces the last. Notes on a flag go to the run that raised it (its kind).
+export const FLAG_SOURCES = [
+  { key: "flags-plans", run: "Treatment plans run", staleHours: 30 },
+  { key: "flags-goahead", run: "Go-ahead responder", staleHours: 26 },
+];
+export const FLAG_TYPES: Record<string, string> = {
+  held: "Plan held", notes: "Plan notes needed", goahead: "Go-ahead to answer", reply: "Patient replied",
+  order: "Skincare to order", call: "Call the patient", problem: "Problem", info: "For information",
+};
+export interface Flag { key: string; kind: string; ref: string; who: string | null; clinic: string | null; type: string; typeLabel: string; text: string; forWhom: "Abi" | "David"; since: string | null; urgent: boolean; source: string; run: string }
+
+// Tidy one run's flags: known kind, first name and initial only, no dashes, never contact details.
+export function tidyFlags(raw: unknown, source: { key: string; run: string }): Flag[] {
+  const list = Array.isArray((raw as any)?.flags) ? (raw as any).flags : [];
+  const out: Flag[] = [];
+  for (const f of list) {
+    const kind = KINDS[String(f?.kind)] ? String(f.kind) : "general";
+    const ref = clean(f?.ref, 200) || "general";
+    let text = clean(f?.text, 400);
+    if (!text) continue;
+    text = text.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[email removed]").replace(/(\+44|\b0)\s?\d[\d\s]{8,12}\d/g, "[number removed]");
+    const type = FLAG_TYPES[String(f?.type)] ? String(f.type) : "info";
+    out.push({ key: clean(f?.key, 200) || `${kind}:${ref}:${type}`, kind, ref, who: tidyWho(f?.who), clinic: clean(f?.clinic, 40) || null, type, typeLabel: FLAG_TYPES[type], text, forWhom: f?.forWhom === "David" ? "David" : "Abi", since: f?.since ? String(f.since).slice(0, 16) : null, urgent: Boolean(f?.urgent), source: source.key, run: source.run });
+  }
+  return out;
 }

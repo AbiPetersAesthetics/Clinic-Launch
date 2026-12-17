@@ -11,6 +11,7 @@ import { ScriptView } from "@/components/script-view";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { PROJECT_ID } from "@/lib/alfred";
+import { WorkDashboard } from "@/components/work-dashboard";
 
 // The way into Ready for Winchester: days to go, done so far, and the next three things due.
 function ReadyCard() {
@@ -50,6 +51,7 @@ export default function AbiPage() {
         {data && <p className="font-sans font-semibold text-[1.3rem] leading-snug text-ink max-w-[46ch]">{[data.film.length ? `${data.film.length} ${data.film.length === 1 ? "clip" : "clips"} to film this week` : null, joint.length ? `${joint.length} ${joint.length === 1 ? "decision" : "decisions"} to make with David` : null, data.stock.length ? `${data.stock.length} stock ${data.stock.length === 1 ? "item" : "items"} low` : null].filter(Boolean).join(", ") || "Nothing to do here today"}.</p>}
         {data && <Sources chips={data.sources as Chip[]} />}
       </PageHead>
+      <WorkDashboard who="Abi" />
       {!data ? <Skeleton className="h-40 rounded-xl" /> : (
         <>
           <ReadyCard />
