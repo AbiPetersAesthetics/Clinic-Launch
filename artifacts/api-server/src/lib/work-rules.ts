@@ -1,0 +1,75 @@
+// Pure rules for the work lists and notes, kept apart from the database so they can be tested
+// (tests/work-rules.test.mjs). work.ts uses them.
+export interface KindInfo { kind: string; label: string; run: string; slots: number[]; weekdays?: number[]; when: string; href: string }
+
+// Which run answers notes on which list. Slots are London hours.
+export const KINDS: Record<string, KindInfo> = {
+  plans: { kind: "plans", label: "Treatment plans", run: "Treatment plans run", slots: [12.5, 18.5], weekdays: [2, 3, 4, 5, 6], when: "12:30 and 18:30, Tuesday to Saturday", href: "/patients/plans" },
+  orders: { kind: "orders", label: "Skincare orders", run: "Go-ahead responder", slots: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((h) => h + 5 / 60), weekdays: [2, 3, 4, 5, 6], when: "hourly 09:05 to 19:05, Tuesday to Saturday", href: "/clinic/orders" },
+  consults: { kind: "consults", label: "Consultations with no plan", run: "Treatment plans run", slots: [12.5, 18.5], weekdays: [2, 3, 4, 5, 6], when: "12:30 and 18:30, Tuesday to Saturday", href: "/patients/plans" },
+  general: { kind: "general", label: "General", run: "Morning brief", slots: [7 + 55 / 60], when: "daily 07:55", href: "/notes" },
+};
+
+const londonParts = (d: Date) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short", hour12: false }).formatToParts(d).map((x) => [x.type, x.value]));
+  const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
+  return { wd, h: Number(p.hour) % 24 + Number(p.minute) / 60 };
+};
+
+// The next slot of a run, as words: "today 18:30", "Tue 22 Dec 12:30".
+export function nextRun(k: KindInfo, now = new Date()): string {
+  for (let add = 0; add < 9; add++) {
+    const day = new Date(now.getTime() + add * 86400000);
+    const { wd, h } = londonParts(day);
+    if (k.weekdays && !k.weekdays.includes(wd)) continue;
+    const slot = k.slots.find((s) => add > 0 || s > londonParts(now).h + 0.02);
+    if (slot === undefined) continue;
+    const hh = String(Math.floor(slot)).padStart(2, "0"), mm = String(Math.round((slot % 1) * 60)).padStart(2, "0");
+    const label = add === 0 ? "today" : add === 1 ? "tomorrow" : day.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Europe/London" });
+    void h;
+    return `${label} ${hh}:${mm}`;
+  }
+  return k.when;
+}
+
+export const clean = (s: unknown, max = 2000) => String(s ?? "").replace(/\s*[\u2013\u2014]+\s*/g, ", ").trim().slice(0, max);
+
+const d = (s: any) => (s ? String(s).slice(0, 10) : null);
+const days = (from: string | null, now = Date.now()) => (from ? Math.floor((now - Date.parse(from + "T12:00:00Z")) / 86400000) : null);
+
+// What is wrong with an item, in words, worst first. Plain rules only.
+export function flags(kind: string, i: any, now = Date.now()): { stage: string; flag: string | null; tone: "act" | "watch" | "good" | "quiet" } {
+  if (kind === "orders") {
+    const arrived = d(i.arrivedAt), collected = d(i.collectedAt), ordered = d(i.orderedAt);
+    if (collected) return { stage: "Collected", flag: null, tone: "quiet" };
+    if (!i.paid) return { stage: "Not paid", flag: "Not paid yet: do not order until it is", tone: "act" };
+    if (!ordered) return { stage: "Paid", flag: `Paid ${days(d(i.soldAt), now) ?? "?"} days ago, not ordered`, tone: (days(d(i.soldAt), now) ?? 0) >= 2 ? "act" : "watch" };
+    if (/basket|not yet checked out|needs abi to sign/i.test(String(i.note ?? ""))) return { stage: arrived ? "Arrived" : "Ordered", flag: "The note says it may still be in the supplier basket", tone: "watch" };
+    if (!arrived) return { stage: "Ordered", flag: (days(ordered, now) ?? 0) >= 5 ? `Ordered ${days(ordered, now)} days ago, not arrived` : null, tone: (days(ordered, now) ?? 0) >= 5 ? "watch" : "quiet" };
+    const wait = days(arrived, now) ?? 0;
+    return { stage: "Arrived", flag: wait >= 7 ? `Waiting ${wait} days to be collected` : null, tone: wait >= 14 ? "act" : wait >= 7 ? "watch" : "quiet" };
+  }
+  if (kind === "plans") {
+    const st = String(i.status ?? "open");
+    if (st === "converted") return { stage: "Went ahead", flag: null, tone: "good" };
+    if (st === "partial") return { stage: "Went ahead in part", flag: null, tone: "good" };
+    if (st === "declined") return { stage: "Said no", flag: null, tone: "quiet" };
+    if (st === "expired") return { stage: "No answer, closed", flag: null, tone: "quiet" };
+    if (st === "draft") return { stage: "Not issued", flag: "Written but not issued to the patient yet", tone: "watch" };
+    const age = days(d(i.issued), now) ?? 0;
+    if (i.replied && i.lastFrom === "them") return { stage: "Open", flag: "They replied and nobody has answered", tone: "act" };
+    if (!i.views) return { stage: "Open", flag: age >= 3 ? `Not opened after ${age} days` : null, tone: age >= 3 ? "watch" : "quiet" };
+    return { stage: "Open", flag: age >= 25 ? `Day ${age} of 30: last follow-up` : null, tone: age >= 25 ? "watch" : "quiet" };
+  }
+  return { stage: String(i.status ?? ""), flag: null, tone: "quiet" };
+}
+
+// A name as ALFRED shows it: first name and an initial, capitalised ("Ojasvi k" becomes "Ojasvi K").
+// Anything longer than that is cut back, so a run that sends a full name never shows one.
+export function tidyWho(who: unknown): string | null {
+  const parts = String(who ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return null;
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  const first = cap(parts[0]);
+  return parts.length > 1 ? `${first} ${parts[parts.length - 1].charAt(0).toUpperCase()}` : first;
+}
