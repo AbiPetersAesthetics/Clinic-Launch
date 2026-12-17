@@ -1,6 +1,6 @@
-// Abi's screen (/abi): one phone screen for the nurse prescriber. Today and tomorrow in the diary
-// (counts and times only; patient detail stays in ANS), decisions she and David make together, what
-// to film this week with the script, reviews to ask for, and stock to tick. No money, no ads.
+// Abi's screen (/abi): the clinic dashboard (owner, 17 Dec 2026). What needs a person, today and
+// tomorrow in the diary, how the clinic, patients and reviews are doing, plans in follow-up, stock,
+// what to film and decisions with David. David's Today is the wider one (money, growth, ads).
 import { usePage, useProposals, type Chip } from "@/lib/alfred";
 import { ProposalCard } from "@/components/proposal-card";
 import { Page, PageHead, Section, Rows, NotYet, Fold, PhoneMore, longDay } from "@/components/page";
@@ -11,7 +11,9 @@ import { ScriptView } from "@/components/script-view";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { PROJECT_ID } from "@/lib/alfred";
-import { WorkDashboard } from "@/components/work-dashboard";
+import { WorkDashboard, useWorkDashboard } from "@/components/work-dashboard";
+import { useBrief } from "@/lib/alfred";
+import { Health, FollowUps, ClinicDays } from "@/components/operating";
 
 // The way into Ready for Winchester: days to go, done so far, and the next three things due.
 function ReadyCard() {
@@ -43,12 +45,16 @@ function Day({ label, d }: { label: string; d: any }) {
 export default function AbiPage() {
   const { data } = usePage("abi");
   const { data: props } = useProposals();
+  const { data: brief } = useBrief();
+  const { data: work } = useWorkDashboard();
+  const needs = work ? (work.both?.length ?? 0) + work.forAbi.length + work.forDavid.length : 0;
+  const urgent = work ? [...(work.both ?? []), ...work.forAbi, ...work.forDavid].filter((f) => f.urgent).length : 0;
   const joint = (props?.open ?? []).filter((p) => (p.decide_with ?? "").includes("Abi"));
   const greet = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date())) < 12 ? "Good morning" : "Hello";
   return (
     <Page>
       <PageHead eyebrow="For Abi" title={`${greet}, Abi.`}>
-        {data && <p className="font-sans font-semibold text-[1.3rem] leading-snug text-ink max-w-[46ch]">{[data.film.length ? `${data.film.length} ${data.film.length === 1 ? "clip" : "clips"} to film this week` : null, joint.length ? `${joint.length} ${joint.length === 1 ? "decision" : "decisions"} to make with David` : null, data.stock.length ? `${data.stock.length} stock ${data.stock.length === 1 ? "item" : "items"} low` : null].filter(Boolean).join(", ") || "Nothing to do here today"}.</p>}
+        {data && <p className="font-sans font-semibold text-[1.3rem] leading-snug text-ink max-w-[46ch]">{[urgent ? `${urgent} urgent` : null, needs ? `${needs} ${needs === 1 ? "thing needs" : "things need"} a person` : null, data.today?.appts && !data.today.blocked ? `${data.today.appts} in clinic today` : null, data.film.length ? `${data.film.length} ${data.film.length === 1 ? "clip" : "clips"} to film this week` : null, joint.length ? `${joint.length} ${joint.length === 1 ? "decision" : "decisions"} to make with David` : null, data.stock.length ? `${data.stock.length} stock ${data.stock.length === 1 ? "item" : "items"} low` : null].filter(Boolean).join(", ") || "Nothing to do here today"}.</p>}
         {data && <Sources chips={data.sources as Chip[]} />}
       </PageHead>
       <WorkDashboard who="Abi" />
@@ -56,6 +62,9 @@ export default function AbiPage() {
         <>
           <ReadyCard />
           <div className="grid grid-cols-2 gap-x-5 mt-6"><Day label="Today" d={data.today} /><Day label="Tomorrow" d={data.tomorrow} /></div>
+          {brief?.operating && <ClinicDays op={brief.operating} />}
+          {brief?.health && <Health areas={brief.health} only={["clinic", "patients", "reputation"]} title="How the clinic is doing" />}
+          {brief?.operating && <FollowUps op={brief.operating} />}
           <Section title="Film this week">
             {data.film.length ? <><Rows>{data.film.slice(0, 3).map((v: any) => (
               <li key={v.id} className="py-3 border-b border-border grid gap-1">
