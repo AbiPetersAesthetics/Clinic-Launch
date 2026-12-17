@@ -24,6 +24,7 @@ export const AREAS: NavArea[] = [
     { href: "/growth/market", label: "Market", note: "Prices, offers and competitors", keywords: "competition pricing" },
   ] },
   { key: "patients", href: "/patients", label: "Patients", icon: Users, pages: [
+    { href: "/patients/plans", label: "Treatment plans", note: "Every plan, its follow-ups and what happened, with notes for the next run", keywords: "plans go ahead follow up notes" },
     { href: "/patients/pathway", label: "Pathway", note: "Every lead from ad to diary to paying, and who has not booked yet", keywords: "leads trace bookings follow up" },
     { href: "/patients/due-back", label: "Due back", note: "Patients whose course or review is due", keywords: "recall return" },
     { href: "/patients/reviews", label: "Reviews", note: "Reviews received, asked, and who to ask next", keywords: "google reviews ask" },
@@ -32,12 +33,14 @@ export const AREAS: NavArea[] = [
     { href: "/clinic/diary", label: "Diary", note: "Day by day, taken against booked", keywords: "ans diary appointments" },
     { href: "/clinic/team", label: "Team and capacity", note: "The second clinician trigger, then the Patient Coordinator", keywords: "staff people capacity hire" },
     { href: "/clinic/compliance", label: "Compliance", note: "Dated items that can lapse, with their renewal dates", keywords: "insurance registration nmc ico training policies consent filming renewals" },
+    { href: "/clinic/orders", label: "Skincare orders", note: "Paid, ordered, arrived and collected, with notes for the next run", keywords: "skincare orders obagi healthxchange collection" },
     { href: "/clinic/stock", label: "Stock", note: "Obagi and consumables against their reorder points", keywords: "obagi stock reorder" },
     { href: "/clinic/opening", label: "Opening checklist", note: "Every task and date until 8 December", keywords: "project tasks timeline plan" },
   ] },
 ];
 
 export const MORE: NavPage[] = [
+  { href: "/notes", label: "Notes", note: "Notes you left for the runs, and their replies" },
   { href: "/inbox", label: "Inbox", note: "Every card and its history" },
   { href: "/activity", label: "Activity", note: "Every run, what it read and changed" },
   { href: "/sources", label: "Sources", note: "Each data source: last read, next run, healthy or not" },

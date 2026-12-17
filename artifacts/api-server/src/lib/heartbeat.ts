@@ -6,6 +6,7 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { slotsBefore } from "./freshness";
 import { ensureAgentTables, rowsOf } from "./agent-tables";
+import { ingestReplies } from "./work";
 
 export interface Schedule { agent: string; slots: number[]; weekdays?: number[]; graceH: number; label: string }
 
@@ -57,7 +58,7 @@ export async function heartbeat(projectId = 1) {
 export function startHeartbeat() {
   // No automatic applying of approved cards here: cards approved before the appliers existed are
   // applied by hand (15 Nov 2026), so nothing writes them twice.
-  const tick = () => { heartbeat().catch((err) => console.error("[heartbeat]", err)); };
+  const tick = () => { heartbeat().catch((err) => console.error("[heartbeat]", err)); ingestReplies().catch((err) => console.error("[notes]", err)); };
   setTimeout(tick, 60_000);
   setInterval(tick, 15 * 60_000);
 }

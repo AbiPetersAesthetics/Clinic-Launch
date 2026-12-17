@@ -1,0 +1,205 @@
+// Work lists (owner, 17 Dec 2026): every plan and every skincare order in one place, each with a note
+// box the next run reads and answers. Patients appear as first name and initial; nothing clinical.
+import { useMemo, useState } from "react";
+import { Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { Page, PageHead } from "@/components/page";
+import { NotesThread, NoteLine, useNotes, useWork, type Note } from "@/components/notes";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PROJECT_ID, dayMonth, dayTime } from "@/lib/alfred";
+
+const gbp = (n: number | null | undefined) => (n == null ? "" : `£${Math.round(n).toLocaleString("en-GB")}`);
+const TONE: Record<string, string> = { act: "text-act", watch: "text-watch", good: "text-good", quiet: "text-ink-2" };
+const EDGE: Record<string, string> = { act: "border-l-act", watch: "border-l-watch", good: "border-l-sage-deep", quiet: "border-l-transparent" };
+
+function Tabs({ tabs, on, set }: { tabs: { key: string; label: string; n: number }[]; on: string; set: (k: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-rule" role="tablist">
+      {tabs.map((t) => (
+        <button key={t.key} role="tab" aria-selected={on === t.key} onClick={() => set(t.key)}
+          className={`pb-2 -mb-px text-[0.78rem] font-semibold uppercase tracking-[0.14em] border-b-2 ${on === t.key ? "border-ink text-ink" : "border-transparent text-ink-2"}`}>
+          {t.label} <span className="text-ink-muted">{t.n}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Fresh({ data }: { data: any }) {
+  return (
+    <p className="text-[0.85rem] text-ink-2 max-w-[70ch]">
+      {data.updatedIso ? `List as at ${dayTime(data.updatedIso)}${data.source ? `, from the ${data.source}` : ""}.` : "Not pushed yet."} Notes on this list are read and answered by the {data.run} ({data.when}); next {data.next}.
+    </p>
+  );
+}
+
+// One row that opens into its detail and note thread.
+function ItemRow({ item, kind, run, next, title, meta, children }: { item: any; kind: string; run: string; next: string; title: string; meta: string; children?: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className={`border-t border-t-rule border-l-2 ${EDGE[item.tone] ?? "border-l-transparent"} pl-3`}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left py-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1">
+        <span className="font-semibold text-ink">{title}</span>
+        <span className="font-serif text-[1.15rem] text-ink text-right">{gbp(item.value ?? item.saleValue)}</span>
+        <span className="text-[0.88rem] text-ink-2">{meta}</span>
+        <span className="text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-right text-ink-2">{item.stage}</span>
+        {(item.flag || item.notes > 0) && (
+          <span className="col-span-2 text-[0.88rem]">
+            {item.flag && <span className={TONE[item.tone]}>{item.flag}</span>}
+            {item.flag && item.notes > 0 && <span className="text-ink-muted">. </span>}
+            {item.notes > 0 && <span className={item.lastNote?.status === "open" && item.lastNote?.reply ? "text-act" : "text-slate"}>{item.notesOpen ? `${item.notesOpen} note${item.notesOpen > 1 ? "s" : ""} waiting` : `${item.notes} note${item.notes > 1 ? "s" : ""}, answered`}</span>}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="pb-5 space-y-5">
+          {children}
+          <NotesThread kind={kind} itemRef={String(item.ref)} label={title} run={run} next={next} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+const STEP_WORD: Record<string, string> = { plan: "Plan sent", unopened: "Did it reach you (unopened)", questions: "Any questions", lastcall: "Last note", other: "Other email" };
+
+export function PlansPage() {
+  const { data } = useWork("plans");
+  const [tab, setTab] = useState("open");
+  const items: any[] = data?.items ?? [];
+  const groups = useMemo(() => ({
+    attention: items.filter((i) => (i.stage === "Open" || i.stage === "Not issued") && (i.tone === "act" || i.tone === "watch" || i.notesOpen)),
+    open: items.filter((i) => i.stage === "Open"),
+    ahead: items.filter((i) => /Went ahead/.test(i.stage)),
+    closed: items.filter((i) => /Said no|closed/.test(i.stage)),
+    all: items,
+  }), [items]);
+  const list = ((groups as any)[tab] as any[]).slice().sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+  const openValue = groups.open.reduce((s, i) => s + (i.value ?? 0), 0);
+  return (
+    <Page>
+      <PageHead eyebrow="Patients" title="Treatment plans" back={{ href: "/patients", label: "Patients" }}>
+        {data && <p className="font-serif text-[1.35rem] sm:text-[1.6rem] leading-snug text-ink max-w-[40ch]">{groups.open.length} plans worth {gbp(openValue)} are waiting for an answer. {groups.attention.length ? `${groups.attention.length} need a look.` : "None needs a look."}</p>}
+        {data && <Fresh data={data} />}
+      </PageHead>
+      {!data ? <Skeleton className="h-40" /> : (
+        <section className="space-y-4">
+          <Tabs on={tab} set={setTab} tabs={[
+            { key: "attention", label: "Needs a look", n: groups.attention.length },
+            { key: "open", label: "Open", n: groups.open.length },
+            { key: "ahead", label: "Went ahead", n: groups.ahead.length },
+            { key: "closed", label: "Closed", n: groups.closed.length },
+            { key: "all", label: "All", n: groups.all.length },
+          ]} />
+          {list.length === 0 ? <p className="text-ink-2 py-4">Nothing here.</p> : (
+            <ul>
+              {list.map((p) => (
+                <ItemRow key={p.ref} item={p} kind="plans" run={data.run} next={data.next} title={`${p.who}, ${p.clinic}`}
+                  meta={`Issued ${p.issued ? dayMonth(p.issued) : "?"}${p.views ? `, opened ${p.views === 1 ? "once" : `${p.views} times`}` : ", not opened"}${p.touches?.length ? `, ${p.touches.length} email${p.touches.length > 1 ? "s" : ""} sent` : ""}`}>
+                  <dl className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 sm:gap-y-2 text-[0.92rem]">
+                    {p.items && <><dt className="eyebrow pt-0.5">In the plan</dt><dd className="text-ink">{p.items}</dd></>}
+                    {p.outcomeNote && <><dt className="eyebrow pt-0.5">Outcome</dt><dd className="text-ink">{p.outcomeNote}{p.outcomeValue ? `, ${gbp(p.outcomeValue)}` : ""}</dd></>}
+                    {Array.isArray(p.touches) && p.touches.length > 0 && <><dt className="eyebrow pt-0.5">Emails</dt><dd className="text-ink">{p.touches.map((t: any) => `${STEP_WORD[t.stage] ?? t.stage} ${dayMonth(t.at)}`).join("; ")}</dd></>}
+                    {p.replied && <><dt className="eyebrow pt-0.5">Replies</dt><dd className="text-ink">{p.lastFrom === "them" ? "They wrote last, and are waiting" : "They replied and we answered"}</dd></>}
+                  </dl>
+                  {p.href && <a href={p.href} target="_blank" rel="noreferrer" className="inline-block text-[0.85rem] underline text-slate">Open the plan in the plan app</a>}
+                </ItemRow>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </Page>
+  );
+}
+
+export function OrdersPage() {
+  const { data } = useWork("orders");
+  const [tab, setTab] = useState("live");
+  const items: any[] = data?.items ?? [];
+  const groups = useMemo(() => ({
+    attention: items.filter((i) => i.tone === "act" || i.tone === "watch" || i.notesOpen),
+    live: items.filter((i) => i.stage !== "Collected"),
+    collected: items.filter((i) => i.stage === "Collected"),
+    all: items,
+  }), [items]);
+  const list = ((groups as any)[tab] as any[]).slice().sort((a, b) => String(b.soldAt ?? "").localeCompare(String(a.soldAt ?? "")));
+  const waitingValue = groups.live.reduce((s, i) => s + (i.saleValue ?? 0), 0);
+  return (
+    <Page>
+      <PageHead eyebrow="Clinic" title="Skincare orders" back={{ href: "/clinic", label: "Clinic" }}>
+        {data && <p className="font-serif text-[1.35rem] sm:text-[1.6rem] leading-snug text-ink max-w-[40ch]">{groups.live.length} orders worth {gbp(waitingValue)} are not collected yet. {groups.attention.length ? `${groups.attention.length} need a look.` : "None needs a look."}</p>}
+        {data && <Fresh data={data} />}
+      </PageHead>
+      {!data ? <Skeleton className="h-40" /> : (
+        <section className="space-y-4">
+          <Tabs on={tab} set={setTab} tabs={[
+            { key: "attention", label: "Needs a look", n: groups.attention.length },
+            { key: "live", label: "Not collected", n: groups.live.length },
+            { key: "collected", label: "Collected", n: groups.collected.length },
+            { key: "all", label: "All", n: groups.all.length },
+          ]} />
+          {list.length === 0 ? <p className="text-ink-2 py-4">Nothing here.</p> : (
+            <ul>
+              {list.map((o) => (
+                <ItemRow key={o.ref} item={o} kind="orders" run={data.run} next={data.next} title={`${o.who}${o.clinic ? `, ${o.clinic}` : ""}`}
+                  meta={`Sold ${o.soldAt ? dayMonth(o.soldAt) : "?"}${o.paid ? ", paid" : ", not paid"}${o.collectBy ? `. ${o.collectBy}` : ""}`}>
+                  <ol className="grid grid-cols-4 gap-2 text-[0.8rem]">
+                    {[["Paid", o.paid ? o.soldAt : null], ["Ordered", o.orderedAt], ["Arrived", o.arrivedAt], ["Collected", o.collectedAt]].map(([l, at]) => (
+                      <li key={l as string} className={`border-t-2 pt-1 ${at ? "border-sage-deep text-ink" : "border-rule text-ink-muted"}`}>
+                        <span className="block font-semibold uppercase tracking-[0.12em] text-[0.68rem]">{l}</span>{at ? dayMonth(String(at)) : "not yet"}
+                      </li>
+                    ))}
+                  </ol>
+                  <dl className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 sm:gap-y-2 text-[0.92rem]">
+                    <dt className="eyebrow pt-0.5">Items</dt><dd className="text-ink">{o.items}</dd>
+                    {o.note && <><dt className="eyebrow pt-0.5">Note</dt><dd className="text-ink">{o.note}</dd></>}
+                    {o.ansInvoice && <><dt className="eyebrow pt-0.5">ANS invoice</dt><dd className="text-ink">{o.ansInvoice}</dd></>}
+                    {o.stockCost != null && <><dt className="eyebrow pt-0.5">Cost</dt><dd className="text-ink">{gbp(o.stockCost)}, so {gbp((o.saleValue ?? 0) - o.stockCost)} kept before VAT</dd></>}
+                  </dl>
+                </ItemRow>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </Page>
+  );
+}
+
+export function NotesPage() {
+  const qc = useQueryClient();
+  const { data } = useNotes();
+  const [tab, setTab] = useState("open");
+  const notes: Note[] = data?.notes ?? [];
+  const g = { open: notes.filter((n) => n.status === "open"), needYou: notes.filter((n) => n.status === "open" && n.reply), done: notes.filter((n) => n.status !== "open"), all: notes };
+  const list = (g as any)[tab] as Note[];
+  const act = async (id: number, action: string) => {
+    await fetch(`/api/projects/${PROJECT_ID}/notes/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+    qc.invalidateQueries({ queryKey: ["alfred"] });
+  };
+  const HREF: Record<string, string> = { plans: "/patients/plans", consults: "/patients/plans", orders: "/clinic/orders", general: "/notes" };
+  return (
+    <Page>
+      <PageHead eyebrow="More" title="Notes" back={{ href: "/more", label: "More" }}>
+        <p className="font-serif text-[1.35rem] sm:text-[1.6rem] leading-snug text-ink max-w-[40ch]">{g.open.length ? `${g.open.length} notes are waiting for a run.` : "No notes are waiting."}{g.needYou.length ? ` ${g.needYou.length} need you.` : ""}</p>
+        <p className="text-[0.85rem] text-ink-2 max-w-[70ch]">Leave a note on any plan or order and the run that owns that list reads it on its next run, does what it can within its rules, and replies here. A note for nothing in particular goes to the morning brief.</p>
+      </PageHead>
+      <section className="space-y-4">
+        <Tabs on={tab} set={setTab} tabs={[{ key: "open", label: "Waiting", n: g.open.length }, { key: "needYou", label: "Needs you", n: g.needYou.length }, { key: "done", label: "Answered", n: g.done.length }, { key: "all", label: "All", n: g.all.length }]} />
+        {list.length === 0 ? <p className="text-ink-2 py-4">Nothing here.</p> : (
+          <ul>{list.map((n) => (
+            <div key={n.id}>
+              <Link href={HREF[n.kind] ?? "/notes"} className="block pt-3 text-[0.85rem] text-slate underline">{n.label ?? n.kind}</Link>
+              <NoteLine n={n} onAction={act} />
+            </div>
+          ))}</ul>
+        )}
+      </section>
+      <section className="space-y-4 border-t border-rule pt-6">
+        <h2 className="section-title">A general note</h2>
+        <NotesThread kind="general" itemRef="general" label="General note" run="morning brief" next={data?.kinds?.find((k: any) => k.kind === "general")?.next} />
+      </section>
+    </Page>
+  );
+}

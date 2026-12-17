@@ -38,6 +38,7 @@ import cardsRouter from "./cards";
 import boardsRouter from "./boards";
 import briefRouter from "./brief";
 import proposalsRouter from "./proposals";
+import workRouter from "./work";
 import pagesRouter from "./pages";
 import readinessRouter from "./readiness";
 
@@ -83,6 +84,7 @@ router.use(boardsRouter);
 router.use(briefRouter);
 router.use(proposalsRouter);
 router.use(pagesRouter);
+router.use(workRouter);
 router.use(readinessRouter);
 
 export default router;

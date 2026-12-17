@@ -16,6 +16,7 @@ import { Page, Section, Rows, RowItem, AlertCard, PhoneMore } from "@/components
 import { Insight, Bullet, Funnel, BalanceLine } from "@/components/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BuildLine } from "@/pages/build";
+import { TodayNotes } from "@/components/notes";
 
 function greeting() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date()));
@@ -120,6 +121,7 @@ export default function HomePage() {
       )}
 
       {data?.health && <DoNext areas={data.health} needsYou={data.operating?.followUps?.needsYou} />}
+      {data && <TodayNotes />}
       {data?.health && <Health areas={data.health} />}
       {data?.operating && <Revenue op={data.operating} />}
       {data?.operating && <FollowUps op={data.operating} />}
