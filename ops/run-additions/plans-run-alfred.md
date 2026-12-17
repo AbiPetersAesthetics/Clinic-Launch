@@ -11,7 +11,7 @@ G2. FLAGS INSTEAD OF HUNTING IN EMAIL. At the end of every run save alfred_save_
   clinic: "Winchester" or "Bedhampton",
   type: "held" | "notes" | "reply" | "problem" | "info",
   text: one or two plain sentences saying what you need and the answer you expect, written for Abi on her phone, e.g. "The note says two or three sessions of skin boosters, so I built two. Reply send it, or three." or "Consultation at 14:00 has no plan note. Reply with Current plan: and the items, or no plan needed.",
-  forWhom: "Abi" for holds, missing notes and anything clinical; "David" for problems, money and run failures,
+  forWhom: "Abi" for holds, missing notes and anything clinical; "David" for problems, money and run failures, "Both" for anything that needs Abi and David together (for example a refund, a complaint or a price question),
   since: ISO date it was first raised,
   urgent: true only for a patient reply mentioning pain, swelling, vision, a reaction or a complaint }.
 Never put an email address, phone number, plan token or link in a flag. Keep sending the hold, missing notes, URGENT and PROBLEM emails exactly as now for the time being: ALFRED runs alongside them until David switches the emails off.

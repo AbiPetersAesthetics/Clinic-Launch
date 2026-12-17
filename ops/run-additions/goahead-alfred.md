@@ -11,7 +11,7 @@ A2. FLAGS INSTEAD OF HUNTING IN EMAIL. At the end of every run save alfred_save_
   clinic,
   type: "goahead" (patient said yes and needs a time or an answer) | "order" (skincare to order or to hand over) | "call" (a call may help) | "reply" (the patient wrote something you cannot answer; quote their words briefly) | "problem",
   text: one or two plain sentences saying what you need and the answer you expect, written for Abi on her phone, e.g. "Said yes to skin boosters. Asked for a Friday after 4. Nothing free until 9 Jan. Reply with a time to offer, or call her.",
-  forWhom: "Abi" for patient, clinical and ordering items; "David" for problems and run failures,
+  forWhom: "Abi" for patient, clinical and ordering items; "David" for problems and run failures, "Both" for anything that needs Abi and David together (for example a refund, a complaint or a price question),
   since: ISO date it was first raised,
   urgent: true for anything you would mark URGENT }.
 Never put an email address, phone number, plan token or link in a flag (the phone number stays in ANS). Keep sending your ACTION, PROBLEM and URGENT emails exactly as now for the time being: ALFRED runs alongside them until David switches the emails off.
