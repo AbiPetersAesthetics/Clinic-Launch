@@ -4,7 +4,7 @@
 // one-tap answers ("Send it as built", "I've replied", "Done") that go to the run as a note. The run
 // that raised it acts at its next hourly run and replies on the card. ALFRED never messages a patient.
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PROJECT_ID, dayTime } from "@/lib/alfred";
 import { NotesThread } from "@/components/notes";
@@ -139,7 +139,21 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
 
 // One shared inbox on both screens. who decides whose name goes on an answer given from this screen.
 export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
-  const { data, isError } = useWorkDashboard();
+  const { data, isError, dataUpdatedAt, isFetching } = useWorkDashboard();
+  const qc = useQueryClient();
+  // Refresh (owner, 18 Dec 2026): reloads everything ALFRED holds straight away. The runs themselves
+  // still check the inboxes, ANS and the plan app on their hourly schedule.
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const refresh = async () => {
+    setBusy(true); setSaid(null);
+    try {
+      const r = await post(`/api/projects/${PROJECT_ID}/refresh`, {});
+      setSaid(r?.connected ? `Plans and skincare pulled from the plan app now. Patient messages come in with the hourly diary run.` : `Reloaded. Plans, skincare and messages come in with the hourly runs.`);
+    } catch (e: any) { setSaid(`Could not reach the plan app (${e.message}). Showing the last hourly update.`); }
+    await qc.invalidateQueries({ queryKey: ["alfred"] });
+    setBusy(false);
+  };
   const [filter, setFilter] = useState<Group | "all">("all");
   if (isError) return <p className="text-[0.9rem] text-act">The work list could not load. Try again in a minute.</p>;
   if (!data) return null;
@@ -156,11 +170,19 @@ export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div>
           <h2 id="work-h" className="section-title">Needs a person</h2>
-          <p className="text-[0.9rem] text-ink-2">Same list for Abi and David. Answer here; the runs act within the hour.</p>
+          <p className="text-[0.9rem] text-ink-2">Patient messages on every channel (email and everything in GHL: WhatsApp, Instagram, Messenger, texts), plans and go-aheads. Same list for Abi and David; the runs check every hour.</p>
         </div>
-        {filter !== "all" && <button type="button" onClick={() => setFilter("all")} className="text-[0.88rem] font-semibold text-slate underline normal-case tracking-normal">Show all {all.length}</button>}
+        <div className="flex items-center gap-3">
+          {filter !== "all" && <button type="button" onClick={() => setFilter("all")} className="text-[0.88rem] font-semibold text-slate underline normal-case tracking-normal">Show all {all.length}</button>}
+          <button type="button" onClick={refresh} disabled={busy || isFetching}
+            className="inline-flex items-center gap-2 min-h-[38px] px-3 rounded-[2px] bg-white border border-[rgba(31,42,68,0.25)] text-[0.85rem] font-semibold text-ink normal-case tracking-normal disabled:opacity-60">
+            <RefreshCw aria-hidden className={`w-4 h-4 ${busy || isFetching ? "animate-spin" : ""}`} />
+            {busy || isFetching ? "Refreshing" : `Refresh${dataUpdatedAt ? `, ${new Date(dataUpdatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}` : ""}`}
+          </button>
+        </div>
       </div>
 
+      {said && <p className="text-[0.85rem] text-slate">{said}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
         {TILES.map((t) => {
           const n = count(t.key);

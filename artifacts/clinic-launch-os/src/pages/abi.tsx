@@ -11,6 +11,7 @@ import { ScriptView } from "@/components/script-view";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { PROJECT_ID } from "@/lib/alfred";
+import { SkincareTracker } from "@/components/skincare-tracker";
 import { WorkDashboard, useWorkDashboard } from "@/components/work-dashboard";
 import { useBrief } from "@/lib/alfred";
 import { Health, FollowUps, ClinicDays } from "@/components/operating";
@@ -58,6 +59,7 @@ export default function AbiPage() {
         {data && <Sources chips={data.sources as Chip[]} />}
       </PageHead>
       <WorkDashboard who="Abi" />
+      <SkincareTracker who="Abi" />
       {!data ? <Skeleton className="h-40 rounded-xl" /> : (
         <>
           <ReadyCard />

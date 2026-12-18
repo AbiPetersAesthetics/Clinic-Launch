@@ -37,7 +37,8 @@ export function nextRun(k: KindInfo, now = new Date()): string {
 export const clean = (s: unknown, max = 2000) => String(s ?? "").replace(/\s*[\u2013\u2014]+\s*/g, ", ").trim().slice(0, max);
 
 const d = (s: any) => (s ? String(s).slice(0, 10) : null);
-const days = (from: string | null, now = Date.now()) => (from ? Math.floor((now - Date.parse(from + "T12:00:00Z")) / 86400000) : null);
+// Whole days since a date, counted from its start, never below 0 (a sale today is 0, not -1).
+const days = (from: string | null, now = Date.now()) => (from ? Math.max(0, Math.floor((now - Date.parse(String(from).slice(0, 10) + "T00:00:00Z")) / 86400000)) : null);
 
 // What is wrong with an item, in words, worst first. Plain rules only.
 export function flags(kind: string, i: any, now = Date.now()): { stage: string; flag: string | null; tone: "act" | "watch" | "good" | "quiet" } {
@@ -45,7 +46,7 @@ export function flags(kind: string, i: any, now = Date.now()): { stage: string; 
     const arrived = d(i.arrivedAt), collected = d(i.collectedAt), ordered = d(i.orderedAt);
     if (collected) return { stage: "Collected", flag: null, tone: "quiet" };
     if (!i.paid) return { stage: "Not paid", flag: "Not paid yet: do not order until it is", tone: "act" };
-    if (!ordered) return { stage: "Paid", flag: `Paid ${days(d(i.soldAt), now) ?? "?"} days ago, not ordered`, tone: (days(d(i.soldAt), now) ?? 0) >= 2 ? "act" : "watch" };
+    if (!ordered) return { stage: "Paid", flag: (() => { const n = days(d(i.soldAt), now); return n === 0 ? "Paid today, not ordered yet" : `Paid ${n ?? "?"} day${n === 1 ? "" : "s"} ago, not ordered`; })(), tone: (days(d(i.soldAt), now) ?? 0) >= 2 ? "act" : "watch" };
     if (/basket|not yet checked out|needs abi to sign/i.test(String(i.note ?? ""))) return { stage: arrived ? "Arrived" : "Ordered", flag: "The note says it may still be in the supplier basket", tone: "watch" };
     if (!arrived) return { stage: "Ordered", flag: (days(ordered, now) ?? 0) >= 5 ? `Ordered ${days(ordered, now)} days ago, not arrived` : null, tone: (days(ordered, now) ?? 0) >= 5 ? "watch" : "quiet" };
     const wait = days(arrived, now) ?? 0;

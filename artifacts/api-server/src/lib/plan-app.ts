@@ -1,0 +1,99 @@
+// ALFRED talking to the treatment plan app directly (owner, 18 Dec 2026): Refresh pulls the plans
+// and the Skincare list straight away instead of waiting for the hourly runs, and a skincare order's
+// status (ordered, arrived, collected) can be changed from ALFRED.
+// Needs PLAN_APP_KEY on Render: the same automation key the ANS connector uses. Without it,
+// Refresh only reloads what ALFRED holds, and a status change is left as a note for the go-ahead
+// responder, which applies it at its next hourly run.
+// Patient names are cut to first name and initial before anything is stored here.
+import { db } from "@workspace/db";
+import { sql } from "drizzle-orm";
+import { latestBoardRow } from "./board-data";
+import { tidyWho } from "./work-rules";
+import { addNote } from "./work";
+
+const PLAN_BASE = "https://www.abipetersskinclinic.co.uk/treatment-plan";
+export const planAppConnected = () => (process.env.PLAN_APP_KEY ?? "").length >= 32;
+
+async function planApi(method: string, path: string, body?: unknown): Promise<any> {
+  if (!planAppConnected()) throw Object.assign(new Error("ALFRED is not connected to the plan app yet."), { status: 503 });
+  const res = await fetch(PLAN_BASE + path, {
+    method,
+    headers: { "x-automation-key": process.env.PLAN_APP_KEY as string, accept: "application/json", ...(body !== undefined ? { "content-type": "application/json" } : {}) },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let data: any = null;
+  try { data = JSON.parse(text); } catch { /* not JSON */ }
+  if (!res.ok) throw Object.assign(new Error(`The plan app said ${res.status}${data?.error ? `: ${data.error}` : ""}`), { status: 502 });
+  return data;
+}
+
+const day = (s: unknown) => (s ? String(s).slice(0, 10) : null);
+const money = (s: unknown) => { const n = Number(String(s ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : 0; };
+
+async function save(projectId: number, key: string, data: unknown) {
+  await db.execute(sql`INSERT INTO board_snapshots (project_id, key, data) VALUES (${projectId}, ${key}, ${JSON.stringify(data)}::jsonb)`);
+}
+
+function planStatus(p: any): string {
+  if (p.outcome) return String(p.outcome);
+  if (p.status === "draft") return "draft";
+  if (p.expiresAt && Date.parse(p.expiresAt) < Date.now()) return "expired";
+  return "open";
+}
+
+// Pull the Skincare list and the plans, and store them as the lists ALFRED shows. For plans, what
+// the run worked out (emails sent, replies, retail found) is kept and only the live fields change.
+export async function refreshFromPlanApp(projectId = 1) {
+  const [sk, pl] = await Promise.all([planApi("GET", "/api/skincare"), planApi("GET", "/api/automation/plans")]);
+  const plans: any[] = Array.isArray(pl?.plans) ? pl.plans : [];
+  const clinicOf = new Map(plans.map((p) => [String(p.id), p.clinic === "bedhampton" ? "Bedhampton" : "Winchester"]));
+  const now = new Date().toISOString();
+
+  const orders = (Array.isArray(sk?.orders) ? sk.orders : []).map((o: any) => ({
+    ref: String(o.id), who: tidyWho(o.patientName), clinic: o.planId ? clinicOf.get(String(o.planId)) ?? null : null,
+    items: o.items ?? null, saleValue: o.saleValue ?? null, stockCost: o.stockCost ?? null, ansInvoice: o.ansInvoice ?? null,
+    paid: Boolean(o.paid), soldAt: day(o.soldAt), orderedAt: day(o.orderedAt), arrivedAt: day(o.arrivedAt), collectedAt: day(o.collectedAt),
+    collectBy: o.collectBy ?? null, note: o.note ?? null, planRef: o.planId ?? null,
+  }));
+  await save(projectId, "items-orders", { source: "ALFRED refresh from the plan app", updatedIso: now, items: orders });
+
+  const prev = await latestBoardRow(projectId, "items-plans");
+  const known = new Map<string, any>((Array.isArray(prev?.items) ? prev.items : []).map((i: any) => [String(i.ref), i]));
+  const items = plans.map((p) => {
+    const old = known.get(String(p.id)) ?? {};
+    const list: any[] = Array.isArray(p.items) ? p.items : [];
+    return {
+      ...old,
+      ref: String(p.id), who: tidyWho(p.patient?.fullName ?? old.who), clinic: p.clinic === "bedhampton" ? "Bedhampton" : "Winchester",
+      href: `https://www.abipetersskinclinic.co.uk/treatment-plan/plans/${p.id}`,
+      issued: day(p.issuedAt), status: planStatus(p), views: p.viewCount ?? old.views ?? 0, lastViewed: p.lastViewedAt ? String(p.lastViewedAt).slice(0, 16) : old.lastViewed ?? null,
+      items: list.length ? list.map((i) => i.titleSnapshot).join(", ") : old.items ?? null,
+      value: list.length ? list.reduce((s, i) => s + money(i.priceSnapshot) * (i.quantity ?? 1), 0) : old.value ?? null,
+      outcomeNote: p.outcomeNote ?? old.outcomeNote ?? null, outcomeValue: p.outcomeValue ?? old.outcomeValue ?? null,
+    };
+  });
+  await save(projectId, "items-plans", { source: "ALFRED refresh from the plan app", updatedIso: now, items });
+  return { orders: orders.length, plans: items.length, at: now };
+}
+
+const STEP: Record<string, { field: string; word: string }> = {
+  ordered: { field: "orderedAt", word: "ordered" },
+  arrived: { field: "arrivedAt", word: "arrived" },
+  collected: { field: "collectedAt", word: "collected" },
+};
+
+// Move a skincare order on one step. Straight into the plan app when ALFRED is connected; otherwise
+// a note the go-ahead responder applies at its next run.
+export async function setOrderStep(projectId: number, ref: string, step: string, author: "Abi" | "David", who?: string) {
+  const s = STEP[step];
+  if (!s) throw Object.assign(new Error("Unknown step."), { status: 400 });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  if (planAppConnected()) {
+    await planApi("PATCH", `/api/skincare/${encodeURIComponent(ref)}`, { [s.field]: today });
+    await refreshFromPlanApp(projectId);
+    return { saved: "now" as const };
+  }
+  await addNote(projectId, { kind: "orders", ref, label: `Skincare: ${who ?? ref}`, author, body: `Status from ALFRED: ${s.word} on ${today}. Set ${s.field} to ${today} on this Skincare row.` });
+  return { saved: "next-run" as const };
+}

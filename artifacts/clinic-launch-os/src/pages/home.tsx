@@ -17,6 +17,7 @@ import { Insight, Bullet, Funnel, BalanceLine } from "@/components/charts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BuildLine } from "@/pages/build";
 import { TodayNotes } from "@/components/notes";
+import { SkincareTracker } from "@/components/skincare-tracker";
 import { WorkDashboard } from "@/components/work-dashboard";
 
 function greeting() {
@@ -122,6 +123,7 @@ export default function HomePage() {
       )}
 
       {data && <WorkDashboard who="David" />}
+      {data && <SkincareTracker />}
       {data?.health && <DoNext areas={data.health} needsYou={data.operating?.followUps?.needsYou} />}
       {data && <TodayNotes />}
       {data?.health && <Health areas={data.health} />}

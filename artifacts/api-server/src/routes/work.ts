@@ -1,6 +1,7 @@
 // Work lists and notes: see lib/work.ts.
 import { Router } from "express";
 import { workList, listNotes, addNote, setNote, notesSummary, workDashboard, KINDS, nextRun } from "../lib/work";
+import { planAppConnected, refreshFromPlanApp, setOrderStep } from "../lib/plan-app";
 
 const router = Router();
 const pid = (req: any) => Number(req.params.projectId) || 1;
@@ -13,6 +14,11 @@ router.get("/projects/:projectId/notes", wrap(async (req) => ({
   kinds: Object.values(KINDS).map((k) => ({ ...k, next: nextRun(k) })),
   notes: await listNotes(pid(req), { kind: req.query.kind ? String(req.query.kind) : undefined, ref: req.query.ref ? String(req.query.ref) : undefined, status: req.query.status ? String(req.query.status) : undefined }),
 })));
+// Refresh (owner, 18 Dec 2026): pulls the plans and the Skincare list from the plan app now.
+router.get("/projects/:projectId/plan-app", wrap(async () => ({ connected: planAppConnected() })));
+router.post("/projects/:projectId/refresh", wrap(async (req) => (planAppConnected() ? { connected: true, ...(await refreshFromPlanApp(pid(req))) } : { connected: false })));
+// Move a skincare order on one step: ordered, arrived or collected.
+router.post("/projects/:projectId/orders/:ref/step", wrap(async (req) => setOrderStep(pid(req), String(req.params.ref), String(req.body?.step), req.body?.author === "Abi" ? "Abi" : "David", typeof req.body?.who === "string" ? req.body.who.slice(0, 60) : undefined)));
 router.get("/projects/:projectId/work-dashboard", wrap((req) => workDashboard(pid(req))));
 router.get("/projects/:projectId/notes-summary", wrap((req) => notesSummary(pid(req))));
 router.post("/projects/:projectId/notes", wrap(async (req) => ({ note: await addNote(pid(req), req.body) })));
