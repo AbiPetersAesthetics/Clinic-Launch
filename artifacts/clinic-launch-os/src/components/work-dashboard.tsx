@@ -49,6 +49,10 @@ const KIND: Record<string, { group: Group; tone: PillTone; edge: string; quick: 
 };
 const kindOf = (f: FlagRow) => KIND[f.type] ?? KIND.info;
 const groupOf = (f: FlagRow): Group => (f.urgent ? "urgent" : kindOf(f).group);
+// Greyed (owner, 18 Dec 2026): once Abi or David has answered or left a note, the card turns grey
+// and drops to the bottom, so what is still white is what still needs someone. A card comes back
+// to full colour if the run replies that it needs more.
+const handled = (f: FlagRow) => !!f.lastNote && !(f.lastNote.status === "open" && f.lastNote.reply);
 
 const TILES: { key: Group; label: string; tone: string }[] = [
   { key: "urgent", label: "Urgent", tone: "#A33A3A" },
@@ -91,7 +95,7 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
     } catch (e: any) { setErr(e.message); } finally { setBusy(null); }
   };
   return (
-    <li className={`bg-white border border-[rgba(31,42,68,0.10)] rounded-[2px] overflow-hidden`} style={{ borderLeft: `5px solid ${f.urgent ? "#A33A3A" : k.edge}` }}>
+    <li className={`${handled(f) ? "bg-[#EEF0F3] opacity-60" : "bg-white"} border border-[rgba(31,42,68,0.10)] rounded-[2px] overflow-hidden`} style={{ borderLeft: `5px solid ${handled(f) ? "#C9CFD8" : f.urgent ? "#A33A3A" : k.edge}` }}>
       <div className="p-4 sm:p-5 space-y-3">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left flex items-start justify-between gap-3 normal-case tracking-normal">
           <div className="min-w-0">
@@ -99,7 +103,7 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
             <p className="text-[0.85rem] text-ink-2">{[f.clinic, `for ${WHO[f.forWhom] ?? f.forWhom}`].filter(Boolean).join(" · ")}</p>
           </div>
           <div className="flex flex-col items-end gap-1 shrink-0">
-            {f.urgent ? <Pill tone="act">Urgent</Pill> : <Pill tone={k.tone}>{f.typeLabel}</Pill>}
+            {handled(f) ? <Pill tone="quiet">Handled</Pill> : f.urgent ? <Pill tone="act">Urgent</Pill> : <Pill tone={k.tone}>{f.typeLabel}</Pill>}
             {f.ageDays != null && <span className={`text-[0.8rem] ${f.ageDays >= 3 ? "text-act font-semibold" : "text-ink-2"}`}>{age(f.ageDays)}</span>}
           </div>
           <ChevronDown aria-hidden className={`w-5 h-5 shrink-0 mt-1 text-ink-2 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -160,8 +164,8 @@ export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
   const neverReported = data.sources.filter((s) => !s.pushedIso);
   const stale = data.sources.filter((s) => s.pushedIso && s.stale);
   const all = [...(data.both ?? []), ...data.forAbi, ...data.forDavid]
-    .sort((x, y) => Number(y.urgent) - Number(x.urgent) || (y.ageDays ?? 0) - (x.ageDays ?? 0));
-  const count = (g: Group) => all.filter((f) => groupOf(f) === g).length;
+    .sort((x, y) => Number(handled(x)) - Number(handled(y)) || Number(y.urgent) - Number(x.urgent) || (y.ageDays ?? 0) - (x.ageDays ?? 0));
+  const count = (g: Group) => all.filter((f) => groupOf(f) === g && !handled(f)).length;
   const shown = filter === "all" ? all : all.filter((f) => groupOf(f) === filter);
   const plans = data.lists.find((l) => l.kind === "plans");
   const orders = data.lists.find((l) => l.kind === "orders");
