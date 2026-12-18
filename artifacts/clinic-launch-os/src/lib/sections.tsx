@@ -7,7 +7,7 @@
 // sections is left exactly as it was.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { ListTree, X } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 export interface SectionItem {
   key: string;
@@ -68,40 +68,35 @@ function Menu({ items, onPick }: { items: SectionItem[]; onPick?: () => void }) 
   );
 }
 
-// The page with its menu: a sticky column at the left on wide screens, a floating button below that.
-export function SectionsFrame({ children }: { children: ReactNode }) {
+// The section menu as a closed drop-down (owner, 18 Dec 2026: the left column was not useful; "let it
+// be a drop down ... which we can open and close"). Today places it under its header
+// itself; every other long page gets it at the top.
+export function SectionsDropdown() {
   const s = useSections();
   const [location] = useLocation();
-  const [sheet, setSheet] = useState(false);
-  useEffect(() => { setSheet(false); }, [location]);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { setOpen(false); }, [location]);
   const items = s?.items ?? [];
-  const show = items.length >= MIN_SECTIONS;
+  if (items.length < MIN_SECTIONS) return null;
   return (
-    <div className={show ? "lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8" : ""}>
-      {show && (
-        <aside className="hidden lg:block">
-          <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-1"><Menu items={items} /></div>
-        </aside>
-      )}
-      <div className="min-w-0">{children}</div>
-      {show && (
-        <>
-          <button type="button" onClick={() => setSheet(true)} aria-label="Sections on this page"
-            className="hidden fixed left-3 z-40 items-center gap-1.5 min-h-[44px] px-4 rounded-[2px] bg-ink text-white text-[0.68rem] font-semibold uppercase tracking-[0.16em]"
-            style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}>
-            <ListTree className="w-4 h-4" />Sections
-          </button>
-          {sheet && (
-            <div className="lg:hidden fixed inset-0 z-50 bg-black/30" onClick={() => setSheet(false)}>
-              <div className="absolute left-0 bottom-0 top-0 w-[min(20rem,85vw)] bg-background p-4 overflow-y-auto shadow-xl" onClick={(e) => e.stopPropagation()}
-                style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 16px)", paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
-                <div className="flex justify-end"><button type="button" onClick={() => setSheet(false)} aria-label="Close" className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center"><X className="w-5 h-5" /></button></div>
-                <Menu items={items} onPick={() => setSheet(false)} />
-              </div>
-            </div>
-          )}
-        </>
-      )}
+    <div className="border border-[rgba(31,42,68,0.12)] rounded-[2px] bg-white">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+        className="w-full flex items-center justify-between gap-2 px-4 min-h-[44px] text-[0.9rem] font-semibold text-ink">
+        <span>On this page <span className="font-normal text-slate">({items.length} sections)</span></span>
+        <ChevronDown aria-hidden className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="px-4 pb-3"><Menu items={items} onPick={() => setOpen(false)} /></div>}
+    </div>
+  );
+}
+
+const OWN_DROPDOWN = new Set(["/"]);
+export function SectionsFrame({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  return (
+    <div className="min-w-0">
+      {!OWN_DROPDOWN.has(location) && <div className="mb-4"><SectionsDropdown /></div>}
+      {children}
     </div>
   );
 }

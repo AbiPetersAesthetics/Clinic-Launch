@@ -92,20 +92,19 @@ export async function composeBrief(projectId: number) {
   if (op?.measured && !op.stale && op.week?.taken != null) {
     const t = op.scorecard[0];
     if (t?.value) parts.push(`Winchester ${t.note.startsWith("This week") ? "is taking" : "took"} ${t.value} a clinic day ${t.note.startsWith("This week") ? "this week" : "last week"} against £${TARGETS.takingsPerDay}`);
-    const fu = op.followUps; if (fu?.inSchedule) parts.push(`${fu.inSchedule} plans worth £${Math.round(fu.value).toLocaleString("en-GB")} are in the follow-up schedule${fu.needsYou ? `, ${fu.needsYou} need you` : ""}`);
-  } else if (op?.followUps?.inSchedule) parts.push(`${op.followUps.inSchedule} plans are in the follow-up schedule${op.followUps.needsYou ? `, ${op.followUps.needsYou} need you` : ""}`);
-  else if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);
+    // Follow-up counts taken out of the verdict (owner, 18 Dec 2026: "This is not useful").
+  } else if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);
   if (toOpen > 0) parts.push(`Winchester opens in ${toOpen} ${toOpen === 1 ? "day" : "days"}`);
   const lead = state === "good" ? "On track." : state === "watch" ? "Watch." : "Act.";
   // Owner, 15 Dec 2026: only real decisions are asked, one at a time. The count is questions only;
   // warnings show under Worth a look, reminders under This week, and neither claims to need him.
-  const needs = open.length ? `${open.length <= 10 ? words[open.length].replace(/ things?$/, "") : open.length} ${open.length === 1 ? "question" : "questions"} for you.` : "No questions for you.";
+  const needs = open.length ? `${open.length <= 10 ? words[open.length].replace(/ things?$/, "") : open.length} ${open.length === 1 ? "question" : "questions"} for you.` : "";
   const side = await sideProposals(projectId).catch(() => ({ reminders: [], lookups: [] }));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
   const dayLabel = (d: string) => d <= today ? "Today" : new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const reminderDates = side.reminders.map((r) => { const d = r.due_on ?? today; return { date: d < today ? today : d, label: dayLabel(d), area: r.area, what: r.title, href: "/inbox", reminderId: r.id }; });
   const allDates = [...(dates as any[]), ...reminderDates].sort((a, b) => a.date.localeCompare(b.date));
-  const verdict = `${lead} ${parts.length ? parts.join("; ") + ". " : ""}${needs}`;
+  const verdict = `${lead} ${parts.length ? parts.join("; ") + ". " : ""}${needs}`.trim();
 
   const pick = (s: Summary, label: string): Kpi | undefined => s.kpis.find((k) => k.label === label);
   const vitals = [pick(money, "Bank"), pick(ads, "Leads, 7 days"), pick(ads, "Booked, 7 days"), pick(clinic, "Diary, next 14 days")].filter(Boolean) as Kpi[];
