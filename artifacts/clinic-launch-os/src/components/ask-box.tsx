@@ -1,13 +1,54 @@
-// The Ask box at the top of Today (owner, 18 Dec 2026): Abi types a question
-// such as "founders price for cheek 1ml?" and ALFRED answers from the knowledge
-// pack (prices, treatment pages, FAQs, memberships) plus live menu and
-// competitor data. See api-server/src/routes/ask.ts.
+// The Ask box at the top of Today (owner, 18 Dec 2026). Abi or David asks anything: prices and
+// treatment facts come from the knowledge pack; "find Pete a slot next week" looks up ANS. A booking
+// or an email is only ever proposed as a card, and happens when someone taps Book it or Send.
+// See api-server/src/routes/ask.ts.
 import { useState } from "react";
-import { Send, Loader2, X } from "lucide-react";
+import { Send, Loader2, X, CalendarCheck, Mail } from "lucide-react";
 
-type Turn = { role: "user" | "assistant"; content: string };
+type Pending =
+  | { kind: "booking"; id: string; summary: string; [k: string]: any }
+  | { kind: "email"; id: string; summary: string; to: string; subject: string; body: string; [k: string]: any };
+type Turn = { role: "user" | "assistant"; content: string; pending?: Pending[] };
 
-const EXAMPLES = ["Founders price for cheek filler 1ml?", "How long does Sculptra take to work?", "HarmonyCa with Skinvive price?"];
+const EXAMPLES = ["Founders price for cheek filler 1ml?", "Find a consultation slot next week", "HarmonyCa with Skinvive price?"];
+
+function ActionCard({ p, onDone }: { p: Pending; onDone: (msg: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<"open" | "done" | "dropped">("open");
+  const [err, setErr] = useState("");
+  const confirm = async () => {
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/ask/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: p }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `The server said ${r.status}`);
+      setState("done"); onDone(j.message);
+    } catch (e: any) { setErr(e?.message || "It did not go through."); } finally { setBusy(false); }
+  };
+  if (state === "dropped") return null;
+  return (
+    <div className={`rounded-[10px] border px-3 py-3 grid gap-2 ${state === "done" ? "bg-[#EEF0F3] opacity-60 border-rule" : "bg-[#F5F7F9] border-[rgba(31,42,68,0.2)]"}`}>
+      <p className="text-[0.9rem] font-semibold text-ink inline-flex items-center gap-2">
+        {p.kind === "booking" ? <CalendarCheck className="w-4 h-4" /> : <Mail className="w-4 h-4" />}{p.summary}
+      </p>
+      {p.kind === "email" && (
+        <div className="text-[0.88rem] text-ink-2 whitespace-pre-wrap bg-white rounded-[6px] border border-rule px-3 py-2">
+          <b>To:</b> {p.to}{"\n"}<b>Subject:</b> {p.subject}{"\n\n"}{p.body}
+        </div>
+      )}
+      {err && <p className="text-[0.85rem] text-act">{err}</p>}
+      {state === "open" && (
+        <div className="flex gap-2">
+          <button type="button" disabled={busy} onClick={confirm} className="min-h-[40px] px-4 rounded-full bg-ink text-white text-[0.85rem] font-semibold disabled:opacity-50 inline-flex items-center gap-2">
+            {busy && <Loader2 className="w-4 h-4 animate-spin" />}{p.kind === "booking" ? "Book it" : "Send"}
+          </button>
+          <button type="button" disabled={busy} onClick={() => setState("dropped")} className="min-h-[40px] px-4 rounded-full border border-rule text-[0.85rem] text-ink-2">Not this</button>
+        </div>
+      )}
+      {state === "done" && <p className="text-[0.85rem] text-good font-semibold">Done</p>}
+    </div>
+  );
+}
 
 export function AskBox() {
   const [q, setQ] = useState("");
@@ -18,22 +59,22 @@ export function AskBox() {
   async function ask(question: string) {
     const text = question.trim();
     if (!text || busy) return;
-    setBusy(true);
-    setErr("");
-    setQ("");
-    const history = turns.slice(-6);
+    setBusy(true); setErr(""); setQ("");
+    const history = turns.slice(-10).map(({ role, content }) => ({ role, content }));
     setTurns((t) => [...t, { role: "user", content: text }]);
     try {
       const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: text, history }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || `The server said ${r.status}`);
-      setTurns((t) => [...t, { role: "assistant", content: j.answer }]);
+      if (!r.ok) throw new Error(j.error || `The server said ${r.status}. Try again in a moment.`);
+      setTurns((t) => [...t, { role: "assistant", content: j.answer, pending: j.pending ?? [] }]);
     } catch (e: any) {
       setErr(e?.message || "Something went wrong. Try again.");
     } finally {
       setBusy(false);
     }
   }
+  // A confirmation goes into the conversation, so a follow-up ("now email her the time") knows it happened.
+  const noteDone = (msg: string) => setTurns((t) => [...t, { role: "assistant", content: `Confirmed: ${msg}` }]);
 
   return (
     <section aria-label="Ask ALFRED" className="rounded-xl border border-card-border bg-card p-4 sm:p-5 grid gap-3">
@@ -49,9 +90,12 @@ export function AskBox() {
       {turns.length > 0 && (
         <div className="grid gap-2.5">
           {turns.map((t, i) => (
-            <p key={i} className={t.role === "user" ? "text-[0.9rem] text-ink-2" : "text-[1rem] text-ink leading-relaxed whitespace-pre-wrap"}>
-              {t.role === "user" ? `You: ${t.content}` : t.content}
-            </p>
+            <div key={i} className="grid gap-2">
+              <p className={t.role === "user" ? "text-[0.9rem] text-ink-2" : "text-[1rem] text-ink leading-relaxed whitespace-pre-wrap"}>
+                {t.role === "user" ? `You: ${t.content}` : t.content}
+              </p>
+              {t.pending?.map((p) => <ActionCard key={p.id} p={p} onDone={noteDone} />)}
+            </div>
           ))}
         </div>
       )}
@@ -62,7 +106,7 @@ export function AskBox() {
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Ask about prices, treatments, aftercare..."
+          placeholder="Ask, or say: find Pete a slot next week"
           aria-label="Your question"
           className="flex-1 min-w-0 min-h-[44px] rounded-full border border-rule bg-white px-4 text-[1rem] text-ink outline-none focus:border-ink"
         />
