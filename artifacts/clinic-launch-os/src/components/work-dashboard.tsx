@@ -3,7 +3,8 @@
 // summary tiles that filter, each task its own card with a coloured edge, the plan behind it, and
 // one-tap answers ("Send it as built", "I've replied", "Done") that go to the run as a note. The run
 // that raised it acts at its next hourly run and replies on the card. ALFRED never messages a patient.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PROJECT_ID, dayTime } from "@/lib/alfred";
 import { NotesThread } from "@/components/notes";
@@ -77,6 +78,11 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const waiting = f.lastNote?.status === "open" && !f.lastNote.reply;
+  // Every card folds (owner, 18 Dec 2026). Open by default, and it closes itself once a note has
+  // gone to the run, so what is left open is what still needs someone.
+  const [open, setOpen] = useState(!waiting);
+  useEffect(() => { if (waiting) setOpen(false); }, [waiting]);
+  const summary = waiting ? `Note sent: "${f.lastNote!.body}". The ${f.run} picks it up ${f.next}.` : f.text;
   const quick = async (q: { label: string; body: string }) => {
     setBusy(q.label); setErr(null);
     try {
@@ -85,9 +91,9 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
     } catch (e: any) { setErr(e.message); } finally { setBusy(null); }
   };
   return (
-    <li className={`bg-white border border-[rgba(31,42,68,0.10)] rounded-[2px] overflow-hidden ${waiting ? "opacity-75" : ""}`} style={{ borderLeft: `5px solid ${f.urgent ? "#A33A3A" : k.edge}` }}>
+    <li className={`bg-white border border-[rgba(31,42,68,0.10)] rounded-[2px] overflow-hidden`} style={{ borderLeft: `5px solid ${f.urgent ? "#A33A3A" : k.edge}` }}>
       <div className="p-4 sm:p-5 space-y-3">
-        <div className="flex items-start justify-between gap-3">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left flex items-start justify-between gap-3 normal-case tracking-normal">
           <div className="min-w-0">
             <p className="font-serif text-[1.3rem] leading-tight text-ink">{f.who ?? f.typeLabel}</p>
             <p className="text-[0.85rem] text-ink-2">{[f.clinic, `for ${WHO[f.forWhom] ?? f.forWhom}`].filter(Boolean).join(" · ")}</p>
@@ -96,7 +102,10 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
             {f.urgent ? <Pill tone="act">Urgent</Pill> : <Pill tone={k.tone}>{f.typeLabel}</Pill>}
             {f.ageDays != null && <span className={`text-[0.8rem] ${f.ageDays >= 3 ? "text-act font-semibold" : "text-ink-2"}`}>{age(f.ageDays)}</span>}
           </div>
-        </div>
+          <ChevronDown aria-hidden className={`w-5 h-5 shrink-0 mt-1 text-ink-2 transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        {!open && <p className={`text-[0.92rem] line-clamp-1 ${waiting ? "text-slate" : "text-ink-2"}`}>{summary}</p>}
+        {open && <>
         <p className="text-[1rem] leading-relaxed text-ink">{f.text}</p>
         {f.plan && (f.plan.items || f.plan.value) && (
           <div className="rounded-[2px] bg-[#F5F7F9] px-3 py-2 text-[0.9rem] text-ink-2">
@@ -122,6 +131,7 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
           <button type="button" onClick={() => setWriting(!writing)} className="text-[0.85rem] text-slate underline">{writing ? "Hide the thread" : "Change or add to your note"}</button>
         )}
         {writing && <NotesThread kind={f.kind} itemRef={f.ref} label={`${f.typeLabel}: ${f.who ?? f.ref}`} run={f.run} next={f.next} author={author} placeholder={k.ask} />}
+        </>}
       </div>
     </li>
   );
