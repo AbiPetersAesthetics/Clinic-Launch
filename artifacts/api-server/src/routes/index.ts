@@ -41,6 +41,7 @@ import proposalsRouter from "./proposals";
 import workRouter from "./work";
 import pagesRouter from "./pages";
 import readinessRouter from "./readiness";
+import askRouter from "./ask";
 
 const router: IRouter = Router();
 
@@ -86,5 +87,6 @@ router.use(proposalsRouter);
 router.use(pagesRouter);
 router.use(workRouter);
 router.use(readinessRouter);
+router.use(askRouter);
 
 export default router;

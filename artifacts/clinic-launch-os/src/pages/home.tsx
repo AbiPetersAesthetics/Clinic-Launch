@@ -19,6 +19,7 @@ import { BuildLine } from "@/pages/build";
 import { TodayNotes } from "@/components/notes";
 import { SkincareTracker } from "@/components/skincare-tracker";
 import { WorkDashboard } from "@/components/work-dashboard";
+import { AskBox } from "@/components/ask-box";
 
 function greeting() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(new Date()));
@@ -115,6 +116,8 @@ export default function HomePage() {
         <p className="text-[1rem] font-semibold text-ink">{greeting()}, David. <span className="font-normal text-ink-2">{date}.</span></p>
         {isLoading || !data ? <Skeleton className="h-28 w-full rounded-[10px]" /> : <div className="pb-6 border-b border-rule"><Verdict state={data.state} text={data.verdict} /></div>}
       </header>
+
+      <AskBox />
 
       {data && <QuestionStepper questions={data.questions ?? []} handled={data.handled} startId={startId} />}
 

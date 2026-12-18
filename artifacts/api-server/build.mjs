@@ -125,8 +125,8 @@ async function buildAll() {
       "electron",
       "is-network-error",
     ],
-    // The board and plan templates and the browser engine are bundled as text.
-    loader: { ".html": "text", ".txt": "text", ".css": "text" },
+    // The board and plan templates, the browser engine and the Ask box knowledge pack are bundled as text.
+    loader: { ".html": "text", ".txt": "text", ".css": "text", ".md": "text" },
     sourcemap: "linked",
     plugins: [
       // pino relies on workers to handle logging, instead of externalizing it we use a plugin to handle it
