@@ -158,10 +158,16 @@ export async function workDashboard(projectId: number) {
   await ingestReplies(projectId).catch(() => 0);
   const { flags, sources } = await currentFlags(projectId);
   const notes = rowsOf<NoteRow>(await db.execute(sql`SELECT * FROM item_notes WHERE project_id = ${projectId} AND status <> 'closed' ORDER BY created_at ASC`));
+  // Context for a plan flag: what is in the plan, its value and the link, so the line says more than "Plan held".
+  const planSnap = await latestBoardRow(projectId, "items-plans");
+  const plans = new Map<string, any>((Array.isArray(planSnap?.items) ? planSnap.items : []).map((i: any) => [String(i.ref), i]));
   const withNotes = flags.map((f) => {
     const ns = notes.filter((n) => n.kind === f.kind && n.ref === f.ref);
     const last = ns[ns.length - 1];
-    return { ...f, notesOpen: ns.filter((n) => n.status === "open").length, lastNote: last ? { body: last.body, author: last.author, status: last.status, reply: last.reply, replied_by: last.replied_by } : null, next: nextRun(KINDS[f.kind] ?? KINDS.general) };
+    const p = f.kind === "plans" ? plans.get(f.ref) : null;
+    const plan = p ? { value: p.value ?? null, items: Array.isArray(p.items) ? p.items.join(", ") : p.items ?? null, issued: p.issued ?? null, href: p.href ?? null } : null;
+    const ageDays = f.since ? Math.max(0, Math.floor((Date.now() - Date.parse(f.since.length <= 10 ? `${f.since}T12:00:00Z` : f.since)) / 86400000)) : null;
+    return { ...f, plan, ageDays, notesOpen: ns.filter((n) => n.status === "open").length, lastNote: last ? { body: last.body, author: last.author, status: last.status, reply: last.reply, replied_by: last.replied_by } : null, next: nextRun(KINDS[f.kind] ?? KINDS.general) };
   }).sort((a, b) => Number(b.urgent) - Number(a.urgent) || String(a.since ?? "").localeCompare(String(b.since ?? "")));
   const lists = [];
   for (const kind of ["plans", "orders"]) {
