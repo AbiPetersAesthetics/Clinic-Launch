@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BuildLine } from "@/pages/build";
 import { TodayNotes } from "@/components/notes";
 import { SkincareTracker } from "@/components/skincare-tracker";
+import { ContactsList } from "@/components/contacts-list";
 import { WorkDashboard } from "@/components/work-dashboard";
 import { AskBox } from "@/components/ask-box";
 
@@ -129,6 +130,7 @@ export default function HomePage() {
 
       {data && <WorkDashboard who="David" />}
       {data && <SkincareTracker />}
+      {data && <ContactsList />}
       {data?.health && <DoNext areas={data.health} needsYou={data.operating?.followUps?.needsYou} />}
       {data && <TodayNotes />}
       {data?.health && <Health areas={data.health} />}
