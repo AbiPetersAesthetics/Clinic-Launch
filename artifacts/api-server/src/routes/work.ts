@@ -17,7 +17,7 @@ router.get("/projects/:projectId/notes", wrap(async (req) => ({
 // Refresh (owner, 18 Dec 2026): pulls the plans and the Skincare list from the plan app now.
 router.get("/projects/:projectId/plan-app", wrap(async () => ({ connected: planAppConnected() })));
 router.post("/projects/:projectId/refresh", wrap(async (req) => (planAppConnected() ? { connected: true, ...(await refreshFromPlanApp(pid(req))) } : { connected: false })));
-// Move a skincare order on one step: ordered, arrived or collected.
+// Move a skincare order on one step: paid, ordered, arrived or collected.
 router.post("/projects/:projectId/orders/:ref/step", wrap(async (req) => setOrderStep(pid(req), String(req.params.ref), String(req.body?.step), req.body?.author === "Abi" ? "Abi" : "David", typeof req.body?.who === "string" ? req.body.who.slice(0, 60) : undefined)));
 router.get("/projects/:projectId/work-dashboard", wrap((req) => workDashboard(pid(req))));
 router.get("/projects/:projectId/notes-summary", wrap((req) => notesSummary(pid(req))));

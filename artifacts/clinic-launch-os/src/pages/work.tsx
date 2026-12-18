@@ -8,6 +8,8 @@ import { NotesThread, NoteLine, useNotes, useWork, type Note } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import { Pill, type PillTone } from "@/components/pill";
 import { PROJECT_ID, dayMonth, dayTime } from "@/lib/alfred";
+import { STAGES, stageOf, stageInfo } from "@/lib/order-stage";
+import { StepButton } from "@/components/skincare-tracker";
 
 const gbp = (n: number | null | undefined) => (n == null ? "" : `£${Math.round(n).toLocaleString("en-GB")}`);
 const TONE: Record<string, string> = { act: "text-act", watch: "text-watch", good: "text-good", quiet: "text-ink-2" };
@@ -129,44 +131,108 @@ export function PlansPage() {
   );
 }
 
+// Delivery check-in (owner, 18 Dec 2026: "when I have a delivery, I can pack up"): tick every order
+// that came in the box, oldest first, and mark them all arrived in one tap.
+function DeliveryPanel({ orders }: { orders: any[] }) {
+  const qc = useQueryClient();
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState("");
+  if (!orders.length) return null;
+  const chosen = orders.filter((o) => ticked[o.ref]);
+  const go = async () => {
+    setBusy(true); setSaid("");
+    let now = 0, later = 0, failed = 0;
+    for (const o of chosen) {
+      try {
+        const r = await fetch(`/api/projects/${PROJECT_ID}/orders/${encodeURIComponent(o.ref)}/step`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step: "arrived", author: "David", who: o.who }) });
+        if (!r.ok) throw new Error();
+        const j = await r.json(); if (j.saved === "now") now++; else later++;
+      } catch { failed++; }
+    }
+    setTicked({}); setBusy(false);
+    setSaid(`${now + later} marked arrived${later ? ` (${later} applied at the next hourly run)` : ""}${failed ? `. ${failed} could not be saved, try again` : ""}. Pack them up, oldest first.`);
+    await qc.invalidateQueries({ queryKey: ["alfred"] });
+  };
+  return (
+    <div className="rounded-[2px] border border-[rgba(31,42,68,0.15)] bg-[#F5F7F9] p-4 space-y-3">
+      <p className="text-[0.95rem] font-semibold text-ink">Delivery in? Tick what came, oldest first.</p>
+      <ul className="space-y-1.5">
+        {orders.map((o) => (
+          <li key={o.ref}>
+            <label className="flex items-start gap-3 min-h-[40px] cursor-pointer">
+              <input type="checkbox" className="mt-1 w-5 h-5" checked={!!ticked[o.ref]} onChange={(e) => setTicked({ ...ticked, [o.ref]: e.target.checked })} />
+              <span className="text-[0.92rem] text-ink"><b>{o.who}</b>{o.clinic ? `, ${o.clinic}` : ""}: {o.items}<span className="text-ink-2"> (ordered {o.orderedAt ? dayMonth(o.orderedAt) : "?"})</span></span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" disabled={busy || !chosen.length} onClick={go} className="min-h-[40px] px-4 rounded-[2px] bg-ink text-white text-[0.88rem] font-semibold normal-case tracking-normal disabled:opacity-40">
+          {busy ? "Saving" : `Mark ${chosen.length || ""} arrived`}
+        </button>
+        <button type="button" onClick={() => setTicked(Object.fromEntries(orders.map((o) => [o.ref, true])))} className="text-[0.85rem] text-slate underline">Tick all</button>
+      </div>
+      {said && <p className="text-[0.88rem] text-good">{said}</p>}
+    </div>
+  );
+}
+
+// Skincare orders by stage (owner, 18 Dec 2026): to pay, to order, ordered, ready to collect,
+// collected. Each order shows its stage and the one tap that moves it on.
 export function OrdersPage() {
   const { data } = useWork("orders");
-  const [tab, setTab] = useState("live");
+  const [tab, setTab] = useState("open");
   const items: any[] = data?.items ?? [];
-  const groups = useMemo(() => ({
-    attention: items.filter((i) => i.tone === "act" || i.tone === "watch" || i.notesOpen),
-    live: items.filter((i) => i.stage !== "Collected"),
-    collected: items.filter((i) => i.stage === "Collected"),
-    all: items,
-  }), [items]);
-  const list = ((groups as any)[tab] as any[]).slice().sort((a, b) => String(b.soldAt ?? "").localeCompare(String(a.soldAt ?? "")));
-  const waitingValue = groups.live.reduce((s, i) => s + (i.saleValue ?? 0), 0);
+  const byStage = (k: string) => items.filter((i) => stageOf(i) === k);
+  const open = items.filter((i) => stageOf(i) !== "collected");
+  const list = (tab === "open" ? open : tab === "all" ? items : byStage(tab))
+    .slice().sort((a, b) => STAGES.findIndex((s) => s.key === stageOf(a)) - STAGES.findIndex((s) => s.key === stageOf(b)) || String(a.soldAt ?? "").localeCompare(String(b.soldAt ?? "")));
+  const openValue = open.reduce((s, i) => s + (i.saleValue ?? 0), 0);
+  const tone = (k: string): PillTone => (k === "pay" ? "act" : k === "order" ? "watch" : k === "collected" ? "good" : "info");
   return (
     <Page>
       <PageHead eyebrow="Clinic" title="Skincare orders" back={{ href: "/clinic", label: "Clinic" }}>
-        {data && <p className="font-serif text-[1.35rem] sm:text-[1.6rem] leading-snug text-ink max-w-[40ch]">{groups.live.length} orders worth {gbp(waitingValue)} are not collected yet. {groups.attention.length ? `${groups.attention.length} need a look.` : "None needs a look."}</p>}
+        {data && <p className="font-serif text-[1.35rem] sm:text-[1.6rem] leading-snug text-ink max-w-[44ch]">{open.length} orders worth {gbp(openValue)} not collected: {STAGES.filter((s) => s.key !== "collected").map((s) => `${byStage(s.key).length} ${s.label.toLowerCase()}`).join(", ")}.</p>}
         {data && <Fresh data={data} />}
       </PageHead>
       {!data ? <Skeleton className="h-40" /> : (
         <section className="panel space-y-4">
-          <Tabs on={tab} set={setTab} tabs={[
-            { key: "attention", label: "Needs a look", n: groups.attention.length },
-            { key: "live", label: "Not collected", n: groups.live.length },
-            { key: "collected", label: "Collected", n: groups.collected.length },
-            { key: "all", label: "All", n: groups.all.length },
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {STAGES.map((s) => {
+              const n = byStage(s.key).length;
+              const on = tab === s.key;
+              return (
+                <button key={s.key} type="button" onClick={() => setTab(on ? "open" : s.key)} aria-pressed={on}
+                  className={`text-left bg-white border rounded-[2px] px-3 py-2.5 normal-case tracking-normal ${on ? "border-ink ring-1 ring-ink" : "border-[rgba(31,42,68,0.10)]"}`}
+                  style={{ borderTop: `4px solid ${n ? s.colour : "#D5DDE7"}` }}>
+                  <span className={`block font-serif text-[1.7rem] leading-none tabular ${n ? "text-ink" : "text-ink-muted"}`}>{n}</span>
+                  <span className="block mt-1 text-[0.82rem] font-semibold text-ink-2">{s.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {(tab === "ordered" || tab === "open") && <DeliveryPanel orders={byStage("ordered").slice().sort((a, b) => String(a.orderedAt ?? "").localeCompare(String(b.orderedAt ?? "")))} />}
+          <Tabs on={tab === "all" ? "all" : tab === "open" ? "open" : ""} set={setTab} tabs={[
+            { key: "open", label: "Not collected", n: open.length },
+            { key: "all", label: "All", n: items.length },
           ]} />
           {list.length === 0 ? <p className="text-ink-2 py-4">Nothing here.</p> : (
             <ul>
-              {list.map((o) => (
+              {list.map((o) => {
+                const st = stageInfo(o);
+                return (
                 <ItemRow key={o.ref} item={o} kind="orders" run={data.run} next={data.next} title={`${o.who}${o.clinic ? `, ${o.clinic}` : ""}`}
-                  meta={`Sold ${o.soldAt ? dayMonth(o.soldAt) : "?"}${o.paid ? ", paid" : ", not paid"}${o.collectBy ? `. ${o.collectBy}` : ""}`}>
-                  <ol className="grid grid-cols-4 gap-2 text-[0.8rem]">
-                    {[["Paid", o.paid ? o.soldAt : null], ["Ordered", o.orderedAt], ["Arrived", o.arrivedAt], ["Collected", o.collectedAt]].map(([l, at]) => (
+                  status={{ label: st.label, tone: tone(st.key) }}
+                  meta={`${o.items ?? ""}. Sold ${o.soldAt ? dayMonth(o.soldAt) : "?"}${o.paid ? ", paid" : ", not paid"}${o.collectBy ? `. ${o.collectBy}` : ""}`}>
+                  <ol className="grid grid-cols-5 gap-2 text-[0.78rem]">
+                    {[["Paid", o.paid ? (o.soldAt ?? "yes") : null], ["Ordered", o.orderedAt], ["Arrived", o.arrivedAt], ["Collected", o.collectedAt]].map(([l, at]) => (
                       <li key={l as string} className={`border-t-2 pt-1 ${at ? "border-sage-deep text-ink" : "border-rule text-ink-muted"}`}>
-                        <span className="block font-semibold uppercase tracking-[0.12em] text-[0.68rem]">{l}</span>{at ? dayMonth(String(at)) : "not yet"}
+                        <span className="block font-semibold uppercase tracking-[0.12em] text-[0.66rem]">{l}</span>{at ? (at === "yes" ? "yes" : dayMonth(String(at))) : "not yet"}
                       </li>
                     ))}
                   </ol>
+                  {st.next && <StepButton o={o} next={st.next} author="David" />}
                   <dl className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 sm:gap-y-2 text-[0.92rem]">
                     <dt className="eyebrow pt-0.5">Items</dt><dd className="text-ink">{o.items}</dd>
                     {o.note && <><dt className="eyebrow pt-0.5">Note</dt><dd className="text-ink">{o.note}</dd></>}
@@ -174,7 +240,8 @@ export function OrdersPage() {
                     {o.stockCost != null && <><dt className="eyebrow pt-0.5">Cost</dt><dd className="text-ink">{gbp(o.stockCost)}, so {gbp((o.saleValue ?? 0) - o.stockCost)} kept before VAT</dd></>}
                   </dl>
                 </ItemRow>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>

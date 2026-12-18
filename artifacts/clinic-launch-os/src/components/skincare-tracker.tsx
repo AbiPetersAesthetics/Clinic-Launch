@@ -1,5 +1,5 @@
 // Skincare tracker on the front page (owner, 18 Dec 2026: "I'm lost on it"). Every skincare order
-// that is not finished, in four columns from sold to collected, so it is plain at a glance what has
+// that is not finished, in five columns from sold to collected, so it is plain at a glance what has
 // to be ordered, what is on its way and what is sitting on the shelf waiting for someone.
 // Data: the orders list (items-orders, pushed hourly by the go-ahead responder from the plan app's
 // Skincare list). Tap an order to open the full list with its notes.
@@ -7,25 +7,28 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWork } from "@/components/notes";
 import { PROJECT_ID, dayMonth } from "@/lib/alfred";
+import { STAGES, stageOf, type StageKey } from "@/lib/order-stage";
 
 const gbp = (n: number | null | undefined) => (n == null ? "" : `£${Math.round(n).toLocaleString("en-GB")}`);
 const daysSince = (s: string | null | undefined) => (s ? Math.max(0, Math.floor((Date.now() - Date.parse(s.length <= 10 ? `${s}T12:00:00Z` : s)) / 86400000)) : null);
 
+// Five stages (owner, 18 Dec 2026): to pay, to order, ordered, ready to collect, collected.
 type Col = { key: string; title: string; hint: string; colour: string; pick: (o: any) => boolean; when: (o: any) => string; next?: { step: string; label: string } };
-const COLS: Col[] = [
-  { key: "order", title: "To order", hint: "Paid or sold, not ordered yet", colour: "#A33A3A",
-    pick: (o) => !o.collectedAt && !o.orderedAt, when: (o) => (o.paid ? `Paid ${o.soldAt ? dayMonth(o.soldAt) : ""}` : "Not paid yet"), next: { step: "ordered", label: "Mark ordered" } },
-  { key: "coming", title: "On the way", hint: "Ordered, not arrived", colour: "#C9A25A",
-    pick: (o) => !o.collectedAt && !!o.orderedAt && !o.arrivedAt, when: (o) => `Ordered ${dayMonth(o.orderedAt)}`, next: { step: "arrived", label: "Mark arrived" } },
-  { key: "shelf", title: "Ready to collect", hint: "Arrived, on the shelf", colour: "#445B72",
-    pick: (o) => !o.collectedAt && !!o.arrivedAt, when: (o) => `Arrived ${dayMonth(o.arrivedAt)}${o.collectBy ? `. ${o.collectBy}` : ""}`, next: { step: "collected", label: "Mark collected" } },
-  { key: "done", title: "Collected", hint: "Last 14 days", colour: "#3F7A68",
-    pick: (o) => !!o.collectedAt && (daysSince(o.collectedAt) ?? 99) <= 14, when: (o) => `Collected ${dayMonth(o.collectedAt)}` },
-];
+const WHEN: Record<StageKey, (o: any) => string> = {
+  pay: (o) => `Sold ${o.soldAt ? dayMonth(o.soldAt) : ""}, not paid`,
+  order: (o) => `Paid ${o.soldAt ? dayMonth(o.soldAt) : ""}`,
+  ordered: (o) => `Ordered ${dayMonth(o.orderedAt)}${o.paid ? "" : ". Not paid yet"}`,
+  ready: (o) => `Arrived ${dayMonth(o.arrivedAt)}${o.collectBy ? `. ${o.collectBy}` : ""}${o.paid ? "" : ". Not paid yet"}`,
+  collected: (o) => `Collected ${dayMonth(o.collectedAt)}`,
+};
+const COLS: Col[] = STAGES.map((st) => ({
+  key: st.key, title: st.label, hint: st.key === "collected" ? "Last 14 days" : st.hint, colour: st.colour, next: st.next, when: WHEN[st.key],
+  pick: (o: any) => stageOf(o) === st.key && (st.key !== "collected" || (daysSince(o.collectedAt) ?? 99) <= 14),
+}));
 
 // The status move: one tap per step. Saved in the plan app at once when ALFRED is connected to it,
 // otherwise left for the go-ahead responder, which applies it within the hour.
-function StepButton({ o, next, author }: { o: any; next: { step: string; label: string }; author: "David" | "Abi" }) {
+export function StepButton({ o, next, author }: { o: any; next: { step: string; label: string }; author: "David" | "Abi" }) {
   const qc = useQueryClient();
   const [state, setState] = useState<"idle" | "busy" | "later" | "error">("idle");
   const pending = o.notesOpen && /^Status from ALFRED/.test(String(o.lastNote?.body ?? ""));
@@ -64,7 +67,7 @@ export function SkincareTracker({ who = "David" }: { who?: "David" | "Abi" }) {
         </div>
         <a href="/clinic/orders" className="text-[0.88rem] font-semibold text-slate underline">Open the full list</a>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
         {COLS.map((c) => {
           const rows = items.filter(c.pick).sort((a, b) => String(a.soldAt ?? "").localeCompare(String(b.soldAt ?? "")));
           return (
@@ -79,7 +82,7 @@ export function SkincareTracker({ who = "David" }: { who?: "David" | "Abi" }) {
               {rows.length === 0 ? <p className="px-4 pb-4 text-[0.85rem] text-ink-muted">Nothing here.</p> : (
                 <ul className="pb-1">
                   {rows.map((o) => {
-                    const warn = c.key !== "done" && (o.tone === "act" || o.tone === "watch");
+                    const warn = c.key !== "collected" && (o.tone === "act" || o.tone === "watch");
                     return (
                       <li key={o.ref} className="border-t border-[rgba(31,42,68,0.08)] px-4 py-2.5">
                         <a href="/clinic/orders" className="block hover:bg-[#FAFBFC] no-underline">

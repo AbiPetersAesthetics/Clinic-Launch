@@ -78,6 +78,7 @@ export async function refreshFromPlanApp(projectId = 1) {
 }
 
 const STEP: Record<string, { field: string; word: string }> = {
+  paid: { field: "paid", word: "paid" },
   ordered: { field: "orderedAt", word: "ordered" },
   arrived: { field: "arrivedAt", word: "arrived" },
   collected: { field: "collectedAt", word: "collected" },
@@ -90,10 +91,10 @@ export async function setOrderStep(projectId: number, ref: string, step: string,
   if (!s) throw Object.assign(new Error("Unknown step."), { status: 400 });
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
   if (planAppConnected()) {
-    await planApi("PATCH", `/api/skincare/${encodeURIComponent(ref)}`, { [s.field]: today });
+    await planApi("PATCH", `/api/skincare/${encodeURIComponent(ref)}`, { [s.field]: s.field === "paid" ? true : today });
     await refreshFromPlanApp(projectId);
     return { saved: "now" as const };
   }
-  await addNote(projectId, { kind: "orders", ref, label: `Skincare: ${who ?? ref}`, author, body: `Status from ALFRED: ${s.word} on ${today}. Set ${s.field} to ${today} on this Skincare row.` });
+  await addNote(projectId, { kind: "orders", ref, label: `Skincare: ${who ?? ref}`, author, body: `Status from ALFRED: ${s.word} on ${today}. Set ${s.field} to ${s.field === "paid" ? "true" : today} on this Skincare row.` });
   return { saved: "next-run" as const };
 }
