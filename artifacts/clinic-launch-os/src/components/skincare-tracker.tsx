@@ -31,8 +31,9 @@ const COLS: Col[] = STAGES.map((st) => ({
 export function StepButton({ o, next, author }: { o: any; next: { step: string; label: string }; author: "David" | "Abi" }) {
   const qc = useQueryClient();
   const [state, setState] = useState<"idle" | "busy" | "later" | "error">("idle");
+  const [said, setSaid] = useState("");
   const pending = o.notesOpen && /^Status from ALFRED/.test(String(o.lastNote?.body ?? ""));
-  if (pending || state === "later") return <span className="block mt-1.5 text-[0.8rem] text-slate">Change saved, applied at the next hourly run.</span>;
+  if ((pending || state === "later") && !said) return <span className="block mt-1.5 text-[0.8rem] text-slate">Change saved, applied at the next hourly run.</span>;
   const go = async () => {
     setState("busy");
     try {
@@ -40,6 +41,7 @@ export function StepButton({ o, next, author }: { o: any; next: { step: string; 
       if (!r.ok) throw new Error();
       const j = await r.json();
       setState(j.saved === "now" ? "idle" : "later");
+      if (next.step === "ready") setSaid(j.emailed ? `Emailed ${j.emailed} with collection times.${j.emailProblem ? ` ${j.emailProblem}` : ""}` : j.emailProblem ?? "");
       await qc.invalidateQueries({ queryKey: ["alfred"] });
     } catch { setState("error"); }
   };
@@ -48,6 +50,7 @@ export function StepButton({ o, next, author }: { o: any; next: { step: string; 
       <button type="button" onClick={go} disabled={state === "busy"}
         className="min-h-[34px] px-3 rounded-[2px] bg-ink text-white text-[0.8rem] font-semibold normal-case tracking-normal disabled:opacity-50">{state === "busy" ? "Saving" : next.label}</button>
       {state === "error" && <span className="text-[0.8rem] text-act">Could not save. Try again.</span>}
+      {said && <span className="text-[0.8rem] text-slate">{said}</span>}
     </span>
   );
 }

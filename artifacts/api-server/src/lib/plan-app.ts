@@ -1,3 +1,4 @@
+import { collectionTimes } from "./opening-times";
 // ALFRED talking to the treatment plan app directly (owner, 18 Dec 2026): Refresh pulls the plans
 // and the Skincare list straight away instead of waiting for the hourly runs, and a skincare order's
 // status (ordered, arrived, collected) can be changed from ALFRED.
@@ -87,6 +88,7 @@ const STEP: Record<string, { field: string; word: string }> = {
 // Move a skincare order on one step. Straight into the plan app when ALFRED is connected; otherwise
 // a note the go-ahead responder applies at its next run.
 export async function setOrderStep(projectId: number, ref: string, step: string, author: "Abi" | "David", who?: string) {
+  if (step === "ready") return readyForCollection(projectId, ref, author, who);
   const s = STEP[step];
   if (!s) throw Object.assign(new Error("Unknown step."), { status: 400 });
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
@@ -97,4 +99,32 @@ export async function setOrderStep(projectId: number, ref: string, step: string,
   }
   await addNote(projectId, { kind: "orders", ref, label: `Skincare: ${who ?? ref}`, author, body: `Status from ALFRED: ${s.word} on ${today}. Set ${s.field} to ${s.field === "paid" ? "true" : today} on this Skincare row.` });
   return { saved: "next-run" as const };
+}
+
+// Ready for collection (owner, 18 Dec 2026): one tap per order once its products are put aside.
+// Marks it arrived, then sends the plan app's "your skincare is ready" email once, with collection
+// times for the next three weeks read live from the diary. The plan app refuses a second send.
+export async function readyForCollection(projectId: number, ref: string, author: "Abi" | "David", who?: string) {
+  if (!planAppConnected()) {
+    const r = await setOrderStep(projectId, ref, "arrived", author, who);
+    return { ...r, emailed: null, emailProblem: "ALFRED is not connected to the plan app, so the ready email was not sent. Send it from the plan app." };
+  }
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  await planApi("PATCH", `/api/skincare/${encodeURIComponent(ref)}`, { arrivedAt: today });
+  let emailed: string | null = null, emailProblem: string | null = null;
+  try {
+    const info: any = await planApi("GET", `/api/skincare/${encodeURIComponent(ref)}/ready-email`);
+    if (info?.sent) emailProblem = "The ready email had already gone for this order.";
+    else if (!info?.to) emailProblem = "No email address for this patient, so nobody was emailed. Ring them.";
+    else {
+      const clinic = info.clinic === "bedhampton" ? "bedhampton" : "winchester";
+      let openTimes: string[] = [];
+      try { openTimes = await collectionTimes(clinic); } catch { /* diary not reachable: send without times */ }
+      await planApi("POST", `/api/skincare/${encodeURIComponent(ref)}/ready-email`, { to: info.to, clinic, openTimes });
+      emailed = info.to;
+      if (!openTimes.length) emailProblem = "Sent without collection times: ALFRED could not read the diary (ANS_MCP_URL).";
+    }
+  } catch (e: any) { emailProblem = `Marked ready, but the email did not send: ${e?.message ?? e}`; }
+  await refreshFromPlanApp(projectId);
+  return { saved: "now" as const, emailed, emailProblem };
 }

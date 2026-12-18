@@ -131,53 +131,6 @@ export function PlansPage() {
   );
 }
 
-// Delivery check-in (owner, 18 Dec 2026: "when I have a delivery, I can pack up"): tick every order
-// that came in the box, oldest first, and mark them all arrived in one tap.
-function DeliveryPanel({ orders }: { orders: any[] }) {
-  const qc = useQueryClient();
-  const [ticked, setTicked] = useState<Record<string, boolean>>({});
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState("");
-  if (!orders.length) return null;
-  const chosen = orders.filter((o) => ticked[o.ref]);
-  const go = async () => {
-    setBusy(true); setSaid("");
-    let now = 0, later = 0, failed = 0;
-    for (const o of chosen) {
-      try {
-        const r = await fetch(`/api/projects/${PROJECT_ID}/orders/${encodeURIComponent(o.ref)}/step`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step: "arrived", author: "David", who: o.who }) });
-        if (!r.ok) throw new Error();
-        const j = await r.json(); if (j.saved === "now") now++; else later++;
-      } catch { failed++; }
-    }
-    setTicked({}); setBusy(false);
-    setSaid(`${now + later} marked arrived${later ? ` (${later} applied at the next hourly run)` : ""}${failed ? `. ${failed} could not be saved, try again` : ""}. Pack them up, oldest first.`);
-    await qc.invalidateQueries({ queryKey: ["alfred"] });
-  };
-  return (
-    <div className="rounded-[2px] border border-[rgba(31,42,68,0.15)] bg-[#F5F7F9] p-4 space-y-3">
-      <p className="text-[0.95rem] font-semibold text-ink">Delivery in? Tick what came, oldest first.</p>
-      <ul className="space-y-1.5">
-        {orders.map((o) => (
-          <li key={o.ref}>
-            <label className="flex items-start gap-3 min-h-[40px] cursor-pointer">
-              <input type="checkbox" className="mt-1 w-5 h-5" checked={!!ticked[o.ref]} onChange={(e) => setTicked({ ...ticked, [o.ref]: e.target.checked })} />
-              <span className="text-[0.92rem] text-ink"><b>{o.who}</b>{o.clinic ? `, ${o.clinic}` : ""}: {o.items}<span className="text-ink-2"> (ordered {o.orderedAt ? dayMonth(o.orderedAt) : "?"})</span></span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !chosen.length} onClick={go} className="min-h-[40px] px-4 rounded-[2px] bg-ink text-white text-[0.88rem] font-semibold normal-case tracking-normal disabled:opacity-40">
-          {busy ? "Saving" : `Mark ${chosen.length || ""} arrived`}
-        </button>
-        <button type="button" onClick={() => setTicked(Object.fromEntries(orders.map((o) => [o.ref, true])))} className="text-[0.85rem] text-slate underline">Tick all</button>
-      </div>
-      {said && <p className="text-[0.88rem] text-good">{said}</p>}
-    </div>
-  );
-}
-
 // Skincare orders by stage (owner, 18 Dec 2026): to pay, to order, ordered, ready to collect,
 // collected. Each order shows its stage and the one tap that moves it on.
 export function OrdersPage() {
@@ -212,7 +165,6 @@ export function OrdersPage() {
               );
             })}
           </div>
-          {(tab === "ordered" || tab === "open") && <DeliveryPanel orders={byStage("ordered").slice().sort((a, b) => String(a.orderedAt ?? "").localeCompare(String(b.orderedAt ?? "")))} />}
           <Tabs on={tab === "all" ? "all" : tab === "open" ? "open" : ""} set={setTab} tabs={[
             { key: "open", label: "Not collected", n: open.length },
             { key: "all", label: "All", n: items.length },
