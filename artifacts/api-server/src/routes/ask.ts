@@ -32,10 +32,10 @@ async function liveData(): Promise<string> {
       .innerJoin(competitorsTable, eq(competitorsTable.id, competitorPricesTable.competitorId));
     const m = menu
       .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((t) => `- ${t.displayName} [${t.key}]: Winchester ${t.priceWinchester ?? "-"}, Bedhampton ${t.priceBedhampton ?? "-"}${t.courseSize ? `, course of ${t.courseSize}: Winchester ${t.coursePriceWinchester ?? "-"}, Bedhampton ${t.coursePriceBedhampton ?? "-"}` : ""}${t.productCostEstimateGbp != null ? `, stock cost ${t.productCostEstimateGbp} ex VAT` : ""}${t.isPom ? " (POM)" : ""}`)
+      .map((t) => `- ${t.displayName} [${t.key}]: Winchester ${t.priceWinchester ?? "-"}, Bedhampton ${t.priceBedhampton ?? "-"}${t.courseSize ? `, course of ${t.courseSize}: Winchester ${t.coursePriceWinchester ?? "-"}, Bedhampton ${t.coursePriceBedhampton ?? "-"}` : ""}${t.productCostEstimateGbp != null ? `, stock cost ${t.productCostEstimateGbp} ex VAT` : ""}${t.isPom ? " (POM)" : ""}${t.description ? `. Notes: ${t.description}` : ""}`)
       .join("\n");
     const c = comp.map((r) => `- ${r.name}: ${r.key} ${r.q === "poa" ? "price on application" : `${r.q === "from" ? "from " : ""}£${r.price}`} (${r.date || "undated"})`).join("\n");
-    return `LIVE ALFRED DATA (usual prices; the pack's price lists win if they differ)\n\nOur menu:\n${m}\n\nCompetitor prices:\n${c}`;
+    return `LIVE ALFRED DATA (usual prices; the pack's price lists win if they differ)\n\nOur menu, with market notes:\n${m}\n\nCompetitor prices (${comp.length} rows):\n${c || "none recorded"}`;
   } catch (e: any) {
     return `LIVE ALFRED DATA unavailable: ${e?.message ?? e}`;
   }
