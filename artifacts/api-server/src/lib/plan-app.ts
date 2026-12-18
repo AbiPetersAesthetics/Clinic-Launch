@@ -15,7 +15,7 @@ import { addNote } from "./work";
 const PLAN_BASE = "https://www.abipetersskinclinic.co.uk/treatment-plan";
 export const planAppConnected = () => (process.env.PLAN_APP_KEY ?? "").length >= 32;
 
-async function planApi(method: string, path: string, body?: unknown): Promise<any> {
+export async function planApi(method: string, path: string, body?: unknown): Promise<any> {
   if (!planAppConnected()) throw Object.assign(new Error("ALFRED is not connected to the plan app yet."), { status: 503 });
   const res = await fetch(PLAN_BASE + path, {
     method,

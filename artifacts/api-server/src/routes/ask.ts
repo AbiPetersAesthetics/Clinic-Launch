@@ -10,6 +10,7 @@ import { db, treatmentsTable, competitorPricesTable, competitorsTable } from "@w
 import { eq } from "drizzle-orm";
 import knowledge from "../knowledge/ask-knowledge.md";
 import { callMcpTool, mcpUrl } from "../lib/mcp-call";
+import { planApi } from "../lib/plan-app";
 
 const router = Router();
 const MODEL = "claude-opus-4-8";
@@ -28,7 +29,7 @@ BOOKING AND EMAILING (owner, 18 Dec 2026). You can look up patients, free times 
 - Booking flow: find the patient (find_patient, then patient_details for the one you mean; if several match, ask which). Find the treatment id with list_treatments (Winchester filler items are the ones marked "(Winchester)"; a free consultation or skin analysis is 413845, 45 minutes, type 0). Offer real free times from free_slots (Winchester unless told otherwise; Tuesday to Saturday). When they pick one, call propose_booking with exactly that time.
 - New patient: if find_patient finds nobody, ask for first name, surname, mobile, email and date of birth (and gender if they want it recorded), then propose_booking with new_patient filled in. Never invent any detail.
 - If the patient was a founder (booked at either clinic before 8 December 2026: an appointment or note in patient_details from before then), set founder true so the diary note starts FOUNDER.
-- Emails go from abi@abipetersaesthetics.co.uk to the patient's email from ANS. Write as Abi would on her phone: warm, short, first name, dates as "Tuesday 12 January at 10am", signed "Abi" then "Abi Peters Skin Clinic". Never name or price a prescription-only medicine in an email (say "anti-wrinkle treatment"), no claims, no discounts as percentages. Show the full email in propose_email; the person confirms the exact text.
+- Emails go from the clinic mailbox, with replies to abi@abipetersaesthetics.co.uk, to the patient's email from ANS. Write as Abi would on her phone: warm, short, first name, dates as "Tuesday 12 January at 10am", signed "Abi" then "Abi Peters Skin Clinic". Never name or price a prescription-only medicine in an email (say "anti-wrinkle treatment"), no claims, no discounts as percentages. Show the full email in propose_email; the person confirms the exact text.
 - After proposing, say one line such as "Tap Book it to confirm." Do not claim anything is booked or sent until the system tells you it was confirmed.`;
 
 async function liveData(): Promise<string> {
@@ -66,7 +67,7 @@ const TOOLS: any[] = [
       length: { type: "number", description: "minutes" }, appointment_type: { type: "number", enum: [0, 1], description: "0 consultation, 1 treatment" },
       treatment_ids: { type: "array", items: { type: "number" } }, treatment_names: { type: "string" }, founder: { type: "boolean" } },
     required: ["patient_name", "clinic", "date", "time", "length", "appointment_type", "treatment_ids"] } },
-  { name: "propose_email", description: "Put an email on screen for the person to confirm before it is sent from abi@. Nothing is sent until they tap it.", input_schema: { type: "object", properties: { to: { type: "string" }, patient_name: { type: "string" }, subject: { type: "string" }, body: { type: "string", description: "Plain text, complete, signed off" } }, required: ["to", "patient_name", "subject", "body"] } },
+  { name: "propose_email", description: "Put an email on screen for the person to confirm before it is sent (replies go to abi@). Nothing is sent until they tap it.", input_schema: { type: "object", properties: { to: { type: "string" }, patient_name: { type: "string" }, subject: { type: "string" }, body: { type: "string", description: "Plain text, complete, signed off" } }, required: ["to", "patient_name", "subject", "body"] } },
 ];
 
 const dmy = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`; };
@@ -102,7 +103,7 @@ async function runTool(name: string, input: any, pending: Pending[]): Promise<st
     }
     case "propose_email": {
       const id = `e${Date.now()}`;
-      pending.push({ kind: "email", id, to: input.to, patient_name: input.patient_name, subject: clean(input.subject), body: clean(input.body), summary: `Email ${input.patient_name} from abi@` });
+      pending.push({ kind: "email", id, to: input.to, patient_name: input.patient_name, subject: clean(input.subject), body: clean(input.body), summary: `Email ${input.patient_name} (replies to abi@)` });
       return "Shown on screen with a Send button. Not sent until the person taps it.";
     }
   }
@@ -190,8 +191,8 @@ router.post("/ask/confirm", async (req, res) => {
     }
     if (a?.kind === "email") {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.to) || !a.subject || !a.body) throw new Error("The email is missing an address, subject or text.");
-      await callMcpTool("gmailAbi", "gmail_send_message", { to: [a.to], subject: clean(a.subject), body: clean(a.body) });
-      return res.json({ ok: true, message: `Sent to ${a.patient_name} from abi@.` });
+      await planApi("POST", "/api/automation/email", { to: a.to, subject: clean(a.subject), text: clean(a.body) });
+      return res.json({ ok: true, message: `Sent to ${a.patient_name}. Replies go to abi@.` });
     }
     res.status(400).json({ error: "Nothing to confirm." });
   } catch (e: any) {
