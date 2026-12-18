@@ -264,10 +264,23 @@
   font-size: 0.72rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #445B72;
 }
 .eyebrow::before { content: none; }
+/* Readability overhaul (owner, 18 Dec 2026: "it all blends into one text block"). The page sits on a
+   whisper grey ground and every section is a white panel with a hairline, so each block reads as one
+   thing. Status is carried by soft filled pills, not small capitals. */
+.bg-canvas { background-color: #F3F5F8; }
+.panel { background: #FFFFFF; border: 1px solid rgba(31, 42, 68, 0.10); border-radius: 2px; padding: 1.25rem; }
+@media (min-width: 640px) { .panel { padding: 1.5rem 1.75rem; } }
+.pill { display: inline-flex; align-items: center; gap: 0.35em; border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.78rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.pill-act { background: #F8E6E6; color: #A33A3A; }
+.pill-watch { background: #F6EEDF; color: #8A5A12; }
+.pill-good { background: #E6F0EC; color: #3F7A68; }
+.pill-info { background: #E9EEF4; color: #445B72; }
+.pill-quiet { background: #F1F2F4; color: #5A6372; }
+.pill-ink { background: #1F2A44; color: #FFFFFF; }
 /* A section's title, as the artifacts' section heads: the serif, sentence case, navy. */
 .section-title {
   font-family: var(--app-font-serif);
-  font-size: 1.6rem; line-height: 1.15; font-weight: 400; letter-spacing: -0.005em; color: #1F2A44;
+  font-size: 1.4rem; line-height: 1.15; font-weight: 400; letter-spacing: -0.005em; color: #1F2A44;
 }
 /* Square corners and hairline rules everywhere, as the plan app (radius 2px). */
 .rounded-\[10px\], .rounded-xl, .rounded-lg { border-radius: 2px !important; }

@@ -43,7 +43,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col">
         <TopBar location={location} />
         {/* overflow-x-hidden: anything wider than the screen scrolls inside its own wrapper, never the page. */}
-        <main id="main" className="flex-1 overflow-x-hidden px-4 pt-5 md:px-8 md:pt-8 pb-tabbar" style={{ overscrollBehaviorX: "none" }}>
+        <main id="main" className="flex-1 bg-canvas overflow-x-hidden px-4 pt-5 md:px-8 md:pt-8 pb-tabbar" style={{ overscrollBehaviorX: "none" }}>
           <div className="max-w-6xl mx-auto min-w-0"><SectionsProvider><SectionsFrame>{children}</SectionsFrame></SectionsProvider></div>
         </main>
       </div>

@@ -35,7 +35,7 @@ export function Section({ title, children, note, id, keepOpen = false }: { title
   const shut = folds && !open;
   const head = <h2 id={id} className="section-title">{title}</h2>;
   return (
-    <section ref={ref} className="space-y-4 border-t border-rule pt-6 scroll-mt-20" aria-labelledby={id}>
+    <section ref={ref} className="panel space-y-4 scroll-mt-20" aria-labelledby={id}>
       <div className="flex items-baseline justify-between gap-3">
         {folds
           ? <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-2 text-left min-h-[32px] -my-1">

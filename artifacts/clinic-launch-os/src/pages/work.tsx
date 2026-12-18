@@ -6,19 +6,22 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Page, PageHead } from "@/components/page";
 import { NotesThread, NoteLine, useNotes, useWork, type Note } from "@/components/notes";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Pill, type PillTone } from "@/components/pill";
 import { PROJECT_ID, dayMonth, dayTime } from "@/lib/alfred";
 
 const gbp = (n: number | null | undefined) => (n == null ? "" : `£${Math.round(n).toLocaleString("en-GB")}`);
 const TONE: Record<string, string> = { act: "text-act", watch: "text-watch", good: "text-good", quiet: "text-ink-2" };
+const BAR: Record<string, string> = { act: "border-l-act", watch: "border-l-watch", good: "border-l-good", info: "border-l-slate", quiet: "border-l-[#C9CFD8]", ink: "border-l-ink" };
 const EDGE: Record<string, string> = { act: "border-l-act", watch: "border-l-watch", good: "border-l-sage-deep", quiet: "border-l-transparent" };
 
+// Filters as chips (owner, 18 Dec 2026): the list itself is the page; chips only narrow it.
 function Tabs({ tabs, on, set }: { tabs: { key: string; label: string; n: number }[]; on: string; set: (k: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-2 border-b border-rule" role="tablist">
+    <div className="flex flex-wrap gap-2" role="tablist">
       {tabs.map((t) => (
         <button key={t.key} role="tab" aria-selected={on === t.key} onClick={() => set(t.key)}
-          className={`pb-2 -mb-px text-[0.78rem] font-semibold uppercase tracking-[0.14em] border-b-2 ${on === t.key ? "border-ink text-ink" : "border-transparent text-ink-2"}`}>
-          {t.label} <span className="text-ink-muted">{t.n}</span>
+          className={`min-h-[36px] px-3.5 rounded-[999px] border text-[0.85rem] font-semibold normal-case tracking-normal ${on === t.key ? "bg-ink text-white border-ink" : "bg-white text-ink border-[rgba(31,42,68,0.18)]"}`}>
+          {t.label} <span className={on === t.key ? "text-white/70" : "text-ink-2"}>{t.n}</span>
         </button>
       ))}
     </div>
@@ -34,15 +37,15 @@ function Fresh({ data }: { data: any }) {
 }
 
 // One row that opens into its detail and note thread.
-function ItemRow({ item, kind, run, next, title, meta, children }: { item: any; kind: string; run: string; next: string; title: string; meta: string; children?: React.ReactNode }) {
+function ItemRow({ item, kind, run, next, title, meta, children, status }: { item: any; kind: string; run: string; next: string; title: string; meta: string; children?: React.ReactNode; status?: { label: string; tone: PillTone } }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className={`border-t border-t-rule border-l-2 ${EDGE[item.tone] ?? "border-l-transparent"} pl-3`}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left py-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1">
-        <span className="font-semibold text-ink">{title}</span>
-        <span className="font-serif text-[1.15rem] text-ink text-right">{gbp(item.value ?? item.saleValue)}</span>
+    <li className={`border-t border-rule first:border-t-0 border-l-[3px] ${status ? BAR[status.tone] : EDGE[item.tone] ?? "border-l-transparent"} pl-3`}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left py-3.5 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1.5 hover:bg-[#FAFBFC]">
+        <span className="font-serif text-[1.15rem] text-ink">{title}</span>
+        <span className="font-serif text-[1.15rem] text-ink text-right tabular">{gbp(item.value ?? item.saleValue)}</span>
         <span className="text-[0.88rem] text-ink-2">{meta}</span>
-        <span className="text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-right text-ink-2">{item.stage}</span>
+        <span className="text-right">{status ? <Pill tone={status.tone}>{status.label}</Pill> : <Pill tone="quiet">{item.stage}</Pill>}</span>
         {(item.flag || item.notes > 0) && (
           <span className="col-span-2 text-[0.88rem]">
             {item.flag && <span className={TONE[item.tone]}>{item.flag}</span>}
@@ -61,11 +64,23 @@ function ItemRow({ item, kind, run, next, title, meta, children }: { item: any; 
   );
 }
 
+// Where a plan stands, as a coloured pill.
+function planStatus(p: any): { label: string; tone: PillTone } {
+  if (p.stage === "Went ahead") return { label: "Went ahead", tone: "good" };
+  if (p.stage === "Went ahead in part") return { label: "Went ahead in part", tone: "good" };
+  if (p.stage === "Said no") return { label: "Said no", tone: "quiet" };
+  if (p.stage === "No answer, closed") return { label: "Closed, no answer", tone: "quiet" };
+  if (p.stage === "Not issued") return { label: "Not sent yet", tone: "watch" };
+  if (p.tone === "act") return { label: "Needs a look", tone: "act" };
+  if (p.tone === "watch") return { label: "Needs a look", tone: "watch" };
+  return { label: "Waiting for an answer", tone: "info" };
+}
+
 const STEP_WORD: Record<string, string> = { plan: "Plan sent", unopened: "Did it reach you (unopened)", questions: "Any questions", lastcall: "Last note", other: "Other email" };
 
 export function PlansPage() {
   const { data } = useWork("plans");
-  const [tab, setTab] = useState("open");
+  const [tab, setTab] = useState("all");
   const items: any[] = data?.items ?? [];
   const groups = useMemo(() => ({
     attention: items.filter((i) => (i.stage === "Open" || i.stage === "Not issued") && (i.tone === "act" || i.tone === "watch" || i.notesOpen)),
@@ -74,7 +89,8 @@ export function PlansPage() {
     closed: items.filter((i) => /Said no|closed/.test(i.stage)),
     all: items,
   }), [items]);
-  const list = ((groups as any)[tab] as any[]).slice().sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+  // Flat list, newest first (owner, 18 Dec 2026), each plan coloured by where it stands.
+  const list = ((groups as any)[tab] as any[]).slice().sort((a, b) => String(b.issued ?? "9999").localeCompare(String(a.issued ?? "9999")));
   const openValue = groups.open.reduce((s, i) => s + (i.value ?? 0), 0);
   return (
     <Page>
@@ -83,19 +99,19 @@ export function PlansPage() {
         {data && <Fresh data={data} />}
       </PageHead>
       {!data ? <Skeleton className="h-40" /> : (
-        <section className="space-y-4">
+        <section className="panel space-y-4">
           <Tabs on={tab} set={setTab} tabs={[
+            { key: "all", label: "All", n: groups.all.length },
             { key: "attention", label: "Needs a look", n: groups.attention.length },
-            { key: "open", label: "Open", n: groups.open.length },
+            { key: "open", label: "Waiting for an answer", n: groups.open.length },
             { key: "ahead", label: "Went ahead", n: groups.ahead.length },
             { key: "closed", label: "Closed", n: groups.closed.length },
-            { key: "all", label: "All", n: groups.all.length },
           ]} />
           {list.length === 0 ? <p className="text-ink-2 py-4">Nothing here.</p> : (
             <ul>
               {list.map((p) => (
-                <ItemRow key={p.ref} item={p} kind="plans" run={data.run} next={data.next} title={`${p.who}, ${p.clinic}`}
-                  meta={`Issued ${p.issued ? dayMonth(p.issued) : "?"}${p.views ? `, opened ${p.views === 1 ? "once" : `${p.views} times`}` : ", not opened"}${p.touches?.length ? `, ${p.touches.length} email${p.touches.length > 1 ? "s" : ""} sent` : ""}`}>
+                <ItemRow key={p.ref} item={p} kind="plans" run={data.run} next={data.next} title={`${p.who}, ${p.clinic}`} status={planStatus(p)}
+                  meta={`${p.issued ? `Sent ${dayMonth(p.issued)}${p.views ? `, opened ${p.views === 1 ? "once" : `${p.views} times`}` : ", not opened"}` : "Written, not sent to the patient"}${p.touches?.length ? `, ${p.touches.length} email${p.touches.length > 1 ? "s" : ""} sent` : ""}`}>
                   <dl className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 sm:gap-y-2 text-[0.92rem]">
                     {p.items && <><dt className="eyebrow pt-0.5">In the plan</dt><dd className="text-ink">{p.items}</dd></>}
                     {p.outcomeNote && <><dt className="eyebrow pt-0.5">Outcome</dt><dd className="text-ink">{p.outcomeNote}{p.outcomeValue ? `, ${gbp(p.outcomeValue)}` : ""}</dd></>}
@@ -132,7 +148,7 @@ export function OrdersPage() {
         {data && <Fresh data={data} />}
       </PageHead>
       {!data ? <Skeleton className="h-40" /> : (
-        <section className="space-y-4">
+        <section className="panel space-y-4">
           <Tabs on={tab} set={setTab} tabs={[
             { key: "attention", label: "Needs a look", n: groups.attention.length },
             { key: "live", label: "Not collected", n: groups.live.length },
@@ -185,7 +201,7 @@ export function NotesPage() {
         <p className="font-serif text-[1.35rem] sm:text-[1.6rem] leading-snug text-ink max-w-[40ch]">{g.open.length ? `${g.open.length} notes are waiting for a run.` : "No notes are waiting."}{g.needYou.length ? ` ${g.needYou.length} need you.` : ""}</p>
         <p className="text-[0.85rem] text-ink-2 max-w-[70ch]">Leave a note on any plan or order and the run that owns that list reads it on its next run, does what it can within its rules, and replies here. A note for nothing in particular goes to the morning brief.</p>
       </PageHead>
-      <section className="space-y-4">
+      <section className="panel space-y-4">
         <Tabs on={tab} set={setTab} tabs={[{ key: "open", label: "Waiting", n: g.open.length }, { key: "needYou", label: "Needs you", n: g.needYou.length }, { key: "done", label: "Answered", n: g.done.length }, { key: "all", label: "All", n: g.all.length }]} />
         {list.length === 0 ? <p className="text-ink-2 py-4">Nothing here.</p> : (
           <ul>{list.map((n) => (

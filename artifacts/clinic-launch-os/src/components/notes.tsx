@@ -87,7 +87,7 @@ export function TodayNotes() {
   const { data } = useNotesSummary();
   if (!data || (!data.waiting && !data.replies.length)) return null;
   return (
-    <section className="space-y-3 border-t border-rule pt-6" id="notes">
+    <section className="panel space-y-3" id="notes">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="section-title">Notes</h2>
         <a href="/notes" className="text-[0.85rem] text-slate underline">{data.waiting ? `${data.waiting} waiting for a run` : "All notes"}{data.needYou ? `, ${data.needYou} need you` : ""}</a>
