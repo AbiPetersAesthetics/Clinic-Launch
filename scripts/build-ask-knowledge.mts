@@ -21,7 +21,7 @@ const h = (t: string) => out.push(`\n## ${t}\n`);
 
 out.push(`# Abi Peters Skin Clinic: knowledge pack for ALFRED Ask
 Built ${new Date().toISOString().slice(0, 10)} from the website repo (prices, treatment pages, FAQs, memberships, clinic details).
-All prices include VAT. Winchester has two price lists: FOUNDERS (anyone who booked their Winchester consultation before 8 December 2026; their diary appointments carry FOUNDER in the note) and USUAL (everyone else). Bedhampton has one list.
+All prices include VAT. Winchester has two price lists: FOUNDERS (anyone who booked a consultation, skin analysis or treatment at either clinic before 8 December 2026; their Winchester diary appointments carry FOUNDER at the start of the note) and USUAL (everyone else). Bedhampton has one list.
 A blank price means the item is not offered at that clinic.`);
 
 // 1. Prices, three lists side by side.
