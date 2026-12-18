@@ -53,6 +53,10 @@ const groupOf = (f: FlagRow): Group => (f.urgent ? "urgent" : kindOf(f).group);
 // and drops to the bottom, so what is still white is what still needs someone. A card comes back
 // to full colour if the run replies that it needs more.
 const handled = (f: FlagRow) => !!f.lastNote && !(f.lastNote.status === "open" && f.lastNote.reply);
+// Done (owner, 18 Dec 2026: "these grey, when do they disappear"): once the run has confirmed a note
+// as done, the card leaves the list straight away and folds into "Done" at the bottom. A note still
+// waiting for the run stays, greyed, so it is plain the run has not picked it up yet.
+const isDone = (f: FlagRow) => f.lastNote?.status === "done" || f.lastNote?.status === "closed";
 
 const TILES: { key: Group; label: string; tone: string }[] = [
   { key: "urgent", label: "Urgent", tone: "#A33A3A" },
@@ -163,7 +167,9 @@ export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
   if (!data) return null;
   const neverReported = data.sources.filter((s) => !s.pushedIso);
   const stale = data.sources.filter((s) => s.pushedIso && s.stale);
-  const all = [...(data.both ?? []), ...data.forAbi, ...data.forDavid]
+  const everything = [...(data.both ?? []), ...data.forAbi, ...data.forDavid];
+  const done = everything.filter(isDone);
+  const all = everything.filter((f) => !isDone(f))
     .sort((x, y) => Number(handled(x)) - Number(handled(y)) || Number(y.urgent) - Number(x.urgent) || (y.ageDays ?? 0) - (x.ageDays ?? 0));
   const count = (g: Group) => all.filter((f) => groupOf(f) === g && !handled(f)).length;
   const shown = filter === "all" ? all : all.filter((f) => groupOf(f) === filter);
@@ -205,6 +211,14 @@ export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
       {shown.length === 0
         ? <p className="bg-white border border-[rgba(31,42,68,0.10)] rounded-[2px] px-4 py-6 text-center text-ink-2">{all.length ? "Nothing in this group." : "Nothing needs a person right now."}</p>
         : <ul className="space-y-3">{shown.map((f) => <Task key={f.key} f={f} author={who} />)}</ul>}
+      {done.length > 0 && (
+        <details className="bg-white border border-[rgba(31,42,68,0.10)] rounded-[2px] px-4 py-3">
+          <summary className="cursor-pointer text-[0.9rem] font-semibold text-ink-2">Done, {done.length}: {done.map((f) => f.who ?? f.typeLabel).join(", ")}</summary>
+          <ul className="mt-2 space-y-1.5">
+            {done.map((f) => <li key={f.key} className="text-[0.88rem] text-ink-2"><span className="font-semibold text-ink">{f.who ?? f.typeLabel}:</span> {f.lastNote?.reply || f.lastNote?.body}</li>)}
+          </ul>
+        </details>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3">
         {plans && <a href={plans.href} className="bg-white border border-[rgba(31,42,68,0.10)] rounded-[2px] px-4 py-3 block no-underline">
