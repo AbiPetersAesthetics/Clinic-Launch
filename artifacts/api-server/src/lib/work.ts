@@ -132,11 +132,29 @@ export async function workList(projectId: number, kind: string) {
   for (const f of (await currentFlags(projectId)).flags) flagsByRef.set(f.ref, [...(flagsByRef.get(f.ref) ?? []), f]);
   const byRef = new Map<string, NoteRow[]>();
   for (const n of notes) byRef.set(n.ref, [...(byRef.get(n.ref) ?? []), n]);
-  const out = items.map((i) => {
-    const ns = byRef.get(String(i.ref)) ?? [];
+  const out = items.map((i0) => {
+    const ns = byRef.get(String(i0.ref)) ?? [];
+    const i = kind === "orders" ? withPendingStatus(i0, ns) : i0;
     return { ...i, who: tidyWho(i.who), ...flags(kind, i), attention: flagsByRef.get(String(i.ref)) ?? [], notes: ns.length, notesOpen: ns.filter((n) => n.status === "open").length, lastNote: ns.length ? ns[ns.length - 1] : null };
   });
   return { kind, label: info.label, run: info.run, when: info.when, next: nextRun(info), updatedIso: snap?.updatedIso ?? snap?.pushedIso ?? null, source: snap?.source ?? null, items: out, notesWithoutItem: [...byRef.keys()].filter((r) => !items.some((i) => String(i.ref) === r)).length };
+}
+
+// Status changes waiting for a run (owner, 19 Dec 2026: "they need to move over the board straight
+// away"). When ALFRED is not connected to the plan app, a status tap is saved as a "Status from
+// ALFRED" note for the go-ahead responder to apply. Until it does, the order is shown as if the change
+// had already been made, so the card moves at once. Applied oldest first; a closed note no longer
+// counts, because by then the run has written the change to the plan app.
+const PENDING = /\b(paid|soldAt|orderedAt|arrivedAt|collectedAt)(?: to)? (true|false|empty|\d{4}-\d{2}-\d{2})\b/g;
+function withPendingStatus(item: any, notes: NoteRow[]) {
+  let o = item;
+  for (const n of notes) {
+    if (n.status !== "open" || !/^Status from ALFRED/.test(String(n.body ?? ""))) continue;
+    const patch: Record<string, unknown> = {};
+    for (const m of String(n.body).matchAll(PENDING)) patch[m[1]] = m[2] === "empty" ? null : m[2] === "true" ? true : m[2] === "false" ? false : m[2];
+    if (Object.keys(patch).length) o = { ...o, ...patch, pendingStatus: true };
+  }
+  return o;
 }
 
 // The latest flags from every run, with how old each push is.

@@ -32,8 +32,6 @@ export function StepButton({ o, next, author }: { o: any; next: { step: string; 
   const qc = useQueryClient();
   const [state, setState] = useState<"idle" | "busy" | "later" | "error">("idle");
   const [said, setSaid] = useState("");
-  const pending = o.notesOpen && /^Status from ALFRED/.test(String(o.lastNote?.body ?? ""));
-  if ((pending || state === "later") && !said) return <span className="block mt-1.5 text-[0.8rem] text-slate">Change saved, applied at the next hourly run.</span>;
   const go = async () => {
     setState("busy");
     try {
@@ -51,6 +49,7 @@ export function StepButton({ o, next, author }: { o: any; next: { step: string; 
         className="min-h-[34px] px-3 rounded-[2px] bg-ink text-white text-[0.8rem] font-semibold normal-case tracking-normal disabled:opacity-50">{state === "busy" ? "Saving" : next.label}</button>
       {state === "error" && <span className="text-[0.8rem] text-act">Could not save. Try again.</span>}
       {said && <span className="text-[0.8rem] text-slate">{said}</span>}
+      {!said && o.pendingStatus && <span className="text-[0.75rem] text-ink-muted">Saved. Plan app updated at the next run.</span>}
     </span>
   );
 }
@@ -80,7 +79,7 @@ export function StatusPicker({ o, author }: { o: any; author: "David" | "Abi" })
         {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </select>
       {state === "busy" && <span>Saving</span>}
-      {state === "later" && <span>Saved, applied at the next hourly run.</span>}
+
       {state === "error" && <span className="text-act">Could not save. Try again.</span>}
     </label>
   );
