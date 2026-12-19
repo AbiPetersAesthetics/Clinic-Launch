@@ -64,7 +64,12 @@ export async function ingestReplies(projectId = 1) {
   const kv = rowsOf<{ value: any }>(await db.execute(sql`SELECT value FROM alfred_kv WHERE key = 'note-replies-applied'`))[0];
   const last = Number(kv?.value?.id ?? 0);
   const snaps = rowsOf<{ id: number; data: any }>(await db.execute(sql`SELECT id, data FROM board_snapshots WHERE project_id = ${projectId} AND key = 'note-replies' AND id > ${last} ORDER BY id ASC`));
-  if (!snaps.length) return 0;
+  if (!snaps.length) {
+    // An open-notes written before settled answers existed (19 Dec 2026) is rewritten once, here,
+    // since every ALFRED page load calls this.
+    if (!(await latestBoardRow(projectId, "open-notes"))?.settledRule) await refreshOpenNotes(projectId);
+    return 0;
+  }
   let applied = 0;
   for (const s of snaps) {
     for (const r of Array.isArray(s.data?.replies) ? s.data.replies : []) {
