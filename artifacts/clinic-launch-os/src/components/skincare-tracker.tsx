@@ -55,6 +55,37 @@ export function StepButton({ o, next, author }: { o: any; next: { step: string; 
   );
 }
 
+// Change status (owner, 19 Dec 2026): put an order into any stage, backwards as well as forwards,
+// from the phone. Same save path as the step button; it never sends the ready email.
+export function StatusPicker({ o, author }: { o: any; author: "David" | "Abi" }) {
+  const qc = useQueryClient();
+  const [state, setState] = useState<"idle" | "busy" | "later" | "error">("idle");
+  const current = stageOf(o);
+  const pick = async (to: string) => {
+    if (!to || to === current) return;
+    setState("busy");
+    try {
+      const r = await fetch(`/api/projects/${PROJECT_ID}/orders/${encodeURIComponent(o.ref)}/step`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ step: `to:${to}`, author, who: o.who }) });
+      if (!r.ok) throw new Error();
+      const j = await r.json();
+      setState(j.saved === "now" ? "idle" : "later");
+      await qc.invalidateQueries({ queryKey: ["alfred"] });
+    } catch { setState("error"); }
+  };
+  return (
+    <label className="flex items-center gap-2 mt-1.5 text-[0.8rem] text-ink-2">
+      <span>Status</span>
+      <select value={current} disabled={state === "busy"} onChange={(e) => pick(e.target.value)}
+        className="min-h-[34px] px-2 rounded-[2px] border border-[rgba(31,42,68,0.25)] bg-white text-ink text-[0.85rem] disabled:opacity-50">
+        {STAGES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+      </select>
+      {state === "busy" && <span>Saving</span>}
+      {state === "later" && <span>Saved, applied at the next hourly run.</span>}
+      {state === "error" && <span className="text-act">Could not save. Try again.</span>}
+    </label>
+  );
+}
+
 export function SkincareTracker({ who = "David" }: { who?: "David" | "Abi" }) {
   const { data } = useWork("orders");
   if (!data) return null;
@@ -98,6 +129,7 @@ export function SkincareTracker({ who = "David" }: { who?: "David" | "Abi" }) {
                           {warn && o.flag && <span className={`block mt-1 text-[0.8rem] font-semibold ${o.tone === "act" ? "text-act" : "text-watch"}`}>{o.flag}</span>}
                         </a>
                         {c.next && <StepButton o={o} next={c.next} author={who} />}
+                        <StatusPicker o={o} author={who} />
                       </li>
                     );
                   })}

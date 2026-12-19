@@ -87,8 +87,10 @@ const STEP: Record<string, { field: string; word: string }> = {
 
 // Move a skincare order on one step. Straight into the plan app when ALFRED is connected; otherwise
 // a note the go-ahead responder applies at its next run.
-export async function setOrderStep(projectId: number, ref: string, step: string, author: "Abi" | "David", who?: string) {
+type StepResult = { saved: "now" | "next-run"; emailed?: string | null; emailProblem?: string | null };
+export async function setOrderStep(projectId: number, ref: string, step: string, author: "Abi" | "David", who?: string): Promise<StepResult> {
   if (step === "ready") return readyForCollection(projectId, ref, author, who);
+  if (step.startsWith("to:")) return setOrderStage(projectId, ref, step.slice(3), author, who);
   const s = STEP[step];
   if (!s) throw Object.assign(new Error("Unknown step."), { status: 400 });
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
@@ -101,10 +103,39 @@ export async function setOrderStep(projectId: number, ref: string, step: string,
   return { saved: "next-run" as const };
 }
 
+// Change status (owner, 19 Dec 2026: "I want to be able to change status of a skincare order via my
+// app on my phone"). Puts an order straight into any of the five stages, backwards as well as
+// forwards, to put right a wrong tap. Dates already set are kept; a missing one becomes today; the
+// stages after the chosen one are cleared. Never sends the ready email: that is the Ready button.
+const STAGE_KEYS = ["pay", "order", "ordered", "ready", "collected"] as const;
+export async function setOrderStage(projectId: number, ref: string, stage: string, author: "Abi" | "David", who?: string): Promise<StepResult> {
+  const at = STAGE_KEYS.indexOf(stage as any);
+  if (at < 0) throw Object.assign(new Error("Unknown status."), { status: 400 });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const row = await latestBoardRow(projectId, "items-orders");
+  const o: any = (Array.isArray(row?.items) ? row.items : []).find((i: any) => String(i.ref) === ref) ?? {};
+  const keep = (v: any) => (typeof v === "string" && v ? v : today);
+  const patch: Record<string, unknown> = {
+    orderedAt: at >= 2 ? keep(o.orderedAt) : null,
+    arrivedAt: at >= 3 ? keep(o.arrivedAt) : null,
+    collectedAt: at >= 4 ? keep(o.collectedAt) : null,
+  };
+  if (at === 0) patch.paid = false;
+  if (at === 1) patch.paid = true;
+  if (planAppConnected()) {
+    await planApi("PATCH", `/api/skincare/${encodeURIComponent(ref)}`, patch);
+    await refreshFromPlanApp(projectId);
+    return { saved: "now" as const };
+  }
+  const said = Object.entries(patch).map(([k, v]) => `${k} ${v === null ? "empty" : String(v)}`).join(", ");
+  await addNote(projectId, { kind: "orders", ref, label: `Skincare: ${who ?? ref}`, author, body: `Status from ALFRED: change to ${stage} on ${today}. Set ${said} on this Skincare row.` });
+  return { saved: "next-run" as const };
+}
+
 // Ready for collection (owner, 18 Dec 2026): one tap per order once its products are put aside.
 // Marks it arrived, then sends the plan app's "your skincare is ready" email once, with collection
 // times for the next three weeks read live from the diary. The plan app refuses a second send.
-export async function readyForCollection(projectId: number, ref: string, author: "Abi" | "David", who?: string) {
+export async function readyForCollection(projectId: number, ref: string, author: "Abi" | "David", who?: string): Promise<StepResult> {
   if (!planAppConnected()) {
     const r = await setOrderStep(projectId, ref, "arrived", author, who);
     return { ...r, emailed: null, emailProblem: "ALFRED is not connected to the plan app, so the ready email was not sent. Send it from the plan app." };

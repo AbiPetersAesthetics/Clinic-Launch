@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Pill, type PillTone } from "@/components/pill";
 import { PROJECT_ID, dayMonth, dayTime } from "@/lib/alfred";
 import { STAGES, stageOf, stageInfo } from "@/lib/order-stage";
-import { StepButton } from "@/components/skincare-tracker";
+import { StepButton, StatusPicker } from "@/components/skincare-tracker";
 
 const gbp = (n: number | null | undefined) => (n == null ? "" : `£${Math.round(n).toLocaleString("en-GB")}`);
 const TONE: Record<string, string> = { act: "text-act", watch: "text-watch", good: "text-good", quiet: "text-ink-2" };
@@ -39,7 +39,7 @@ function Fresh({ data }: { data: any }) {
 }
 
 // One row that opens into its detail and note thread.
-function ItemRow({ item, kind, run, next, title, meta, children, status }: { item: any; kind: string; run: string; next: string; title: string; meta: string; children?: React.ReactNode; status?: { label: string; tone: PillTone } }) {
+function ItemRow({ item, kind, run, next, title, meta, children, status, actions }: { item: any; kind: string; run: string; next: string; title: string; meta: string; children?: React.ReactNode; status?: { label: string; tone: PillTone }; actions?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <li className={`border-t border-rule first:border-t-0 border-l-[3px] ${status ? BAR[status.tone] : EDGE[item.tone] ?? "border-l-transparent"} pl-3`}>
@@ -56,6 +56,7 @@ function ItemRow({ item, kind, run, next, title, meta, children, status }: { ite
           </span>
         )}
       </button>
+      {actions && <div className="pb-3 -mt-1">{actions}</div>}
       {open && (
         <div className="pb-5 space-y-5">
           {children}
@@ -176,6 +177,7 @@ export function OrdersPage() {
                 return (
                 <ItemRow key={o.ref} item={o} kind="orders" run={data.run} next={data.next} title={`${o.who}${o.clinic ? `, ${o.clinic}` : ""}`}
                   status={{ label: st.label, tone: tone(st.key) }}
+                  actions={<>{st.next && <StepButton o={o} next={st.next} author="David" />}<StatusPicker o={o} author="David" /></>}
                   meta={`${o.items ?? ""}. Sold ${o.soldAt ? dayMonth(o.soldAt) : "?"}${o.paid ? ", paid" : ", not paid"}${o.collectBy ? `. ${o.collectBy}` : ""}`}>
                   <ol className="grid grid-cols-5 gap-2 text-[0.78rem]">
                     {[["Paid", o.paid ? (o.soldAt ?? "yes") : null], ["Ordered", o.orderedAt], ["Arrived", o.arrivedAt], ["Collected", o.collectedAt]].map(([l, at]) => (
@@ -184,7 +186,6 @@ export function OrdersPage() {
                       </li>
                     ))}
                   </ol>
-                  {st.next && <StepButton o={o} next={st.next} author="David" />}
                   <dl className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 sm:gap-y-2 text-[0.92rem]">
                     <dt className="eyebrow pt-0.5">Items</dt><dd className="text-ink">{o.items}</dd>
                     {o.note && <><dt className="eyebrow pt-0.5">Note</dt><dd className="text-ink">{o.note}</dd></>}
