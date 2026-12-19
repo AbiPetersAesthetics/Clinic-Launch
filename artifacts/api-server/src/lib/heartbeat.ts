@@ -6,7 +6,7 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { slotsBefore } from "./freshness";
 import { ensureAgentTables, rowsOf } from "./agent-tables";
-import { ingestReplies } from "./work";
+import { ingestReplies, refreshOpenNotes } from "./work";
 
 export interface Schedule { agent: string; slots: number[]; weekdays?: number[]; graceH: number; label: string }
 
@@ -59,6 +59,8 @@ export function startHeartbeat() {
   // No automatic applying of approved cards here: cards approved before the appliers existed are
   // applied by hand (15 Nov 2026), so nothing writes them twice.
   const tick = () => { heartbeat().catch((err) => console.error("[heartbeat]", err)); ingestReplies().catch((err) => console.error("[notes]", err)); };
-  setTimeout(tick, 60_000);
+  // First tick after a deploy also rewrites open-notes, so a change to its shape (settled answers,
+  // 19 Dec 2026) reaches the runs at once rather than at the next note.
+  setTimeout(() => { tick(); ingestReplies().then(() => refreshOpenNotes()).catch((err) => console.error("[notes]", err)); }, 60_000);
   setInterval(tick, 15 * 60_000);
 }

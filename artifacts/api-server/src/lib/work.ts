@@ -42,10 +42,17 @@ export interface NoteRow { id: number; kind: string; ref: string; label: string 
 // Rewrite open-notes so the runs see every note still waiting for them.
 export async function refreshOpenNotes(projectId = 1) {
   const open = rowsOf<NoteRow>(await db.execute(sql`SELECT * FROM item_notes WHERE project_id = ${projectId} AND status = 'open' ORDER BY created_at ASC`));
+  // Settled (owner, 19 Dec 2026): a note a run has marked done used to drop out of this snapshot, so
+  // the next hourly run forgot it and raised the same person again (a test contact was re-alerted
+  // every hour after David had said it was a test). Done and closed notes from the last 30 days stay
+  // here as standing answers the runs must respect.
+  const settled = rowsOf<NoteRow>(await db.execute(sql`SELECT * FROM item_notes WHERE project_id = ${projectId} AND status IN ('done', 'closed') AND COALESCE(closed_at, updated_at) > NOW() - INTERVAL '30 days' ORDER BY COALESCE(closed_at, updated_at) DESC LIMIT 200`));
   const data = {
     updatedIso: new Date().toISOString(),
     howToReply: "Save a snapshot named note-replies: { replies: [{ id, status: \"done\" or \"open\", reply: \"what you did, one or two plain sentences\", by: \"<run name>\" }] }. Use status open when you need more from David, and say what in the reply.",
     notes: open.map((n) => ({ id: n.id, kind: n.kind, ref: n.ref, label: n.label, note: n.body, by: n.author, at: new Date(n.created_at).toISOString(), forRun: KINDS[n.kind]?.run ?? KINDS.general.run, earlierReply: n.reply })),
+    settledRule: "Each settled entry is a final answer from David or Abi about that item (kind and ref). Do not raise a flag, an alert, an urgent email or any message about it again, and do not ask again, unless something genuinely new has arrived from that person after settledAt. Do not reply to settled entries.",
+    settled: settled.map((n) => ({ kind: n.kind, ref: n.ref, label: n.label, note: n.body, by: n.author, reply: n.reply, settledAt: new Date(n.closed_at ?? n.updated_at).toISOString(), forRun: KINDS[n.kind]?.run ?? KINDS.general.run })),
   };
   await db.execute(sql`INSERT INTO board_snapshots (project_id, key, data) VALUES (${projectId}, 'open-notes', ${JSON.stringify(data)}::jsonb)`);
   return data;
