@@ -34,7 +34,7 @@ const WHO: Record<string, string> = { Abi: "Abi", David: "David", Both: "Abi and
 const age = (d: number | null) => (d == null ? "" : d === 0 ? "Today" : d === 1 ? "1 day" : `${d} days`);
 
 // What each kind of task is, its colour, and the answers that need no typing.
-type Group = "urgent" | "reply" | "plan" | "other";
+type Group = "urgent" | "reply" | "plan" | "other" | "ack";
 const KIND: Record<string, { group: Group; tone: PillTone; edge: string; quick: { label: string; body: string }[]; ask: string }> = {
   message: { group: "reply", tone: "watch", edge: "#C9A25A", quick: [{ label: "I've replied", body: "Done: already replied to by {who}." }], ask: "Tell Claude what to reply, or what to do" },
   reply: { group: "reply", tone: "watch", edge: "#C9A25A", quick: [{ label: "I've replied", body: "Done: already replied to by {who}." }], ask: "Tell Claude what to reply, or what to do" },
@@ -46,6 +46,9 @@ const KIND: Record<string, { group: Group; tone: PillTone; edge: string; quick: 
   check: { group: "other", tone: "info", edge: "#7FA49A", quick: [{ label: "Done", body: "Done: checked by {who}, nothing more needed." }], ask: "Tell Claude what you found" },
   problem: { group: "other", tone: "act", edge: "#A33A3A", quick: [{ label: "Seen", body: "Seen by {who}." }], ask: "Tell Claude what to do" },
   info: { group: "other", tone: "quiet", edge: "#C9CFD8", quick: [{ label: "Seen", body: "Seen by {who}." }], ask: "Tell Claude what to do" },
+  // Acknowledge (owner, 21 Dec 2026): something already answered or done, brought in so it is
+  // plainly seen and signed off rather than lost between runs.
+  ack: { group: "ack", tone: "quiet", edge: "#9DB3A6", quick: [{ label: "Acknowledged", body: "Acknowledged by {who}: already handled, nothing more needed." }], ask: "Tell Claude if anything is still needed" },
 };
 const kindOf = (f: FlagRow) => KIND[f.type] ?? KIND.info;
 const groupOf = (f: FlagRow): Group => (f.urgent ? "urgent" : kindOf(f).group);
@@ -63,6 +66,7 @@ const TILES: { key: Group; label: string; tone: string }[] = [
   { key: "reply", label: "Patients waiting", tone: "#C9A25A" },
   { key: "plan", label: "Plans not sent", tone: "#445B72" },
   { key: "other", label: "To check", tone: "#7FA49A" },
+  { key: "ack", label: "Handled, to acknowledge", tone: "#9DB3A6" },
 ];
 
 async function post(url: string, body: unknown) {
@@ -193,7 +197,7 @@ export function WorkDashboard({ who = "David" }: { who?: "David" | "Abi" }) {
       </div>
 
       {said && <p className="text-[0.85rem] text-slate">{said}</p>}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
         {TILES.map((t) => {
           const n = count(t.key);
           const on = filter === t.key;

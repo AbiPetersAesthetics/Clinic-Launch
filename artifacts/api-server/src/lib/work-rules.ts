@@ -84,11 +84,15 @@ export const FLAG_SOURCES = [
   { key: "flags-plans", run: "Treatment plans run", staleHours: 30 },
   { key: "flags-goahead", run: "Go-ahead responder", staleHours: 26 },
   { key: "flags-diary", run: "Diary replies", staleHours: 26 },
+  // Catch-up sweep (owner, 21 Dec 2026): a one-off or occasional sweep of every inbox and GHL when
+  // the hourly runs have been off, including things already handled, so nothing falls between runs.
+  // Kept apart from flags-diary so the next hourly run does not overwrite it.
+  { key: "flags-sweep", run: "Diary replies", staleHours: 24 * 14 },
 ];
 export const FLAG_TYPES: Record<string, string> = {
   held: "Plan held", notes: "Plan notes needed", goahead: "Go-ahead to answer", reply: "Patient replied",
   order: "Skincare to order", call: "Call the patient", problem: "Problem", info: "For information",
-  message: "Waiting for a reply", check: "To check",
+  message: "Waiting for a reply", check: "To check", ack: "To acknowledge",
 };
 // Who a flag is for (owner, 17 Dec 2026: some work is for Abi and David together).
 export type Whom = "Abi" | "David" | "Both";

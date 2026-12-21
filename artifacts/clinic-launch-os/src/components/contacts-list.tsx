@@ -8,7 +8,9 @@ import { ChevronDown } from "lucide-react";
 import { PROJECT_ID } from "@/lib/alfred";
 
 type Person = { who: string; channel: string; last: string; status: "waiting" | "missed" | "late" | "answered" | "fine"; note: string };
-type Contacts = { people: Person[]; source?: string; notPatients?: number; updatedIso?: string; pushedIso?: string };
+// narrative (owner, 21 Dec 2026): a short plain account of what has happened with patients since the
+// last check, above the list, so routine scheduling reads as a story rather than rows.
+type Contacts = { people: Person[]; source?: string; notPatients?: number; updatedIso?: string; pushedIso?: string; period?: string; narrative?: string[] };
 
 const GROUPS: { key: Person["status"]; title: string; hint: string; colour: string; open: boolean }[] = [
   { key: "waiting", title: "Waiting for a reply", hint: "Each of these is also on Needs a person", colour: "#A33A3A", open: true },
@@ -63,11 +65,17 @@ export function ContactsList() {
       <div>
         <h2 id="contacts-h" className="section-title">Everyone who got in touch</h2>
         <p className="text-[0.9rem] text-ink-2">
-          {data.people.length} patients by email, WhatsApp, Instagram, Messenger, texts and the website, 10 to 18 Dec.
+          {data.people.length} patients by email, WhatsApp, Instagram, Messenger, texts and the website{data.period ? `, ${data.period}` : ""}.
           {data.notPatients ? ` ${data.notPatients} more were sales pitches, spam or us, and are left out.` : ""}
           {when ? ` Checked ${new Date(when).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}.` : ""}
         </p>
       </div>
+      {!!data.narrative?.length && (
+        <div className="bg-white border border-[rgba(31,42,68,0.10)] rounded-[2px] px-4 py-4 space-y-2">
+          <p className="text-[0.8rem] font-semibold uppercase tracking-[0.12em] text-ink-2">What has been happening</p>
+          {data.narrative.map((t, i) => <p key={i} className="text-[0.95rem] leading-relaxed text-ink">{t}</p>)}
+        </div>
+      )}
       <div className="space-y-2">{GROUPS.map((g) => <Group key={g.key} g={g} people={by(g.key)} />)}</div>
       <p className="text-[0.82rem] text-ink-2">Not covered yet: phone calls and voicemail, because the clinic phone is not connected to GHL.</p>
     </section>
