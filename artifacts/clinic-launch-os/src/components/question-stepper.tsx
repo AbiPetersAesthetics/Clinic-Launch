@@ -22,6 +22,9 @@ export function QuestionStepper({ questions, handled, startId }: { questions: Pr
   const [allow, setAllow] = useState(SITTING);
   const [detail, setDetail] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
+  // Tell Claude (owner, 22 Dec 2026): free text on any question, like the patient cards. It goes to the
+  // 08:15 run as a note on the card, which reads it before doing anything.
+  const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -35,13 +38,13 @@ export function QuestionStepper({ questions, handled, startId }: { questions: Pr
   const canUndo = !!last && now - last.at < 10_000;
 
   useEffect(() => { if (!canUndo) return; const t = window.setInterval(() => setNow(Date.now()), 500); return () => window.clearInterval(t); }, [canUndo]);
-  useEffect(() => { setDetail(false); setValues({}); setError(null); }, [q?.id]);
+  useEffect(() => { setDetail(false); setValues({}); setNote(null); setError(null); }, [q?.id]);
 
-  const send = async (p: Proposal, action: "approve" | "reject" | "choose" | "answer" | "snooze", said: string, extra: Record<string, unknown> = {}) => {
+  const send = async (p: Proposal, action: "approve" | "reject" | "choose" | "answer" | "snooze" | "ask", said: string, extra: Record<string, unknown> = {}) => {
     setBusy(true); setError(null);
     try {
       const r = await decide(p.id, action, extra);
-      const next = action === "snooze" ? "" : action === "reject" ? "Nothing changes." : afterText(r.status, r.result);
+      const next = action === "snooze" ? "" : action === "reject" ? "Nothing changes." : action === "ask" ? "Claude reads your note at 08:15 before doing anything." : afterText(r.status, r.result);
       setAnswered((a) => [...a, { id: p.id, ask: p.ask ?? p.title, said, next, at: Date.now() }]); setNow(Date.now());
       qc.invalidateQueries({ queryKey: ["alfred"] });
     } catch (e) { setError(e instanceof Error ? e.message : "Could not record that"); }
@@ -126,7 +129,20 @@ export function QuestionStepper({ questions, handled, startId }: { questions: Pr
         </form>
       )}
 
+      {note !== null && (
+        <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); if (!note.trim()) { setError("Write a note first"); return; } void send(q, "ask", `${q.ask ?? q.title} Note sent`, { question: note.trim() }); }}>
+          <label className="grid gap-1 text-[0.92rem] text-ink">Tell Claude
+            <textarea autoFocus rows={3} value={note} onChange={(e) => { setError(null); setNote(e.target.value); }} placeholder="Do it differently, hold it, or ask a question" className="rounded-xl border border-input px-3 py-2 text-[1rem] bg-background" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={busy} className={`${btn} bg-ink text-white`}>Send to Claude</button>
+            <button type="button" onClick={() => setNote(null)} className={`${btn} border border-ink text-ink`}>Cancel</button>
+          </div>
+        </form>
+      )}
+
       <div className="flex flex-wrap gap-x-5 text-[0.9rem]">
+        {note === null && <button type="button" onClick={() => setNote("")} className="underline text-slate min-h-[36px] font-semibold">Tell Claude…</button>}
         <button type="button" onClick={() => setDetail((d) => !d)} aria-expanded={detail} className="underline text-slate min-h-[36px]">{detail ? "Hide the detail" : "Show the detail"}</button>
         <button type="button" disabled={busy} onClick={() => send(q, "snooze", `${q.ask ?? q.title} Asked again tomorrow`)} className="underline text-slate min-h-[36px]">Ask me tomorrow</button>
       </div>
