@@ -15,6 +15,7 @@ import { newPatients } from "../lib/growth-model";
 const gbp0 = (n: number) => `${n < 0 ? "minus " : ""}£${Math.abs(Math.round(n)).toLocaleString("en-GB")}`;
 import { rowsOf } from "../lib/agent-tables";
 import { renewalsList, raiseRenewalCards, editRenewal, addRenewal, KINDS } from "../lib/renewals";
+import { voucherList, voucherSummary, syncGiftVouchers, addVoucher, editVoucher, STATUSES, DELIVERIES } from "../lib/vouchers";
 
 const router = Router();
 const londonToday = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -293,6 +294,16 @@ router.patch("/projects/:projectId/stock/:id", handle(async (projectId, req) => 
   await db.execute(sql`UPDATE stock_items SET on_hand = ${onHand}, updated_at = NOW() WHERE project_id = ${projectId} AND id = ${parseInt(req.params.id)}`);
   return { items: await stockList(projectId) };
 }));
+
+// ── Gift vouchers (owner, 23 Dec 2026): moved in from the Gift Voucher Tracker sheet ──
+async function vouchersPage(projectId: number) {
+  try { await syncGiftVouchers(projectId); } catch (err) { console.error("[gift vouchers sync]", err); }
+  const items = await voucherList(projectId);
+  return { asOf: new Date().toISOString(), statuses: STATUSES, deliveries: DELIVERIES, summary: voucherSummary(items), items };
+}
+router.get("/projects/:projectId/gift-vouchers", handle((projectId) => vouchersPage(projectId)));
+router.post("/projects/:projectId/gift-vouchers", handle(async (projectId, req) => { await addVoucher(projectId, req.body ?? {}); return vouchersPage(projectId); }));
+router.patch("/projects/:projectId/gift-vouchers/:code", handle(async (projectId, req) => { await editVoucher(projectId, String(req.params.code), req.body ?? {}); return vouchersPage(projectId); }));
 
 // ── Compliance: dated items that can lapse ──
 router.get("/projects/:projectId/renewals", handle(async (projectId) => {

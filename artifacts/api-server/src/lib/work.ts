@@ -9,6 +9,7 @@
 //   note-replies a run saves { replies: [{ id, status: "done" | "open", reply, by }] }; ALFRED applies
 //                every one it has not applied yet, on each read and every 15 minutes.
 // A note is never sent to a patient by ALFRED: the run that picks it up follows its own rules.
+import { syncGiftVouchers, voucherFlags } from "./vouchers";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { rowsOf } from "./agent-tables";
@@ -186,7 +187,12 @@ export async function currentFlags(projectId: number) {
 export async function workDashboard(projectId: number) {
   await ensureWork();
   await ingestReplies(projectId).catch(() => 0);
-  const { flags, sources } = await currentFlags(projectId);
+  const { flags: runFlags, sources } = await currentFlags(projectId);
+  // Gift vouchers (owner, 23 Dec 2026): new sales to prepare, vouchers not yet set up in ANS and
+  // any expiring within 30 days with money left come from ALFRED's own Gift vouchers page.
+  let voucherItems: any[] = [];
+  try { await syncGiftVouchers(projectId); voucherItems = await voucherFlags(projectId); } catch (err) { console.error("[gift vouchers today]", err); }
+  const flags = [...runFlags, ...voucherItems];
   const notes = rowsOf<NoteRow>(await db.execute(sql`SELECT * FROM item_notes WHERE project_id = ${projectId} AND status <> 'closed' ORDER BY created_at ASC`));
   // Context for a plan flag: what is in the plan, its value and the link, so the line says more than "Plan held".
   const planSnap = await latestBoardRow(projectId, "items-plans");

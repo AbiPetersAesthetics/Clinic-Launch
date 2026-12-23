@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { runStartupSeed } from "@workspace/db";
+import { syncGiftVouchers } from "./lib/vouchers";
 
 const rawPort = process.env["PORT"];
 
@@ -29,7 +30,10 @@ app.listen(port, (err) => {
     .then(() => {
       logger.info("Startup seed completed");
     })
+    // Gift vouchers: take in the sheet import or any new sales waiting, once at boot.
+    .then(() => syncGiftVouchers(1))
+    .then((r) => { if (r && (r.imported || r.sales)) logger.info(r, "Gift vouchers taken in"); })
     .catch((err) => {
-      logger.error({ err }, "Startup seed failed — continuing");
+      logger.error({ err }, "Startup seed failed, continuing");
     });
 });

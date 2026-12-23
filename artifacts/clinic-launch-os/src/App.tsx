@@ -42,6 +42,7 @@ import { PathwayPage, DueBackPage, ReviewsPage } from "@/pages/patients/pages";
 import { PlansPage, OrdersPage, NotesPage } from "@/pages/work";
 import { DiaryPage, StockPage, TeamPage, ComplianceArchive, OpeningArea } from "@/pages/clinic/pages";
 import { ComplianceArea } from "@/pages/clinic/compliance";
+import { GiftVouchersArea } from "@/pages/clinic/gift-vouchers";
 import SourcesPage from "@/pages/sources";
 import AbiPage from "@/pages/abi";
 import ReadyPage from "@/pages/ready";
@@ -213,6 +214,7 @@ function Router() {
         <Route path="/clinic" component={ClinicArea} />
         <Route path="/clinic/diary" component={DiaryPage} />
         <Route path="/clinic/compliance" component={ComplianceArea} />
+        <Route path="/clinic/gift-vouchers" component={GiftVouchersArea} />
         <Route path="/clinic/stock" component={StockPage} />
         <Route path="/clinic/opening" component={OpeningArea} />
 

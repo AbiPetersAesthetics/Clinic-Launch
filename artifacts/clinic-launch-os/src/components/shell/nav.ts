@@ -33,6 +33,7 @@ export const AREAS: NavArea[] = [
     { href: "/clinic/diary", label: "Diary", note: "Day by day, taken against booked", keywords: "ans diary appointments" },
     { href: "/clinic/team", label: "Team and capacity", note: "The second clinician trigger, then the Patient Coordinator", keywords: "staff people capacity hire" },
     { href: "/clinic/compliance", label: "Compliance", note: "Dated items that can lapse, with their renewal dates", keywords: "insurance registration nmc ico training policies consent filming renewals" },
+    { href: "/clinic/gift-vouchers", label: "Gift vouchers", note: "Every voucher sold, what is still owed, and set up in ANS", keywords: "gift voucher apsc stripe present christmas balance redeem" },
     { href: "/clinic/orders", label: "Skincare orders", note: "Paid, ordered, arrived and collected, with notes for the next run", keywords: "skincare orders obagi healthxchange collection" },
     { href: "/clinic/stock", label: "Stock", note: "Obagi and consumables against their reorder points", keywords: "obagi stock reorder" },
     { href: "/clinic/opening", label: "Opening checklist", note: "Every task and date until 8 December", keywords: "project tasks timeline plan" },
