@@ -10,7 +10,7 @@ export function Logo({ width = 150 }: { width?: number }) {
   return (
     <div className="select-none">
       <img src={`${import.meta.env.BASE_URL}brand/abi-peters-logo.png`} alt="Abi Peters Skin Clinic" width={width} height={Math.round(width * 0.32)} className="block h-auto" style={{ width }} />
-      <div className="text-ink-muted tracking-[0.22em] uppercase mt-2" style={{ fontSize: "0.6rem", fontWeight: 600 }}>A.L.F.R.E.D.</div>
+      <div className="text-ink-muted tracking-[0.22em] uppercase mt-2" style={{ fontSize: "0.6rem", fontWeight: 600 }} title="Acquisition, Leads, Finance, Reputation, Engagement, Delivery">A.L.F.R.E.D.</div>
     </div>
   );
 }
