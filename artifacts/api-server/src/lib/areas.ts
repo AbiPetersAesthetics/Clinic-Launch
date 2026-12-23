@@ -8,6 +8,7 @@
 // health_history, and "since" compares with the newest day at least six days earlier.
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
+import { TARGETS } from "./operating";
 
 type Level = "good" | "watch" | "act" | "none";
 type Action = { do: string; why: string; later?: boolean };
@@ -68,12 +69,12 @@ function build(op: any, money: any, growth: any): Omit<Area, "since">[] {
     const tkv = num(tk?.value), trv = num(tr?.value);
     const fillMean = ahead.length ? ahead.slice(0, 5).reduce((t, w) => t + w.winchester.fill, 0) / Math.min(5, ahead.length) : null;
     const weak = ahead.filter((w) => w.winchester.fill < 0.6);
-    const score = mean(clean<[number, number]>([tkv != null && [part(tkv / 900), 2], trv != null && [part(trv / 3.5), 2], fillMean != null && [part(fillMean / 0.85), 1]]));
+    const score = mean(clean<[number, number]>([tkv != null && [part(tkv / TARGETS.takingsPerDay), 2], trv != null && [part(trv / 3.5), 2], fillMean != null && [part(fillMean / 0.85), 1]]));
     const lv = levelOf(score);
     out.push({ key: "clinic", title: "Clinic diary", page: "clinic", href: "/clinic", score, level: lv, word: lv === "watch" && trv != null && trv < 3.5 ? "Busy, not productive" : WORD[lv],
       headline: trv != null && trv < 3.5 ? `The diary is full but mostly of free consultations: ${tr?.value} treatments a clinic day against 3.5.` : "The diary is earning what it should.",
-      working: clean([tkv != null && tkv >= 900 && `Takings ${tk?.value} a clinic day against £900 (${tk?.note ?? ""})`.trim(), fillMean != null && fillMean >= 0.75 && `Winchester is ${pct(fillMean)} full on average over the next five weeks.`]),
-      notWorking: clean([trv != null && trv < 3.5 && `${tr?.value} treatments a clinic day against 3.5. ${tr?.note ?? ""}`.trim(), tkv != null && tkv < 900 && `Takings ${tk?.value} a clinic day, under £900.`,
+      working: clean([tkv != null && tkv >= TARGETS.takingsPerDay && `Takings ${tk?.value} a clinic day against £${TARGETS.takingsPerDay} (${tk?.note ?? ""})`.trim(), fillMean != null && fillMean >= 0.75 && `Winchester is ${pct(fillMean)} full on average over the next five weeks.`]),
+      notWorking: clean([trv != null && trv < 3.5 && `${tr?.value} treatments a clinic day against 3.5. ${tr?.note ?? ""}`.trim(), tkv != null && tkv < TARGETS.takingsPerDay && `Takings ${tk?.value} a clinic day, under £${TARGETS.takingsPerDay}.`,
         weak.length > 0 && `Space to fill: ${weak.map((w) => `${w.label} ${pct(w.winchester.fill)} full, ${Math.round((w.winchester.openMins ?? 0) / 60)} hours open`).join("; ")}.`]),
       actions: clean<Action>([
         trv != null && trv < 3.5 && { do: "Cap free consultations at three a clinic day and keep a treatment slot after each one.", why: `A patient ready to go ahead can be treated there and then${avgSpend ? `; a Winchester plan that goes ahead is worth about ${gbp0(avgSpend)} on average` : ""}.` },

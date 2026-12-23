@@ -91,7 +91,7 @@ export async function composeBrief(projectId: number) {
   // The clinic is open: lead with the clinic, not the launch (owner, 15 Dec 2026).
   if (op?.measured && !op.stale && op.week?.taken != null) {
     const t = op.scorecard[0];
-    if (t?.value) parts.push(`Winchester ${t.note.startsWith("This week") ? "is taking" : "took"} ${t.value} a clinic day ${t.note.startsWith("This week") ? "this week" : "last week"} against £${TARGETS.takingsPerDay}`);
+    if (t?.value) parts.push(`Winchester ${t.note.startsWith("This week") ? "is taking" : "took"} ${t.value} a clinic day ${t.note.startsWith("This week") ? "this week" : "last week"} against a target of £${TARGETS.takingsPerDay}`);
     // Follow-up counts taken out of the verdict (owner, 18 Dec 2026: "This is not useful").
   } else if (fresh(ads) && ax?.leads) parts.push(`${ax.booked} of ${ax.leads} ad leads have booked a consultation`);
   if (toOpen > 0) parts.push(`Winchester opens in ${toOpen} ${toOpen === 1 ? "day" : "days"}`);

@@ -7,7 +7,7 @@ import { Copy } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useBrief, useActivity, decide, dayTime, type BriefItem } from "@/lib/alfred";
 import { QuestionStepper } from "@/components/question-stepper";
-import { Health, DoNext, Scorecard, FollowUps, ClinicDays, Insights, Revenue } from "@/components/operating";
+import { TargetMadeOf, Health, DoNext, Scorecard, FollowUps, ClinicDays, Insights, Revenue } from "@/components/operating";
 import { Verdict } from "@/components/verdict";
 import { SectionsDropdown } from "@/lib/sections";
 import { ProposalCard, nextRun } from "@/components/proposal-card";
@@ -116,7 +116,7 @@ export default function HomePage() {
     <Page>
       <header className="grid gap-3">
         <p className="text-[1rem] font-semibold text-ink">{greeting()}, David. <span className="font-normal text-ink-2">{date}.</span></p>
-        {isLoading || !data ? <Skeleton className="h-28 w-full rounded-[10px]" /> : <div className="pb-6 border-b border-rule"><Verdict state={data.state} text={data.verdict} /></div>}
+        {isLoading || !data ? <Skeleton className="h-28 w-full rounded-[10px]" /> : <div className="pb-6 border-b border-rule"><Verdict state={data.state} text={data.verdict} />{data.operating && <div className="pt-3"><TargetMadeOf op={data.operating} /></div>}</div>}
         <SectionsDropdown />
       </header>
 

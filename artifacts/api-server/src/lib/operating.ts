@@ -9,10 +9,35 @@ import { sql } from "drizzle-orm";
 import { latestBoard } from "./board-data";
 import { freshness, dayMonth, type Chip } from "./freshness";
 import { buildCashModel } from "../routes/cash-model";
+import { WINC_KEEP_PCT } from "./cash-model-defaults";
 
 // The 10 Dec 2026 review's weekly numbers. Winchester stands alone at about £14,700 a month, which is
 // about £900 a clinic day over sixteen clinic days. Change a target here and every screen follows.
 export const TARGETS = { takingsPerDay: 900, treatmentsPerDay: 3.5, consultToTreatment: 0.6, lost: 0.1, reviewsPerWeek: 5, costPerBooked: 30 };
+
+// What the daily target is made of (owner, 23 Dec 2026: "Ideally we would know what the 900
+// constitutes?"). The month behind it is the owner's Winchester break-even, 14,700 with VAT. Each cost
+// is read from the cash model for next month, so the split follows the model; whatever is not
+// spoken for is shown as the margin left over, never hidden. The per day figures always add up to the target.
+export const TARGET_MONTH = 14700;
+export interface TargetSplit { month: number; perDay: number; days: number; lines: { label: string; month: number; perDay: number }[] }
+export function targetSplit(J: any, today: string): TargetSplit | null {
+  const row = (J?.rows ?? []).find((r: any) => r.month > today.slice(0, 7));
+  const pay = J?.config?.pay;
+  if (!row?.running || !pay) return null;
+  const salary = pay.capMonthly ?? 0;
+  const payCost = salary + ((pay.niRatePct ?? 15) / 100) * Math.max(0, salary - (pay.niThresholdAnnual ?? 5000) / 12);
+  const vat = TARGET_MONTH / 6, products = TARGET_MONTH * (5 / 6 - WINC_KEEP_PCT / 100);
+  const costs: [string, number][] = [
+    ["VAT", vat], ["Products used in treatments", products], ["Rent", row.rentAccrued ?? 0], ["Business rates", row.rates ?? 0],
+    ["Utilities, insurance and software", (row.running.utilities ?? 0) + (row.running.general ?? 0)], ["Advertising", row.running.marketing ?? 0],
+    ["Abi's pay, with employer's National Insurance", payCost],
+  ];
+  const lines = costs.map(([label, m]) => ({ label, month: Math.round(m), perDay: Math.round((m * TARGETS.takingsPerDay) / TARGET_MONTH) }));
+  const left = TARGET_MONTH - lines.reduce((t, l) => t + l.month, 0), leftDay = TARGETS.takingsPerDay - lines.reduce((t, l) => t + l.perDay, 0);
+  lines.push({ label: left >= 0 ? "Left over as a margin" : "Not covered by the target", month: left, perDay: leftDay });
+  return { month: TARGET_MONTH, perDay: TARGETS.takingsPerDay, days: Math.round(TARGET_MONTH / TARGETS.takingsPerDay), lines };
+}
 
 export type ScoreState = "good" | "watch" | "act" | "none";
 export interface Score { key: string; label: string; clinic: string; value: string | null; target: string; state: ScoreState; note: string; href: string }
@@ -310,7 +335,7 @@ export async function operating(projectId: number, cpb: number | null = null) {
   const revenueChip = freshness("ansTakings", revenue?.updatedIso ?? null, { now });
   const tw = week(ops, "This week")?.winchester ?? null;
   return {
-    asOf: now.toISOString(), today, targets: TARGETS, sources,
+    asOf: now.toISOString(), today, targets: TARGETS, targetSplit: targetSplit(J, today), sources,
     measured: !!ops, stale: sources[0].state === "stale",
     scorecard: scorecard(ops, reviews, cpb),
     week: tw ? { taken: n(tw.taken), booked: n(tw.booked), clinicDays: n(tw.clinicDays), clinicDaysSoFar: n(tw.clinicDaysSoFar) } : null,

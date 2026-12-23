@@ -21,6 +21,29 @@ async function mark(body: Record<string, unknown>) {
   if (!r.ok) throw new Error(j.error ?? "Could not save that");
 }
 
+// What the daily takings target is made of, line by line (owner, 23 Dec 2026).
+export function TargetMadeOf({ op }: { op: any }) {
+  const t = op?.targetSplit;
+  if (!t) return null;
+  const g = (v: number) => `${v < 0 ? "-" : ""}£${Math.abs(v).toLocaleString("en-GB")}`;
+  return (
+    <details className="max-w-[40rem]">
+      <summary className="cursor-pointer py-2 text-[0.92rem] font-semibold text-ink underline underline-offset-4 decoration-rule">What the {g(t.perDay)} is made of</summary>
+      <div className="grid gap-3 pt-2">
+        <p className="text-[0.93rem] text-ink leading-relaxed">Winchester needs about {g(t.month)} a month, with VAT, to pay for itself and Abi. Over about {t.days} clinic days that is {g(t.perDay)} a day.</p>
+        <table className="w-full text-[0.93rem] text-ink">
+          <thead><tr className="text-[0.78rem] text-ink-2"><th className="text-left font-semibold py-1.5">Where it goes</th><th className="text-right font-semibold py-1.5 pl-3">A day</th><th className="text-right font-semibold py-1.5 pl-3">A month</th></tr></thead>
+          <tbody>
+            {t.lines.map((l: any) => <tr key={l.label} className="border-t border-rule"><td className="py-1.5">{l.label}</td><td className="text-right tabular pl-3">{g(l.perDay)}</td><td className="text-right tabular pl-3">{g(l.month)}</td></tr>)}
+            <tr className="border-t border-ink font-semibold"><td className="py-1.5">Target</td><td className="text-right tabular pl-3">{g(t.perDay)}</td><td className="text-right tabular pl-3">{g(t.month)}</td></tr>
+          </tbody>
+        </table>
+        <p className="text-[0.85rem] text-ink-2 leading-relaxed">Costs are next month's, from the cash model. James's loan repayment and the money kept back for the reserve are not in it.</p>
+      </div>
+    </details>
+  );
+}
+
 export function Scorecard({ op }: { op: any }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
@@ -37,6 +60,7 @@ export function Scorecard({ op }: { op: any }) {
         ))}
       </div>
       {open && (() => { const s = op.scorecard.find((x: any) => x.key === open); return s ? <p className="text-[0.95rem] text-ink leading-relaxed max-w-[62ch]"><b className="font-semibold">{s.label}, {s.clinic}.</b> {s.note}</p> : null; })()}
+      {open === "takings" && <TargetMadeOf op={op} />}
       {!open && <p className="text-[0.85rem] text-ink-2">Tap a number to see what it is made of.</p>}
       <Sources chips={op.sources} />
     </Section>
