@@ -32,7 +32,7 @@ app.listen(port, (err) => {
     })
     // Gift vouchers: take in the sheet import or any new sales waiting, once at boot.
     .then(() => syncGiftVouchers(1))
-    .then((r) => { if (r && (r.imported || r.sales)) logger.info(r, "Gift vouchers taken in"); })
+    .then((r) => { if (r && (r.imported || r.sales || r.updated)) logger.info(r, "Gift vouchers taken in"); })
     .catch((err) => {
       logger.error({ err }, "Startup seed failed, continuing");
     });

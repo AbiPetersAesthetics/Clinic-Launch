@@ -9,6 +9,9 @@
 //   voucher shop email to abi@ with the card message from Stripe). Each sale is matched against the
 //   page first (its ref, or the same buyer email, value and date) and added once, as To prepare,
 //   with the next APSC code. Test buyers are ignored.
+// - "gift-voucher-updates": changes the voucher chat makes after David's say-so, by code: status
+//   (Sent after sending), used (when redeemed), a line added to the notes, or the ANS tick once
+//   David confirms it is set up there.
 // After a snapshot is taken in, its buyer details are stripped from the snapshot row, so they stay
 // on this page alone. A "gift-vouchers-check" snapshot keeps the row count and totals (no names).
 import { db } from "@workspace/db";
@@ -146,7 +149,7 @@ async function markTaken(projectId: number, snap: { id: number }, key: string, a
 }
 
 // Takes in the import and any new sales. Cheap when there is nothing new: two small reads.
-export async function syncGiftVouchers(projectId = 1): Promise<{ imported: number; sales: number }> {
+export async function syncGiftVouchers(projectId = 1): Promise<{ imported: number; sales: number; updated: number }> {
   await ensureAgentTables();
   await ensureVouchers();
   let imported = 0, sales = 0;
@@ -178,11 +181,29 @@ export async function syncGiftVouchers(projectId = 1): Promise<{ imported: numbe
     }
     await markTaken(projectId, sal, "gift-voucher-sales", sales);
   }
-  if (imported || sales) {
-    const sum = voucherSummary(await voucherList(projectId));
-    await db.execute(sql`INSERT INTO board_snapshots (project_id, key, data) VALUES (${projectId}, 'gift-vouchers-check', ${JSON.stringify({ ...sum, imported, sales, at: new Date().toISOString() })}::jsonb)`);
+  let updated = 0;
+  const upd = await latestSnap(projectId, "gift-voucher-updates");
+  if (upd && Array.isArray(upd.data?.updates) && !(await taken(upd.id))) {
+    for (const u of upd.data.updates) {
+      const code = txt(u.code, 20);
+      if (!code) continue;
+      const cur = rowsOf<any>(await db.execute(sql`SELECT notes FROM gift_vouchers WHERE project_id = ${projectId} AND code = ${code}`))[0];
+      if (!cur) continue;
+      const body: any = {};
+      if (STATUSES.includes(u.status)) body.status = u.status;
+      if (u.used !== undefined) body.used = u.used;
+      if (typeof u.setUpInAns === "boolean") body.setUpInAns = u.setUpInAns;
+      const line = txt(u.addNote, 1000);
+      if (line) body.notes = cur.notes ? `${cur.notes} ${line}` : line;
+      if (Object.keys(body).length) { await editVoucher(projectId, code, body); updated++; }
+    }
+    await markTaken(projectId, upd, "gift-voucher-updates", updated);
   }
-  return { imported, sales };
+  if (imported || sales || updated) {
+    const sum = voucherSummary(await voucherList(projectId));
+    await db.execute(sql`INSERT INTO board_snapshots (project_id, key, data) VALUES (${projectId}, 'gift-vouchers-check', ${JSON.stringify({ ...sum, imported, sales, updated, at: new Date().toISOString() })}::jsonb)`);
+  }
+  return { imported, sales, updated };
 }
 
 // Today: a new sale to prepare, a voucher not yet set up in ANS (it cannot be redeemed until it
