@@ -219,8 +219,8 @@ export async function voucherFlags(projectId: number) {
     const base = { kind: "vouchers", ref: v.code, who: v.nameOn ? `${v.code}, ${v.nameOn}` : v.code, clinic: clinic(v), forWhom: "David", urgent: false, since: v.dateSold, run: "Gift vouchers", next: "", plan: null, notesOpen: 0, lastNote: null };
     if (v.status === "To prepare") out.push({ ...base, key: `voucher:${v.code}:prepare`, type: "voucher-prepare", typeLabel: "New voucher sale",
       text: `New sale: ${gbp(v.value)} voucher${v.nameOn ? ` for ${v.nameOn}` : ""}${how(v.delivery)}. Make the voucher and show David the email and PDF before anything is sent.` });
-    if (!v.setUpInAns && !NOT_OWED.has(v.status)) out.push({ ...base, key: `voucher:${v.code}:ans`, type: "voucher-ans", typeLabel: "Set up in ANS",
-      text: `Set up ${v.code} in ANS as a voucher discount of ${gbp(v.value)}, or it cannot be redeemed.` });
+    // No "set up in ANS" item (owner, 23 Dec 2026): vouchers are redeemed as a discount in ANS at checkout,
+    // so nothing needs creating in ANS first.
     if (!v.closed && v.balance > 0 && v.expiresInDays != null && v.expiresInDays >= 0 && v.expiresInDays <= 30) out.push({ ...base, key: `voucher:${v.code}:expiring`, type: "voucher-expiring", typeLabel: "Voucher expiring",
       text: `${v.code} expires ${v.expiresInDays === 0 ? "today" : `in ${v.expiresInDays} ${v.expiresInDays === 1 ? "day" : "days"}`} (${day(v.expires!)}) with ${gbp(v.balance)} left.` });
   }

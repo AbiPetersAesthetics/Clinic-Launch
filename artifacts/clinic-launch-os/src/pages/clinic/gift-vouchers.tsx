@@ -1,8 +1,8 @@
 // Gift vouchers (owner, 23 Dec 2026): moved in from the "Gift Voucher Tracker" sheet. One row per
 // voucher under its APSC code. Balance is Value minus Used, Expires is Date sold plus 12 months.
-// A voucher is only redeemable once it exists in ANS as a voucher discount under its code and value,
-// so the "Set up in ANS" tick stays off until David confirms; anything unticked shows on Today, as do
-// new sales (To prepare) and vouchers expiring within 30 days with money left. Used, Expired and
+// Redeeming (owner, 23 Dec 2026): Abi takes the voucher off as a discount in ANS at checkout and
+// records the amount in Used here; nothing is created in ANS. New sales (To prepare) and vouchers
+// expiring within 30 days with money left show on Today. Used, Expired and
 // Refunded vouchers grey out like handled work. Buyer details are kept here and nowhere else.
 // Making and sending a voucher stays David's to approve in chat; this page records what happened.
 import { useState } from "react";
@@ -58,7 +58,7 @@ function Row({ v, data, onSave }: { v: Voucher; data: Data; onSave: (code: strin
   const expiring = !v.closed && v.balance > 0 && v.expiresInDays != null && v.expiresInDays >= 0 && v.expiresInDays <= 30;
   return (
     <li className={`${v.closed ? "bg-[#EEF0F3] opacity-60" : "bg-white"} border border-[rgba(31,42,68,0.10)] rounded-[2px] p-4 grid gap-3 min-w-0`}
-      style={{ borderLeft: `5px solid ${v.closed ? "#C9CFD8" : v.status === "To prepare" || !v.setUpInAns ? "#C9A25A" : "#7FA49A"}` }}>
+      style={{ borderLeft: `5px solid ${v.closed ? "#C9CFD8" : v.status === "To prepare" ? "#C9A25A" : "#7FA49A"}` }}>
       <div className="flex items-start justify-between gap-3 min-w-0">
         <div className="min-w-0">
           <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-muted">{v.code}</p>
@@ -79,11 +79,7 @@ function Row({ v, data, onSave }: { v: Voucher; data: Data; onSave: (code: strin
       {v.email && <dl><Fact k="Email" v={v.email} /></dl>}
       {v.notes && <p className="text-[0.88rem] text-ink-2 leading-snug whitespace-pre-wrap">{v.notes}</p>}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <label className="inline-flex items-center gap-2 min-h-[44px] text-[0.92rem] font-semibold text-ink cursor-pointer">
-          <input type="checkbox" className="w-5 h-5 accent-[#1F2A44]" checked={v.setUpInAns} disabled={busy} onChange={(e) => void save({ setUpInAns: e.target.checked })} />
-          Set up in ANS
-        </label>
-        {!v.setUpInAns && !["Expired", "Refunded"].includes(v.status) && <span className="text-[0.82rem] text-act">Cannot be redeemed until it is in ANS as a voucher discount of {gbp(v.value)} under {v.code}.</span>}
+        <span className="text-[0.82rem] text-ink-2">To redeem: discount it in ANS at checkout, then add the amount to Used here.</span>
         <button type="button" onClick={() => setEdit((e) => !e)} aria-expanded={edit} className="ml-auto min-h-[40px] px-4 rounded-full border border-ink text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink hover:bg-wash">{edit ? "Close" : "Change"}</button>
       </div>
       {edit && (
@@ -139,7 +135,7 @@ export function GiftVouchersArea() {
   const verdict = !s ? "" : s.sold === 0 ? "No gift vouchers sold yet." : `${gbp(s.stillOwed)} still owed on gift vouchers.`;
   const sub = !s ? "" : [
     s.toPrepare ? `${s.toPrepare} new ${s.toPrepare === 1 ? "sale" : "sales"} to prepare.` : "Nothing to prepare.",
-    s.notInAns ? `${s.notInAns} not set up in ANS yet, so ${s.notInAns === 1 ? "it cannot" : "they cannot"} be redeemed until ${s.notInAns === 1 ? "it is" : "they are"}.` : "Every voucher is set up in ANS.",
+    "To redeem one, take it off as a discount in ANS at checkout and add the amount to Used here.",
   ].join(" ");
   return (
     <Page>

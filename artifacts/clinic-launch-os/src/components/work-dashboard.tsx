@@ -50,9 +50,8 @@ const KIND: Record<string, { group: Group; tone: PillTone; edge: string; quick: 
   // Acknowledge (owner, 21 Dec 2026): something already answered or done, brought in so it is
   // plainly seen and signed off rather than lost between runs.
   // Gift vouchers (owner, 23 Dec 2026): from ALFRED's own Gift vouchers page, not a run. Answered
-  // on that page (or with "Done in ANS" here), so they carry no notes for a run.
+  // on that page, so they carry no notes for a run.
   "voucher-prepare": { group: "other", tone: "watch", edge: "#C9A25A", quick: [], ask: "" },
-  "voucher-ans": { group: "other", tone: "watch", edge: "#C9A25A", quick: [], ask: "" },
   "voucher-expiring": { group: "other", tone: "watch", edge: "#C9A25A", quick: [], ask: "" },
   ack: { group: "ack", tone: "quiet", edge: "#9DB3A6", quick: [{ label: "Acknowledged", body: "Acknowledged by {who}: already handled, nothing more needed." }], ask: "Tell Claude if anything is still needed" },
 };
@@ -108,14 +107,6 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
       ["work-dashboard", "notes", "work", "notes-summary"].forEach((key) => qc.invalidateQueries({ queryKey: ["alfred", key] }));
     } catch (e: any) { setErr(e.message); } finally { setBusy(null); }
   };
-  const tickAns = async () => {
-    setBusy("ans"); setErr(null);
-    try {
-      const r = await fetch(`/api/projects/${PROJECT_ID}/gift-vouchers/${encodeURIComponent(f.ref)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ setUpInAns: true }) });
-      if (!r.ok) throw new Error((await r.json().catch(() => null))?.error ?? `Saving failed (${r.status})`);
-      ["work-dashboard", "gift-vouchers"].forEach((key) => qc.invalidateQueries({ queryKey: ["alfred", key] }));
-    } catch (e: any) { setErr(e.message); } finally { setBusy(null); }
-  };
   return (
     <li className={`${handled(f) ? "bg-[#EEF0F3] opacity-60" : "bg-white"} border border-[rgba(31,42,68,0.10)] rounded-[2px] overflow-hidden`} style={{ borderLeft: `5px solid ${handled(f) ? "#C9CFD8" : f.urgent ? "#A33A3A" : k.edge}` }}>
       <div className="p-4 sm:p-5 space-y-3">
@@ -142,10 +133,6 @@ function Task({ f, author }: { f: FlagRow; author: "David" | "Abi" }) {
         <Status f={f} />
         {f.kind === "vouchers" && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {f.type === "voucher-ans" && (
-              <button type="button" disabled={!!busy} onClick={() => void tickAns()}
-                className="min-h-[40px] px-4 rounded-[2px] text-[0.88rem] font-semibold normal-case tracking-normal bg-ink text-white disabled:opacity-50">{busy ? "Saving" : "Done in ANS"}</button>
-            )}
             <Link href="/clinic/gift-vouchers" className="min-h-[40px] inline-flex items-center px-4 rounded-[2px] text-[0.88rem] font-semibold bg-white text-ink border border-[rgba(31,42,68,0.25)]">Open Gift vouchers</Link>
           </div>
         )}
