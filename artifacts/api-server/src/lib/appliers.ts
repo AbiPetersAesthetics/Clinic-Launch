@@ -80,13 +80,15 @@ export async function applySpec(projectId: number, spec: ApplySpec): Promise<App
     case "plan-payments": {
       // A payment against plan lines, entered the way earlier payments were: the gross paid added to
       // each line's amount paid, the line marked part-paid, and the date set only where it had none.
+      // The paid-to-date is held twice (amount_paid_gbp and actual_cost): both move together, or a
+      // screen reading the other one shows the old figure (CBS payment 3, 23 Dec 2026).
       const before: any[] = [];
       for (const p of spec.payments) {
-        const t = one<any>(await db.execute(sql`SELECT t.id, t.amount_paid_gbp, t.paid_status, t.payment_date, o.id AS oid, o.paid_status AS o_paid, o.payment_date AS o_date FROM launch_tasks t LEFT JOIN property_task_overrides o ON o.task_id = t.id AND o.property_id = (SELECT id FROM clinic_properties WHERE project_id = ${projectId} AND is_active_for_project = TRUE LIMIT 1) WHERE t.id = ${p.taskId}`));
+        const t = one<any>(await db.execute(sql`SELECT t.id, t.amount_paid_gbp, t.actual_cost, t.paid_status, t.payment_date, o.id AS oid, o.paid_status AS o_paid, o.payment_date AS o_date FROM launch_tasks t LEFT JOIN property_task_overrides o ON o.task_id = t.id AND o.property_id = (SELECT id FROM clinic_properties WHERE project_id = ${projectId} AND is_active_for_project = TRUE LIMIT 1) WHERE t.id = ${p.taskId}`));
         if (!t) throw new Error(`No plan line ${p.taskId}`);
         before.push(t);
         const amt = Math.round((Number(t.amount_paid_gbp ?? 0) + p.addGbp) * 100) / 100;
-        await db.execute(sql`UPDATE launch_tasks SET amount_paid_gbp = ${amt}, paid_status = CASE WHEN coalesce(paid_status, '') = 'paid' THEN paid_status ELSE 'part-paid' END, payment_date = coalesce(payment_date, ${spec.paymentDate}) WHERE id = ${p.taskId}`);
+        await db.execute(sql`UPDATE launch_tasks SET amount_paid_gbp = ${amt}, actual_cost = ${amt}, paid_status = CASE WHEN coalesce(paid_status, '') = 'paid' THEN paid_status ELSE 'part-paid' END, payment_date = coalesce(payment_date, ${spec.paymentDate}) WHERE id = ${p.taskId}`);
         if (t.oid && t.o_paid != null) await db.execute(sql`UPDATE property_task_overrides SET paid_status = CASE WHEN paid_status = 'paid' THEN paid_status ELSE 'part-paid' END, payment_date = coalesce(payment_date, ${spec.paymentDate}) WHERE id = ${t.oid}`);
       }
       const total = spec.payments.reduce((s, p) => s + p.addGbp, 0);
@@ -126,7 +128,7 @@ export async function revertSpec(projectId: number, spec: ApplySpec, applied: Ap
     }
     case "plan-payments":
       for (const t of applied.before as any[]) {
-        await db.execute(sql`UPDATE launch_tasks SET amount_paid_gbp = ${t.amount_paid_gbp}, paid_status = ${t.paid_status}, payment_date = ${t.payment_date} WHERE id = ${t.id}`);
+        await db.execute(sql`UPDATE launch_tasks SET amount_paid_gbp = ${t.amount_paid_gbp}, actual_cost = ${t.actual_cost ?? null}, paid_status = ${t.paid_status}, payment_date = ${t.payment_date} WHERE id = ${t.id}`);
         if (t.oid && t.o_paid != null) await db.execute(sql`UPDATE property_task_overrides SET paid_status = ${t.o_paid}, payment_date = ${t.o_date} WHERE id = ${t.oid}`);
       }
       return "The payment was taken off the plan lines again.";

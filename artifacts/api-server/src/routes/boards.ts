@@ -76,7 +76,7 @@ router.get("/projects/:projectId/boards/build-cash", async (req, res) => {
     const projectId = parseInt(req.params.projectId);
     const asOf = today();
     const J = await buildCashModel(projectId, { months: 36 });
-    let html = boardRefresh(BOARD_TEMPLATE, J, asOf);
+    let html = boardRefresh(BOARD_TEMPLATE.replace(/\r\n/g, "\n"), J, asOf);
     html = boardLines(html, await planLines(projectId), J.projectLines, asOf, await lineDetail(projectId));
     page(res, embedBoard(html), req, { master: true });
   } catch (err) { failed(res, "Build Cash Board", err); }

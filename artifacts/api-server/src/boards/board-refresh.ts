@@ -15,7 +15,7 @@ export const shortDate = (iso: string) => { const [y, m, d] = iso.split("-").map
 // still to pay (and with a payment month) lands in one place, so the groups add up to the
 // payment lines. Names and notes as the board first showed them.
 const TRADES: Record<number, [string, string]> = {
-  3: ["Partitions and walls", "treatment-room partitions; the glass ramp panel is out (CBS revised price)"], 4: ["Curved frontage to the two treatment rooms", ""], 6: ["Two doors to the treatment rooms", "frames and architraves"],
+  22: ["Variations", "extras agreed with CBS during the build"], 3: ["Partitions and walls", "treatment-room partitions; the glass ramp panel is out (CBS revised price)"], 4: ["Curved frontage to the two treatment rooms", ""], 6: ["Two doors to the treatment rooms", "frames and architraves"],
   10: ["Plumbing and drainage", "two treatment-room basins, staff sink, hot water"], 11: ["Heating, cooling and fresh air", "existing system zoned, extra units, fresh-air supply"], 7: ["Electrics and M&E design", "small power, isolation, emergency stop, sockets"],
   8: ["Lighting", "reception, clinical and practical"], 13: ["Flooring", "herringbone LVT front of house, clinical vinyl in the treatment rooms"], 14: ["Decoration and finishes", "premium front of house, scrubbable in clinical areas"],
   17: ["Shopfront refurbishment", "subject to conservation consent"], 18: ["Security and access", "treatment-room locks, alarm adaptation"], 2: ["Strip-out and demolition", ""], 1: ["Preliminaries", "site set-up, management, welfare"],

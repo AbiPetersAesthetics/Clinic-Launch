@@ -34,8 +34,9 @@ for (const x of L) {
   const a = +x.act || 0, c = +x.com || 0, sel = +x.sel || 0, m = +x.amt || 0; let p = 0, cm = 0, e = 0;
   // Part paid against an estimate (no committed figure, as with furniture bought item by item):
   // what is paid shows as paid, the rest of the estimate as still to come.
-  if (x.paid === "paid" && a > 0) p = a; else if (x.paid === "part-paid" && c > 0) { p = a > 0 ? a : m; cm = Math.max(0, c - p); }
-  else if (x.paid === "part-paid" && (a > 0 || m > 0)) { p = a > 0 ? a : m; e = Math.max(0, sel - p); } else if (c > 0) cm = c; else e = sel;
+  // Part paid reads the amount paid to date first, the figure every payment is added to.
+  if (x.paid === "paid" && a > 0) p = a; else if (x.paid === "part-paid" && c > 0) { p = m > 0 ? m : a; cm = Math.max(0, c - p); }
+  else if (x.paid === "part-paid" && (a > 0 || m > 0)) { p = m > 0 ? m : a; e = Math.max(0, sel - p); } else if (c > 0) cm = c; else e = sel;
   if (p + cm + e < 0.5) continue;
   const how = methodOf(x);
   // The share of the line that is ex VAT, from the Money page's VAT basis (1 where it carries none).
@@ -207,6 +208,8 @@ rep(`  // ── panels ──`, `  // ── every line of spend: total, then p
     const col = k => tok("--s-" + k), ink = tok("--ink"), muted = tok("--muted"), sheet = tok("--sheet"), font = tok("--font-body");
     const phases = [...new Set(LINES.map(l => l[0]))];
     const val = l => l[2] + l[3] + l[4];
+    // CBS has finished and billed the line, and only its 3% retention is still held.
+    const retained = l => /^CBS ref/.test(l[1]) && l[2] > 0 && l[4] < 0.5 && l[3] > 0.5 && l[3] <= 0.031 * val(l);
     const unc = l => l[6] === 1, red = tok("--bad");
     const rank = l => unc(l) ? 3 : l[2] > 0 ? 0 : l[3] > 0 ? 1 : 2;
     const byPhase = phases.map(p => ({ p, lines: LINES.filter(l => l[0] === p).sort((a, b) => rank(a) - rank(b) || val(b) - val(a)) }));
@@ -249,7 +252,7 @@ rep(`  // ── panels ──`, `  // ── every line of spend: total, then p
       txt(xP + bw + 6, n.y + n.h / 2 - 2, "start", n.g.p, "11.5", "700", ink); txt(xP + bw + 6, n.y + n.h / 2 + 11, "start", gbp(n.v), "10.5", "400", muted);
       const hh = Math.max(n.h, 30); groupHit(xP - 4, n.y + n.h / 2 - hh / 2, 170, hh, n.g.p, n.g.lines); });
     groupHit(xT - 4, totY - 22, 170, totH + 22, "Whole project", LINES);
-    lineNodes.forEach(ln => { const l = ln.l, key = l[2] > 0 && l[3] + l[4] < 0.5 ? "paid" : l[3] > 0 && l[2] < 0.5 ? "com" : l[4] > 0 ? "est" : "com";
+    lineNodes.forEach(ln => { const l = ln.l, key = (l[2] > 0 && l[3] + l[4] < 0.5) || retained(l) ? "paid" : l[3] > 0 && l[2] < 0.5 ? "com" : l[4] > 0 ? "est" : "com";
       const parts = ST.filter(([, , i]) => l[i] > 0.5), on = lskFilter === "all" || parts.some(([k2]) => k2 === lskFilter) || (isM && l[5] === lskFilter) || (isU && unc(l)), mk = l[5];
       if (unc(l)) {
         tip(el("rect", { x: xL, y: ln.mid - 1.5, width: bw, height: 3, fill: red, rx: 1, opacity: on ? 1 : 0.3 }), \`\${l[1]}: uncosted, price to come\`);
@@ -263,7 +266,7 @@ rep(`  // ── panels ──`, `  // ── every line of spend: total, then p
       const px = W - 112, pw = 50, pill = { capital: ["Capital", "none", ink, ink, ""], card: ["Card", ink, ink, sheet, ""], unset: ["Not set", "none", muted, muted, "3 2"] }[mk];
       tip(el("rect", { x: px, y: ln.mid - 7, width: pw, height: 14, rx: 7, fill: pill[1], stroke: pill[2], "stroke-width": 1, "stroke-dasharray": pill[4], opacity: on ? 1 : 0.3 }), mk === "card" ? "On the credit card" : mk === "capital" ? "Paid from capital (the business bank)" : "No payment month or method set yet");
       el("text", { x: px + pw / 2, y: ln.mid + 3.5, "text-anchor": "middle", fill: pill[3], "font-size": "9.5", "font-weight": "700", "font-family": font, opacity: on ? 1 : 0.3 }, pill[0]);
-      txt(W - 4, ln.mid + 4, "end", parts.length > 1 ? "part paid" : parts[0][1].replace("Committed, not paid", "committed").toLowerCase(), "10.5", "400", col(key), on ? 1 : 0.3); });
+      txt(W - 4, ln.mid + 4, "end", retained(l) ? "paid, 3% held" : parts.length > 1 ? "part paid" : parts[0][1].replace("Committed, not paid", "committed").toLowerCase(), "10.5", "400", col(key), on ? 1 : 0.3); });
     lineNodes.forEach(ln => { const hit = el("rect", { x: xL - 4, y: ln.mid - slot / 2, width: W - xL + 4, height: slot, fill: "transparent", style: "cursor: help" });
       hit.addEventListener("mousemove", ev => lskTip(ev, ln.l)); hit.addEventListener("mouseleave", lskTipHide); hit.addEventListener("click", ev => { ev.stopPropagation(); lskTip(ev, ln.l); }); });
     txt(xT, 16, "start", "The project", "11", "600", muted); txt(xS, 16, "start", "Where each pound stands", "11", "600", muted); txt(xP, 16, "start", "Phase", "11", "600", muted); txt(xL, 16, "start", "Every line", "11", "600", muted); txt(W - 112 + 25, 16, "middle", "Paid from", "11", "600", muted);
@@ -282,7 +285,7 @@ rep(`  // ── panels ──`, `  // ── every line of spend: total, then p
       }
     }
     const [p, c, e] = stVal;
-    document.getElementById("lsk-note").textContent = \`\${LINES.filter(l => !unc(l)).length} costed lines, \${gbp(total)} in all, the same as the top of the Plan page: \${gbp(p)} paid, \${gbp(c)} committed but not yet paid, \${gbp(e)} still estimates. From capital \${gbp(LINES.filter(l => l[5] === "capital").reduce((a, l) => a + val(l), 0))}, on the card \${gbp(LINES.filter(l => l[5] === "card").reduce((a, l) => a + val(l), 0))}\${LINES.some(l => l[5] === "unset" && !unc(l)) ? \`, not set yet \${gbp(LINES.filter(l => l[5] === "unset" && !unc(l)).reduce((a, l) => a + val(l), 0))}\` : ""}. The shop sign is part paid (£350 of £2,262). Inc VAT where the line carries it, as in the plan. The ${ZERO} uncosted lines from the layout pack (at £0, price to come: the building extras and gaps, the CBS credits, the lobby and utility) are drawn in red: they are in the plan at £0 until they have a price. The plan as at ${asOfLong}.\`;
+    document.getElementById("lsk-note").textContent = \`\${LINES.filter(l => !unc(l)).length} costed lines, \${gbp(total)} in all, the same as the top of the Plan page: \${gbp(p)} paid, \${gbp(c)} committed but not yet paid, \${gbp(e)} still estimates. From capital \${gbp(LINES.filter(l => l[5] === "capital").reduce((a, l) => a + val(l), 0))}, on the card \${gbp(LINES.filter(l => l[5] === "card").reduce((a, l) => a + val(l), 0))}\${LINES.some(l => l[5] === "unset" && !unc(l)) ? \`, not set yet \${gbp(LINES.filter(l => l[5] === "unset" && !unc(l)).reduce((a, l) => a + val(l), 0))}\` : ""}. Inc VAT where the line carries it, as in the plan. The ${ZERO} uncosted lines from the layout pack (at £0, price to come: the building extras and gaps, the CBS credits, the lobby and utility) are drawn in red: they are in the plan at £0 until they have a price. The plan as at ${asOfLong}.\`;
   }
   document.getElementById("lsk-filter").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; lskFilter = b.dataset.v;
     document.querySelectorAll("#lsk-filter button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); drawLines(); });
