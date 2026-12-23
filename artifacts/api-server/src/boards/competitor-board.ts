@@ -8,7 +8,7 @@
 import SEED from "./competitors-seed.json";
 
 interface Week { week: number; label: string; openHours: number; busyPct: number | null; unknownHours: number; busyHigh: number | null; state: string }
-interface Day { date: string; week: number; busyPct: number | null; state: string }
+interface Day { date: string; week: number; busyPct: number | null; state: string; hours?: number }
 interface Clinic { id: string; name: string; ours?: boolean; town: string; lead: string; system: string; service: string; bookable: string; publishedHours: string; onlineHours: string; status: string; carriedFrom?: string | null; note?: string; weeks: Week[]; days?: Day[] }
 export interface CompetitorSnap { updated: string; updatedIso: string; readDate: string; weekOf: string; horizon: { from: string; to: string }; horizons: Record<string, number[]>; clinics: Clinic[]; notReadable?: { name: string; why: string }[]; method?: string[] }
 
@@ -26,6 +26,57 @@ function share(c: Clinic, weeks: number[]) {
   const unknown = ws.reduce((s, w) => s + (w.unknownHours || 0), 0);
   return { open, booked, unknown, pct: open ? Math.round((100 * booked) / open) : null, high: open + unknown ? Math.round((100 * (booked + unknown)) / (open + unknown)) : null };
 }
+// A calendar month, from the days inside it (owner, 23 Dec 2026: this month, next month and the one
+// after, under the rolling tabs). A day's hours are its own "hours" when the read wrote them,
+// otherwise the week's hours split evenly over its measured days; a clinic read by week only is
+// split by the weekdays of that week that fall in the month.
+function monthShare(c: Clinic, s: CompetitorSnap, a: string, b: string) {
+  let open = 0, booked = 0, unknown = 0;
+  const inR = (d: string) => d >= a && d <= b && d <= s.horizon.to;
+  for (const w of c.weeks) {
+    const mon = addDays(s.horizon.from, (w.week - 1) * 7);
+    const dates = [0, 1, 2, 3, 4, 5].map((k) => addDays(mon, k));
+    if (!dates.some(inR)) continue;
+    const ds = (c.days ?? []).filter((d) => d.week === w.week);
+    if (ds.length) {
+      const meas = ds.filter((d) => d.busyPct != null), unk = ds.filter((d) => d.busyPct == null && /no slots/.test(d.state));
+      const per = meas.length ? w.openHours / meas.length : 0, perU = unk.length ? (w.unknownHours || 0) / unk.length : 0;
+      for (const d of meas) if (inR(d.date)) { const h = d.hours ?? per; open += h; booked += (h * (d.busyPct as number)) / 100; }
+      for (const d of unk) if (inR(d.date)) unknown += d.hours ?? perU;
+    } else {
+      const f = dates.slice(0, 5).filter(inR).length / 5;
+      open += w.openHours * f; booked += ((w.openHours * (w.busyPct ?? 0)) / 100) * f; unknown += (w.unknownHours || 0) * f;
+    }
+  }
+  return { open, booked, unknown, pct: open ? Math.round((100 * booked) / open) : null, high: open + unknown ? Math.round((100 * (booked + unknown)) / (open + unknown)) : null };
+}
+
+type Sh = ReturnType<typeof share>;
+interface Hz { id: string; label: string; sub: string; ws: number[]; get: (c: Clinic, snap: CompetitorSnap) => Sh; was: (c: Clinic, prev: CompetitorSnap) => number | null }
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function horizons(s: CompetitorSnap): { main: Hz[]; months: Hz[] } {
+  const end = (hz: string) => (hz === "2w" ? addDays(s.horizon.from, 13) : hz === "1m" ? addDays(s.horizon.from, 27) : s.horizon.to);
+  const main = HZ.map((h) => {
+    const ws = s.horizons[h.id] ?? [];
+    return { id: h.id, label: h.label, sub: `${fmtDay(s.horizon.from)} to ${fmtDay(end(h.id))}`, ws, get: (c: Clinic) => share(c, ws),
+      was: (c: Clinic, prev: CompetitorSnap) => { const p = prev.clinics.find((x) => x.id === c.id); const pw = ws.map((w) => w + 1).filter((w) => p?.weeks.some((x) => x.week === w)); return p && pw.length ? share(p, pw).pct : null; } };
+  });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const y0 = +today.slice(0, 4), m0 = +today.slice(5, 7) - 1;
+  const months = ["This month", "Next month", "Following month"].map((label, k) => {
+    const y = y0 + Math.floor((m0 + k) / 12), m = (m0 + k) % 12;
+    const a = `${y}-${String(m + 1).padStart(2, "0")}-01`;
+    const b = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+    const from = a > s.horizon.from ? a : s.horizon.from, to = b < s.horizon.to ? b : s.horizon.to;
+    const ws = (s.horizons["2m"] ?? []).filter((w) => { const mon = addDays(s.horizon.from, (w - 1) * 7); return mon <= to && addDays(mon, 5) >= from; });
+    const sub = from <= to ? `${MONTHS[m]}: ${fmtDay(from)} to ${fmtDay(to)}${to < b ? " so far" : ""}` : `${MONTHS[m]}: not read yet`;
+    return { id: `m${k}`, label, sub, ws: from <= to ? ws : [], get: (c: Clinic, snap: CompetitorSnap) => monthShare(c, snap, a, b),
+      was: (c: Clinic, prev: CompetitorSnap) => { const p = prev.clinics.find((x) => x.id === c.id); return p ? monthShare(p, prev, a, b).pct : null; } };
+  });
+  return { main, months };
+}
+
 const readableFor = (s: CompetitorSnap, c: Clinic, ws: number[]) => c.weeks.filter((w) => ws.includes(w.week) && w.openHours > 0).length >= Math.ceil(ws.length / 2);
 
 // The triggers ALFRED raises (at most three). The Sunday run turns the same rules into proposals.
@@ -47,20 +98,19 @@ function ring(pct: number | null, us: boolean) {
   return `<svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="${v}% booked"><circle cx="42" cy="42" r="${R - w / 2}" fill="none" stroke="rgba(239,243,248,.16)" stroke-width="${w}"/>${pct == null ? "" : `<circle cx="42" cy="42" r="${R - w / 2}" fill="none" stroke="${us ? "#A7C0B6" : "#EFF3F8"}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${((C * v) / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/>`}</svg>`;
 }
 
-function rings(s: CompetitorSnap, prev: CompetitorSnap | null, ws: number[]) {
-  return s.clinics.map((c) => {
-    const sh = share(c, ws);
+function rings(s: CompetitorSnap, prev: CompetitorSnap | null, hz: Hz) {
+  const out = s.clinics.map((c) => {
+    const sh = hz.get(c, s);
     if (!sh.open && !sh.unknown) return "";
     let change = "";
-    const p = prev?.clinics.find((x) => x.id === c.id);
-    if (p) {
-      const pw = ws.map((w) => w + 1).filter((w) => p.weeks.some((x) => x.week === w));
-      const was = pw.length ? share(p, pw).pct : null;
+    if (prev) {
+      const was = hz.was(c, prev);
       if (was != null && sh.pct != null) { const d = sh.pct - was; change = d === 0 ? "no change on last Sunday" : `${d > 0 ? "up" : "down"} ${Math.abs(d)} on last Sunday`; }
     }
     const big = sh.pct == null ? "?" : sh.unknown > 0 && sh.high != null && sh.high !== sh.pct ? `${sh.pct}<small>to ${sh.high}%</small>` : `${sh.pct}%`;
     return `<div class="cr${c.ours ? " us" : ""}">${ring(sh.pct, !!c.ours)}<div><h3>${esc(c.ours ? "Abi Peters (us)" : c.name)}</h3><div class="pct">${big}</div><div class="s">${h1(sh.booked)}h booked of ${h1(sh.open)}h${sh.unknown ? `, ${h1(sh.unknown)}h unknown` : ""}${change ? `; ${esc(change)}` : ""}</div></div></div>`;
   }).join("");
+  return out || `<p class="seed">No diary read reaches this month yet. The Sunday read covers the next 9 weeks.</p>`;
 }
 
 function panel(c: Clinic, ws: number[], maxH: number, i: number) {
@@ -108,7 +158,7 @@ function calendar(c: Clinic, s: CompetitorSnap, ws: number[]) {
 
 function freeTable(s: CompetitorSnap, ws: number[]) {
   const cs = s.clinics;
-  const head = cs.map((c) => `<th class="n">${esc(c.ours ? "Us" : c.name.replace(/ \(.*\)/, "").replace("Winchester Medical Aesthetics", "Winchester Medical").replace("The Aesthetics Bae", "Aesthetics Bae").replace("Chichester Beauty Aesthetics", "Chichester").replace("Jessica Skin Clinic", "Jessica"))}</th>`).join("");
+  const head = cs.map((c) => `<th class="n">${esc(c.ours ? "Us" : c.name.replace(/ \(.*\)/, "").replace("Winchester Medical Aesthetics", "Winchester Medical").replace("The Aesthetics Bae", "Aesthetics Bae").replace("Chichester Beauty Aesthetics", "Chichester").replace("Jessica Skin Clinic", "Jessica").replace("Sarah Hartfree Medical", "Sarah Hartfree"))}</th>`).join("");
   const tot = cs.map(() => 0);
   const rows = ws.map((wk) => `<tr><th>${esc(cs[0]?.weeks.find((w) => w.week === wk)?.label ?? wk)}</th>${cs.map((c, i) => {
     const w = c.weeks.find((x) => x.week === wk);
@@ -147,8 +197,10 @@ export function renderCompetitorBoard(snap: CompetitorSnap | null, prev: Competi
   const ahead = s.clinics.filter((c) => !c.ours && readableFor(s, c, ws2m)).filter((c) => o2m != null && (share(c, ws2m).pct ?? 0) > o2m).map((c) => c.name);
   const finding = o2 == null ? "No read yet." : `Read the same way as every rival, our online diary is ${o2}% booked for the next 2 weeks and ${o2m}% over 2 months${ahead.length ? `; only ${ahead.join(" and ")} ${ahead.length === 1 ? "is" : "are"} fuller` : ", the fullest diary read"}. Weeks further out always look emptier because people book late; the change since last Sunday shows the pace.`;
   const acts = competitorActions(s);
-  const end = (hz: string) => (hz === "2w" ? addDays(s.horizon.from, 13) : hz === "1m" ? addDays(s.horizon.from, 27) : s.horizon.to);
-  const tabs = HZ.map((h, i) => `<button type="button" class="htab${i === 0 ? " on" : ""}" data-h="${h.id}" aria-pressed="${i === 0}">${esc(h.label)}<small>${esc(fmtDay(s.horizon.from))} to ${esc(fmtDay(end(h.id)))}</small></button>`).join("");
+  const H = horizons(s), ALL = [...H.main, ...H.months];
+  const btn = (h: Hz, on: boolean) => `<button type="button" class="htab${on ? " on" : ""}" data-h="${h.id}" aria-pressed="${on}">${esc(h.label)}<small>${esc(h.sub)}</small></button>`;
+  const tabs = H.main.map((h, i) => btn(h, i === 0)).join("");
+  const mtabs = H.months.map((h) => btn(h, false)).join("");
   const pane = (hz: string, html: string, cls = "") => `<div data-pane="${hz}" class="${cls}"${hz === "2w" ? "" : " hidden"}>${html}</div>`;
   const maxH = (ws: number[]) => Math.max(40, Math.ceil(Math.max(...s.clinics.flatMap((c) => c.weeks.filter((w) => ws.includes(w.week)).map((w) => w.openHours + (w.unknownHours || 0)))) / 5) * 5);
   const readRows = s.clinics.filter((c) => !c.ours).map((c) => `<tr><th>${esc(c.name)}</th><td>${esc(c.system)}</td><td>${esc(c.service)}</td><td>${esc(c.bookable)}</td><td>${esc(c.publishedHours)}</td><td>${esc(c.onlineHours)}</td></tr>`).join("");
@@ -159,21 +211,22 @@ export function renderCompetitorBoard(snap: CompetitorSnap | null, prev: Competi
     <h1>Competitor diaries</h1>
     <div class="period"><span>Read <b>${esc(s.updated)}</b> from each clinic's public booking page</span><span>Hours checked against published hours</span>${ageD != null && ageD >= 8 ? `<span class="warn">Sunday read missed: figures ${Math.round(ageD)} days old</span>` : ""}</div>
     <div class="tabs" role="group" aria-label="Period">${tabs}</div>
+    <div class="tabs months" role="group" aria-label="Calendar month">${mtabs}</div>
     <p class="finding">${esc(finding)}</p>
-    ${HZ.map((h) => pane(h.id, rings(s, prev, s.horizons[h.id] ?? []), "rings")).join("")}
+    ${ALL.map((h) => pane(h.id, rings(s, prev, h), "rings")).join("")}
     ${seeded ? `<p class="seed">First read, taken by hand on 13 December. The Sunday run replaces it; the change since last Sunday appears from the second read.</p>` : ""}
   </div></section>
   <section class="body"><div class="wrap stack">
     ${acts.length ? `<div class="card" id="actions"><h2>This week's actions</h2><p class="lead">Raised by the numbers below, at most three. The Sunday run also raises them in Needs you.</p><ol class="acts">${acts.map((a) => `<li><div><b>${esc(a.title)}</b><span>${esc(a.why)}</span></div></li>`).join("")}</ol></div>` : ""}
     <div class="card" id="sowhat"><h2>So what</h2>${soWhat(s)}</div>
-    <div class="card"><h2>Diary consumption by week</h2><p class="lead">Each bar is one week of the hours the clinic offers online. Solid is booked, outline is still free, hatched is a working day with no slots at all, which could be full or closed. Same scale for every clinic. Follows the tab at the top.</p>
-      ${HZ.map((h) => { const ws = s.horizons[h.id] ?? []; const m = maxH(ws); return pane(h.id, `<div class="panels">${s.clinics.map((c, i) => `<div class="panel${c.ours ? " us" : ""}"><h3>${esc(c.ours ? "Abi Peters (us)" : c.name)}</h3><div class="s">${esc(c.onlineHours)}</div>${panel(c, ws, m, i)}</div>`).join("")}</div>`); }).join("")}
+    <div class="card"><h2>Diary consumption by week</h2><p class="lead">Each bar is one week of the hours the clinic offers online. Solid is booked, outline is still free, hatched is a working day with no slots at all, which could be full or closed. Same scale for every clinic. Follows the tab at the top; a month shows every week that touches it.</p>
+      ${ALL.map((h) => { const ws = h.ws; if (!ws.length) return pane(h.id, `<p class="ms">Not read yet.</p>`); const m = maxH(ws); return pane(h.id, `<div class="panels">${s.clinics.map((c, i) => `<div class="panel${c.ours ? " us" : ""}"><h3>${esc(c.ours ? "Abi Peters (us)" : c.name)}</h3><div class="s">${esc(c.onlineHours)}</div>${panel(c, ws, m, i)}</div>`).join("")}</div>`); }).join("")}
     </div>
     <div class="card"><h2>Day by day</h2><p class="lead">How full each open day is. Hatched days are closed, not working or show no bookable slots.</p>
       <div class="scale"><span>0%</span><span class="bar"></span><span>100% booked</span></div>
-      ${HZ.map((h) => pane(h.id, `<div class="cals">${s.clinics.map((c) => `<div class="cal${c.ours ? " us" : ""}"><h3>${esc(c.ours ? "Abi Peters (us)" : c.name)}</h3>${calendar(c, s, s.horizons[h.id] ?? [])}</div>`).join("")}</div>`)).join("")}
+      ${ALL.map((h) => pane(h.id, `<div class="cals">${s.clinics.map((c) => `<div class="cal${c.ours ? " us" : ""}"><h3>${esc(c.ours ? "Abi Peters (us)" : c.name)}</h3>${calendar(c, s, h.ws)}</div>`).join("")}</div>`)).join("")}
     </div>
-    <div class="card"><h2>Free hours left to sell</h2><p class="lead">Offered hours less booked hours, by week. Days with no slots are left out.</p>${HZ.map((h) => pane(h.id, freeTable(s, s.horizons[h.id] ?? []))).join("")}</div>
+    <div class="card"><h2>Free hours left to sell</h2><p class="lead">Offered hours less booked hours, by week. Days with no slots are left out.</p>${ALL.map((h) => pane(h.id, freeTable(s, h.ws))).join("")}</div>
     <details class="card"><summary><b>How each diary is read</b></summary>
       <div class="sc"><table><thead><tr><th>Clinic</th><th>System</th><th>Read with</th><th>Bookable online</th><th>Published hours</th><th>Hours used</th></tr></thead><tbody>${readRows}</tbody></table></div>
       <ul>${(s.method ?? []).map((m) => `<li>${esc(m)}</li>`).join("")}${(s.notReadable ?? []).map((n) => `<li>${esc(n.name)}: ${esc(n.why)}.</li>`).join("")}</ul></details>
@@ -195,7 +248,7 @@ body{margin:0;background:#EFF3F8;color:#1F2A44;font:15px/1.5 Mulish,"Avenir Next
 .brand{font-size:13px;color:#A7C0B6;font-weight:600;margin:0 0 8px}
 .hero h1{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0;color:#fff}
 .period{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:14px;color:#C9D3DF}.period b{color:#fff}.period .warn{color:#F3C7C7;font-weight:700}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}.tabs.months{margin-top:8px}.tabs.months .htab{background:transparent;border-style:dashed}.tabs.months .htab.on{background:#A7C0B6;border-style:solid}
 .htab{font:inherit;font-size:14px;font-weight:700;color:#fff;background:rgba(239,243,248,.08);border:1px solid rgba(167,192,182,.45);border-radius:10px;padding:8px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;min-height:44px}
 .htab small{font-weight:400;font-size:12px;color:#C9D3DF}.htab.on{background:#A7C0B6;border-color:#A7C0B6;color:#1F2A44}.htab.on small{color:#1F2A44}
 .finding{font-size:clamp(16px,2vw,19px);max-width:70ch;margin:16px 0 0;color:#fff}
