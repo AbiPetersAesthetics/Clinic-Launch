@@ -75,9 +75,6 @@ export function running(p: any, now = new Date()): { live: RunningCampaign[]; of
   return { live, off, perDay: live.reduce((s, c) => s + Number(c.perDay ?? 0), 0), read: p?.metaCampaigns?.asOf ?? null };
 }
 
-/** Bookings that are in the ANS diary but not counted, because GHL has no booked tag for the person. */
-export const heldBookings = (p: any): any[] => (p?.leads ?? []).filter((l: any) => l.held?.apptIso && l.held.ghlBookedTag !== true && l.status !== "booked");
-
 export function connections(p: any, now = new Date()): Link[] {
   const f = freshness("meta", p?.updatedIso ?? null, { now });
   const ok = f.state !== "stale";
@@ -90,7 +87,7 @@ export function connections(p: any, now = new Date()): Link[] {
   return [
     { label: "Meta to ALFRED", state: ok ? "live" : "stale", text: `Read ${age}. Meta is read at 08:00, 12:00 and 16:00 by a run on David's computer, so the computer must be on.` },
     { label: "Lead forms to GoHighLevel", state: !ok ? "stale" : gap > 0 ? "stale" : "live", text: `${gap === 0 ? `All ${leads.length} leads in Meta are in GoHighLevel.` : gap > 0 ? `Meta has ${meta} leads and GoHighLevel has ${leads.length}: ${gap} missing.` : `GoHighLevel has ${leads.length} leads, Meta reports ${meta}.`}${when ? ` Newest: ${when}.` : ""}` },
-    { label: "Bookings from ANS", state: ok ? "live" : "stale", text: `Each lead is matched to the diary by phone, email or full name. Read ${age}.` },
+    { label: "Bookings from ANS", state: ok ? "live" : "stale", text: `The ANS diary decides who is booked. Each lead is matched by phone, email or full name. Read ${age}.` },
     ...((p?.plan?.connectionsChecked ?? []) as Link[]),
   ];
 }

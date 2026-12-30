@@ -215,7 +215,7 @@ export function renderPatientMaths(p: PMSnapshot | null, T: Treatment[], cfg: PM
   <h2>The flow</h2><ol class="pm-list" start="12">
   ${row(12, "Views that click", r.ctr, pct, "Meta, lead form ads")}
   ${row(13, "Clicks that become leads", r.c2l, pct, "Meta clicks, Meta and GHL leads")}
-  ${row(14, "Leads that book", r.l2b, pct, "GHL booked tag, matched in the ANS diary")}
+  ${row(14, "Leads that book", r.l2b, pct, "Matched in the ANS diary by phone, email or full name")}
   ${row(15, "Booked who turn up", r.show, pct, "ANS appointment status (attended, no-show, cancelled)")}
   ${row(16, "Seen who pay", r.paid, pct, "ANS: treatment or skincare within 60 days of the consultation")}
   ${fixed(17, "Leads needed a month", X.need[2].n != null ? int(X.need[2].n) : "Not measured yet", `${X.consultsMonth} consultations / leads that book`, "2 / 14", X.need[2].n != null ? "Worked out" : "Waiting")}

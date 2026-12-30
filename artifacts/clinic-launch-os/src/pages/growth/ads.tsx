@@ -127,7 +127,6 @@ export default function AdsCommandPage() {
       {steps.length > 0 && (
         <Section title="From ad to paying patient, since 12 November" keepOpen>
           <Flow steps={steps} ariaLabel={`From ad to paying patient: ${steps.map((st) => `${st.label} ${st.value}`).join(", ")}`} />
-          {x.held > 0 && <p className="text-[0.9rem] text-ink-2">{x.held} more {x.held === 1 ? "lead has" : "leads have"} a consultation in the diary but no booked tag in GoHighLevel, so {x.held === 1 ? "it is" : "they are"} not in the booked figure.</p>}
         </Section>
       )}
 

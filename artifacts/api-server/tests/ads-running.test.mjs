@@ -13,7 +13,7 @@ const load = async (src, name) => {
   execSync(`npx esbuild ${src} --bundle --platform=node --format=esm --outfile="${out}"`, { stdio: ["ignore", "ignore", "inherit"] });
   return import(pathToFileURL(out).href);
 };
-const { running, connections, heldBookings, adNote, plainName } = await load("src/boards/ads-running.ts", "r.mjs");
+const { running, connections, adNote, plainName } = await load("src/boards/ads-running.ts", "r.mjs");
 const { adsSummary } = await load("src/boards/summaries.ts", "s.mjs");
 
 let passed = 0, failed = 0;
@@ -28,7 +28,7 @@ const snap = () => ({
     { id: "4", name: "Not begun", status: "ACTIVE", start: "2027-01-10", stop: null, perDay: 5 }] },
   adsets: [{ name: "NY", spend: 46, leads: 6 }, { name: "OC", spend: 14, leads: 0 }],
   ads: [{ creative: "B", adset: "NY", status: "Active", spend: 11, impressions: 1000, clicks: 10, leads: 0, frequency: 1 }, { creative: "A", adset: "NY", status: "Active", spend: 35, impressions: 4000, clicks: 50, leads: 6, frequency: 1 }, { creative: "C", adset: "OC", status: "Active", spend: 14, impressions: 900, clicks: 9, leads: 0, frequency: 1 }],
-  leads: [{ name: "X Y", status: "open", formIso: "2026-12-29T10:00:00Z", held: { apptIso: "2027-01-06T10:00:00Z", ghlBookedTag: false } }, ...Array.from({ length: 5 }, (_, i) => ({ name: `L${i}`, status: "open", formIso: "2026-12-28T10:00:00Z" }))],
+  leads: [{ name: "X Y", status: "booked", formIso: "2026-12-29T10:00:00Z", apptIso: "2027-01-06T10:00:00Z", ghlBookedTag: false }, ...Array.from({ length: 5 }, (_, i) => ({ name: `L${i}`, status: "open", formIso: "2026-12-28T10:00:00Z" }))],
   checks: { uncertain: Array.from({ length: 273 }, () => "note") },
   plan: { campaignDetails: { 1: { name: "New Year skin plan", adsets: ["NY"], ads: { A: { name: "Video", words: "Hello" } } }, 2: { adsets: ["OC"] } }, targets: { costPerLead: [5, 10], costPerBooked: 30, costPerPaying: 60 }, campaigns: [{ name: "Evergreen", start: "2026-11-12", end: null, status: "live", perDay: 30 }, { name: "Valentine's", start: "2027-01-25", end: "2027-02-13", perDay: 5, status: "planned" }] },
 });
@@ -50,9 +50,9 @@ test("empty snapshot does not throw", () => { assert.deepEqual(running({}, NOW).
 test("all leads accounted for: forms live", () => assert.equal(connections(snap(), NOW)[1].state, "live"));
 test("a lead missing from GoHighLevel is flagged", () => { const p = snap(); p.adsets[0].leads = 8; const c = connections(p, NOW)[1]; assert.equal(c.state, "stale"); assert.match(c.text, /2 missing/); });
 test("a missed run turns the connections stale", () => assert.equal(connections(snap(), new Date("2026-12-31T20:00:00Z"))[0].state, "stale"));
-test("held bookings leave out counted ones", () => { const p = snap(); p.leads.push({ status: "booked", held: { apptIso: "x" } }); assert.equal(heldBookings(p).length, 1); });
 test("summary names Meta's live campaign, never the plan's", () => { const s = adsSummary(snap(), NOW); assert.match(s.extra.thisMonth, /New Year skin plan \(£10 a day\)/); assert.doesNotMatch(s.extra.thisMonth, /Evergreen/); });
-test("checking notes are no longer counted as bookings", () => { const s = adsSummary(snap(), NOW); assert.ok(!s.alerts.some((a) => /273/.test(a.title))); assert.ok(s.alerts.some((a) => a.id === "ads-held")); });
+test("a booking without the GoHighLevel tag counts", () => { const s = adsSummary(snap(), NOW); assert.equal(s.extra.booked, 1); });
+test("checking notes are no longer counted as bookings", () => { const s = adsSummary(snap(), NOW); assert.ok(!s.alerts.some((a) => /273/.test(a.title))); });
 test("a filming job six weeks overdue is not raised", () => { const v = { videos: [{ id: "V12", title: "Gift", filmBy: "2026-11-16", status: "todo", hook: "h", forCampaign: "c" }] }; assert.ok(!adsSummary(snap(), NOW, v).alerts.some((a) => a.id === "ads-film")); });
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

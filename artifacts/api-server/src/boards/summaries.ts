@@ -2,7 +2,7 @@
 // sources behind them with their age, and alerts. Built from the same inputs the board renderers
 // receive, so Today, the area overviews and the board shell read the same figures as the boards.
 import { freshness, dayMonth, type Chip } from "../lib/freshness";
-import { running, connections, heldBookings } from "./ads-running";
+import { running, connections } from "./ads-running";
 
 export type Tone = "good" | "watch" | "act" | "stale";
 
@@ -121,10 +121,7 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
   if (pause.length) alerts.push({ id: "ads-pause", area: "ads", level: "watch", title: `Pause "${pause[0][0]}": ${gbp(pause[0][1].spend)} spent, no lead`, detail: `The playbook pauses an ad at £20 with no lead while others in its ad set produce; the Meta review (Mon and Thu) does it and logs it${pause.length > 1 ? `. ${pause.length - 1} more at the same point` : ""}.`, sources: [sources[0]], href: "/growth/ads/every-ad" });
   const due = (videos?.videos ?? []).filter((v: any) => v.filmBy && !["live", "filmed", "done", "dropped"].includes(String(v.status)) && v.filmBy <= addDays(today, 7) && v.filmBy >= addDays(today, -14)).sort((a: any, b: any) => a.filmBy.localeCompare(b.filmBy));
   if (due.length) alerts.push({ id: "ads-film", area: "ads", level: due[0].filmBy < today ? "act" : "watch", title: `Film ${due[0].id} "${due[0].title}" by ${dayMonth(due[0].filmBy)}`, detail: `For ${due[0].forCampaign}. Hook: ${due[0].hook}${due.length > 1 ? ` (${due.length - 1} more due this week)` : ""}`, sources: [freshness("videos", videos?.pushedIso ?? null, { now })], href: "/growth/social" });
-  // The run's own checking notes (273 of them by 30 Dec 2026) are a log, not a count of bookings, and
-  // stay on Pathway. What can be acted on is a booking left out of the figures for want of a tag.
-  const held = heldBookings(p);
-  if (held.length) alerts.push({ id: "ads-held", area: "ads", level: "watch", title: `${cap(num(held.length))} ${held.length === 1 ? "lead is" : "leads are"} in the diary but not counted`, detail: `${held.slice(0, 4).map((l) => l.name).join(", ")}${held.length > 4 ? ` and ${held.length - 4} more` : ""}. Each needs the booked tag in GoHighLevel to count as booked from the ads.`, sources: [sources[1], sources[2]], href: "/patients/pathway" });
+  // The run's checking list stays on Pathway: it holds data points to tidy, not bookings to chase.
 
   const stale = sources.some((s) => s.state === "stale");
   if (stale) {
@@ -145,7 +142,7 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
     { label: "Leads", value: String(n), sub: n ? `${gbp(spend / n)} each` : "" },
     { label: "Booked", value: String(booked), sub: n ? `${pct(booked / n)} of leads` : "" },
     o ? { label: "Seen", value: String(o.attended), sub: booked ? `${pct(o.attended / booked)} of booked` : "" } : { label: "Seen", value: "soon", sub: `from ${firstAppt}`, pending: true },
-    o && (o.treated || cpp != null) ? { label: "Paying", value: String(o.treated ?? paying.length), sub: cpp != null ? `${gbp(cpp)} each` : `${o.pending ?? 0} inside 30 days` } : { label: "Paying", value: "soon", sub: `about ${firstClose}`, pending: true },
+    o && (o.treated || cpp != null) ? { label: "Paying", value: String(o.treated ?? paying.length), sub: cpp != null ? `${gbp(cpp)} each` : `${o.pending ?? 0} still to be seen` } : { label: "Paying", value: "soon", sub: `about ${firstClose}`, pending: true },
   ];
 
   // This month: the campaigns live now and the next one to switch on.
@@ -180,7 +177,7 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
     label: c.name, from: Math.max(0, idx(c.start) < 0 ? 0 : idx(c.start)), to: !c.end || idx(c.end) < 0 ? 5 : idx(c.end), live: c.start <= today && (!c.end || c.end >= today),
   })).slice(0, 7);
   const viz = { cpb, cpbTarget: T.costPerBooked, cpl: n ? spend / n : null, cplLow: T.costPerLead[0], cplHigh: T.costPerLead[1], cpp, cppTarget: T.costPerPaying, days14, firstDay, timeline: { months: months.map((m) => MON[Number(m.slice(5)) - 1]), rows: timeline, todayIndex: 0 } };
-  return { key: "ads", area: "growth", title: "Ads", state, verdict, detail: p.summary, kpis, sources, alerts, keeper, extra: { running: run, connections: connections(p, now), upcoming, held: held.length, advice: p.budgetAdvice ?? null, leads: n, booked, spend, cpp, firstClose, firstAppt, pathway, thisMonth, leadsW, bookedW, leadsP, bookedP, hadPrev, growthKpis, viz } };
+  return { key: "ads", area: "growth", title: "Ads", state, verdict, detail: p.summary, kpis, sources, alerts, keeper, extra: { running: run, connections: connections(p, now), upcoming, advice: p.budgetAdvice ?? null, leads: n, booked, spend, cpp, firstClose, firstAppt, pathway, thisMonth, leadsW, bookedW, leadsP, bookedP, hadPrev, growthKpis, viz } };
 }
 
 // ── Clinic ──────────────────────────────────────────────────────────────────
