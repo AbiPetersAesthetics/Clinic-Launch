@@ -2,6 +2,7 @@
 // sources behind them with their age, and alerts. Built from the same inputs the board renderers
 // receive, so Today, the area overviews and the board shell read the same figures as the boards.
 import { freshness, dayMonth, type Chip } from "../lib/freshness";
+import { running, connections, heldBookings } from "./ads-running";
 
 export type Tone = "good" | "watch" | "act" | "stale";
 
@@ -118,10 +119,12 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
   for (const a of p.ads ?? []) { const g = groups.get(a.creative) ?? { spend: 0, leads: 0, active: false }; g.spend += a.spend; g.leads += a.leads; g.active ||= a.status === "Active"; groups.set(a.creative, g); }
   const pause = [...groups.entries()].filter(([, g]) => g.active && g.leads === 0 && g.spend >= 20).sort((a, b) => b[1].spend - a[1].spend);
   if (pause.length) alerts.push({ id: "ads-pause", area: "ads", level: "watch", title: `Pause "${pause[0][0]}": ${gbp(pause[0][1].spend)} spent, no lead`, detail: `The playbook pauses an ad at £20 with no lead while others in its ad set produce; the Meta review (Mon and Thu) does it and logs it${pause.length > 1 ? `. ${pause.length - 1} more at the same point` : ""}.`, sources: [sources[0]], href: "/growth/ads/every-ad" });
-  const due = (videos?.videos ?? []).filter((v: any) => v.filmBy && !["live", "filmed", "done", "dropped"].includes(String(v.status)) && v.filmBy <= addDays(today, 7)).sort((a: any, b: any) => a.filmBy.localeCompare(b.filmBy));
+  const due = (videos?.videos ?? []).filter((v: any) => v.filmBy && !["live", "filmed", "done", "dropped"].includes(String(v.status)) && v.filmBy <= addDays(today, 7) && v.filmBy >= addDays(today, -14)).sort((a: any, b: any) => a.filmBy.localeCompare(b.filmBy));
   if (due.length) alerts.push({ id: "ads-film", area: "ads", level: due[0].filmBy < today ? "act" : "watch", title: `Film ${due[0].id} "${due[0].title}" by ${dayMonth(due[0].filmBy)}`, detail: `For ${due[0].forCampaign}. Hook: ${due[0].hook}${due.length > 1 ? ` (${due.length - 1} more due this week)` : ""}`, sources: [freshness("videos", videos?.pushedIso ?? null, { now })], href: "/growth/social" });
-  const uncertain: string[] = p.checks?.uncertain ?? [];
-  if (uncertain.length) alerts.push({ id: "ads-uncertain", area: "ads", level: "watch", title: `${cap(num(uncertain.length))} ${uncertain.length === 1 ? "booking needs" : "bookings need"} checking`, detail: uncertain.slice(0, 2).join(" "), sources, href: "/patients/pathway" });
+  // The run's own checking notes (273 of them by 30 Dec 2026) are a log, not a count of bookings, and
+  // stay on Pathway. What can be acted on is a booking left out of the figures for want of a tag.
+  const held = heldBookings(p);
+  if (held.length) alerts.push({ id: "ads-held", area: "ads", level: "watch", title: `${cap(num(held.length))} ${held.length === 1 ? "lead is" : "leads are"} in the diary but not counted`, detail: `${held.slice(0, 4).map((l) => l.name).join(", ")}${held.length > 4 ? ` and ${held.length - 4} more` : ""}. Each needs the booked tag in GoHighLevel to count as booked from the ads.`, sources: [sources[1], sources[2]], href: "/patients/pathway" });
 
   const stale = sources.some((s) => s.state === "stale");
   if (stale) {
@@ -147,10 +150,12 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
 
   // This month: the campaigns live now and the next one to switch on.
   const camps: any[] = p.plan?.campaigns ?? [];
-  const liveNow = camps.filter((c) => c.start <= today && (!c.end || c.end >= today) && c.status !== "done");
-  const next = camps.filter((c) => c.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
-  const budget = p.budgetAdvice?.current ?? liveNow.reduce((s, c) => s + Math.max(0, Number(c.perDay ?? 0)), 0);
-  const thisMonth = `${liveNow.length ? `Live: ${liveNow.map((c) => c.name).join(", ")}` : "Nothing live"}${budget ? ` (£${budget} a day)` : ""}.${next ? ` Next to switch on: ${next.name}, ${dayMonth(next.start)}.` : ""}`;
+  // Live means live in Meta. The plan says what should come next, never what is on.
+  const run = running(p, now);
+  const upcoming = camps.filter((c) => c.start > today && Number(c.perDay ?? 0) >= 0).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 3)
+    .map((c) => ({ name: c.name, start: c.start, end: c.end ?? null, perDay: Number(c.perDay ?? 0), conditional: c.status === "conditional" }));
+  const next = upcoming[0];
+  const thisMonth = `${run.live.length ? `Live: ${run.live.map((c) => c.name).join(", ")} (£${run.perDay} a day)` : "Nothing is live"}.${next ? ` Next to switch on: ${next.name}, ${dayMonth(next.start)}.` : ""}`;
 
   const firstRevenue = paying.reduce((t, l) => t + (l.firstValue ?? 0), 0);
   const growthKpis: Kpi[] = [
@@ -175,7 +180,7 @@ export function adsSummary(p: any | null, now = new Date(), videos: any | null =
     label: c.name, from: Math.max(0, idx(c.start) < 0 ? 0 : idx(c.start)), to: !c.end || idx(c.end) < 0 ? 5 : idx(c.end), live: c.start <= today && (!c.end || c.end >= today),
   })).slice(0, 7);
   const viz = { cpb, cpbTarget: T.costPerBooked, cpl: n ? spend / n : null, cplLow: T.costPerLead[0], cplHigh: T.costPerLead[1], cpp, cppTarget: T.costPerPaying, days14, firstDay, timeline: { months: months.map((m) => MON[Number(m.slice(5)) - 1]), rows: timeline, todayIndex: 0 } };
-  return { key: "ads", area: "growth", title: "Ads", state, verdict, detail: p.summary, kpis, sources, alerts, keeper, extra: { leads: n, booked, spend, cpp, firstClose, firstAppt, pathway, thisMonth, leadsW, bookedW, leadsP, bookedP, hadPrev, growthKpis, viz } };
+  return { key: "ads", area: "growth", title: "Ads", state, verdict, detail: p.summary, kpis, sources, alerts, keeper, extra: { running: run, connections: connections(p, now), upcoming, held: held.length, advice: p.budgetAdvice ?? null, leads: n, booked, spend, cpp, firstClose, firstAppt, pathway, thisMonth, leadsW, bookedW, leadsP, bookedP, hadPrev, growthKpis, viz } };
 }
 
 // ── Clinic ──────────────────────────────────────────────────────────────────
